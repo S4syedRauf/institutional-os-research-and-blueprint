@@ -1,0 +1,113 @@
+# institution-os — local / CI stack (T-1.2).  DEVELOPMENT AND CI ONLY: fixture passwords, plain http, dev Keycloak.
+#
+#   docker compose up -d --wait        # postgres -> migrate -> seed -> api, web, keycloak
+#   open http://localhost:8080         # web (sign in: dev.admin / dev-only-password)
+#   curl localhost:3000/health/ready   # 200 only when the DB answers AND every shipped migration is applied
+#   docker compose down -v
+#
+# Browser and API both reach the dev IdP at http://idp.localhost:8081 (*.localhost resolves to loopback in
+# browsers; the API container maps it to the host with extra_hosts). On a machine whose resolver does not
+# map *.localhost, add `127.0.0.1 idp.localhost` to /etc/hosts.
+# Production: see ops/coolify/ (no Keycloak, no seed, real secrets).
+
+name: institution-os
+
+x-db-password: &app_pw ${IOS_APP_DB_PASSWORD:-ios_app_dev_only}
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ios
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ios"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # One-shot: applies db/migrations as the superuser, refuses on checksum/ordering problems (non-zero exit).
+  migrate:
+    build: { context: ., target: api }
+    image: ios-api:local
+    command: ["node", "node_modules/@ios/db/dist/migrate-cli.js"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/ios
+      APP_DB_PASSWORD: *app_pw
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  # One-shot: synthetic tenant + the Keycloak fixture user (ops/dev-seed.sql). Never in production.
+  seed:
+    image: postgres:17
+    environment:
+      PGPASSWORD: postgres
+    command: ["psql", "-h", "postgres", "-U", "postgres", "-d", "ios", "-v", "ON_ERROR_STOP=1", "-f", "/seed/dev-seed.sql"]
+    volumes:
+      - ./ops/dev-seed.sql:/seed/dev-seed.sql:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
+  api:
+    image: ios-api:local
+    environment:
+      DATABASE_URL: postgres://ios_app:${IOS_APP_DB_PASSWORD:-ios_app_dev_only}@postgres:5432/ios
+      CORS_ORIGINS: http://localhost:8080
+      OIDC_ALLOW_INSECURE_HTTP: "true" # dev IdP is plain http; never set this in production
+    extra_hosts:
+      - "idp.localhost:host-gateway"
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      seed: { condition: service_completed_successfully }
+    # The image's HEALTHCHECK is GET /health/ready.
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        VITE_API_URL: http://localhost:3000
+        VITE_OIDC_AUTHORITY: http://idp.localhost:8081/realms/ios
+        VITE_OIDC_CLIENT_ID: ios-web
+    image: ios-web:local
+    environment:
+      CSP_CONNECT_SRC: "'self' http://localhost:3000 http://idp.localhost:8081"
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin-dev-only
+      KC_HOSTNAME: http://idp.localhost:8081
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./ops/keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    ports:
+      - "8081:8080"
+    healthcheck:
+      # The Keycloak image has no curl: speak HTTP to the management port (9000) with bash.
+      test:
+        - CMD-SHELL
+        - 'exec 3<>/dev/tcp/127.0.0.1/9000 && printf "GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" >&3 && grep -q "UP" <&3'
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+volumes:
+  pgdata:

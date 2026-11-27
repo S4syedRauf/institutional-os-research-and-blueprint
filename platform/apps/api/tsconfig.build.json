@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": ["node"],
+    "paths": { "@ios/db": ["../../packages/db/dist/index.d.ts"] }
+  },
+  "include": ["src"]
+}

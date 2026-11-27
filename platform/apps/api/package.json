@@ -7,7 +7,9 @@
   "scripts": {
     "start": "node --import tsx src/main.ts",
     "dev": "node --watch --import tsx src/main.ts",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "build": "tsc -p tsconfig.build.json",
+    "start:prod": "node dist/main.js"
   },
   "dependencies": {
     "@ios/db": "workspace:*",
@@ -19,11 +21,11 @@
     "pg": "^8.13.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "tsx": "^4.19.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@nestjs/testing": "^12.6.2",
-    "@types/pg": "^8.11.10"
+    "@types/pg": "^8.11.10",
+    "tsx": "^4.19.2"
   }
 }

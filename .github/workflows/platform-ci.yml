@@ -55,3 +55,124 @@ jobs:
       - name: "Build (web)"
         run: pnpm build
       - run: pnpm audit --prod --audit-level high
+
+  # T-1.2 acceptance: the real images, the real compose file, a real IdP. Docker exists only here (decision D5).
+  compose-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: platform
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Map idp.localhost to loopback (the issuer URL must be identical for the browser, the API container and this runner)"
+        run: echo "127.0.0.1 idp.localhost" | sudo tee -a /etc/hosts
+      - name: "Coolify compose parses (docker compose config; NOT a deployment)"
+        run: |
+          set -eu
+          cp ops/coolify/.env.example /tmp/coolify.env
+          echo "OIDC_AUTHORITY_ORIGIN=https://id.example.org" >> /tmp/coolify.env
+          docker compose --env-file /tmp/coolify.env -f ops/coolify/docker-compose.yaml config --quiet
+          # and it must REFUSE to render without secrets
+          if docker compose --env-file /dev/null -f ops/coolify/docker-compose.yaml config --quiet 2>/tmp/err; then echo "compose rendered without secrets"; exit 1; fi
+          head -3 /tmp/err
+      - name: "Build images (api = compiled, web = static)"
+        run: |
+          set -eu
+          start=$(date +%s)
+          docker compose build
+          echo "build seconds: $(( $(date +%s) - start ))"
+      - name: "Image sizes"
+        run: docker images --format 'table {{.Repository}}:{{.Tag}}\t{{.Size}}' | grep -E 'REPOSITORY|ios-|postgres|keycloak'
+      - name: "API image is compiled, not tsx; runs as non-root"
+        run: |
+          set -eu
+          docker run --rm --entrypoint sh ios-api:local -c 'id -u; test ! -e node_modules/.bin/tsx && echo "no tsx"; ls dist/main.js db/migrations | head -3'
+          test "$(docker run --rm --entrypoint id ios-api:local -u)" != "0"
+      - name: "compose up (cold) - time to API ready, then everything healthy"
+        run: |
+          set -eu
+          start=$(date +%s.%N)
+          docker compose up -d
+          until [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/health/ready || true)" = "200" ]; do
+            if [ "$(echo "$(date +%s.%N) - $start > 240" | bc)" = 1 ]; then echo "API never became ready"; docker compose ps -a; docker compose logs --no-color | tail -80; exit 1; fi
+            sleep 0.5
+          done
+          api_ready=$(echo "$(date +%s.%N) - $start" | bc)
+          docker compose up -d --wait --wait-timeout 300
+          all_healthy=$(echo "$(date +%s.%N) - $start" | bc)
+          echo "COLD START: GET /health/ready = 200 after ${api_ready}s (postgres -> migrate -> seed -> api)"
+          echo "COLD START: every service healthy (incl. keycloak) after ${all_healthy}s"
+          docker compose ps -a
+      - name: "Readiness is green (the acceptance assertion)"
+        run: |
+          set -eu
+          code=$(curl -s -o /tmp/ready.json -w '%{http_code}' http://localhost:3000/health/ready)
+          cat /tmp/ready.json; echo
+          test "$code" = 200
+          grep -q '"status":"ok"' /tmp/ready.json
+          grep -q '"schema":"0007_account_update_lockdown.sql"' /tmp/ready.json
+          echo "ASSERT OK: /health/ready = 200, schema at 0007"
+      - name: "Migrations are idempotent (second run is a no-op)"
+        run: |
+          set -eu
+          docker compose run --rm migrate | tee /tmp/migrate2.txt
+          grep -q "up to date" /tmp/migrate2.txt
+      - name: "Web serves the SPA with a CSP"
+        run: |
+          set -eu
+          curl -sS -D /tmp/h.txt -o /tmp/index.html http://localhost:8080/
+          grep -i '^HTTP/' /tmp/h.txt
+          grep -i '^content-security-policy:' /tmp/h.txt
+          grep -qi "connect-src 'self' http://localhost:3000 http://idp.localhost:8081" /tmp/h.txt
+          grep -qi "frame-ancestors 'none'" /tmp/h.txt
+          grep -qi '^x-content-type-options: nosniff' /tmp/h.txt
+          grep -q '<div id="root">' /tmp/index.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/auth/callback)" = 200   # SPA fallback
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/healthz)" = 200
+          # the live build must carry the OIDC config the compose file gave it
+          docker compose exec -T web sh -c 'grep -rl "idp.localhost:8081/realms/ios" /usr/share/nginx/html/assets | head -1'
+      - name: "Real sign-in against Keycloak, then the API accepts the real token (ops/e2e/login-flow.py)"
+        run: python3 ops/e2e/login-flow.py
+      - name: "Readiness tells the truth when the database goes away (and recovers)"
+        run: |
+          set -eu
+          docker compose stop postgres
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/health/ready || true)
+            [ "$code" = 503 ] && break; sleep 1
+          done
+          echo "readiness with postgres stopped: $code"
+          test "$code" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/health)" = 200   # liveness unaffected
+          docker compose logs --no-color api | grep -m1 'database_unreachable'
+          docker compose start postgres
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/health/ready || true)
+            [ "$code" = 200 ] && break; sleep 1
+          done
+          echo "readiness after postgres restarted: $code"
+          test "$code" = 200
+      - name: "A failing migration stops the stack loudly (edited history)"
+        run: |
+          set -eu
+          docker compose exec -T postgres psql -U postgres -d ios -c "update schema_migrations set checksum = repeat('0',64) where name like '0003%'"
+          if docker compose run --rm migrate; then echo "migration ran on an edited history"; exit 1; fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/health/ready)
+          echo "readiness with a mismatched ledger: $code"
+          test "$code" = 503
+          docker compose logs --no-color api | grep -m1 'migrations_mismatch 0003'
+      - name: "Logs (on failure)"
+        if: failure()
+        run: |
+          docker compose ps -a || true
+          docker compose logs --no-color > /tmp/compose.log 2>&1 || true
+          tail -150 /tmp/compose.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: compose-logs
+          path: /tmp/compose.log
+      - name: "compose down (teardown)"
+        if: always()
+        run: docker compose down -v --remove-orphans && docker compose ps -a && echo "TEARDOWN OK"

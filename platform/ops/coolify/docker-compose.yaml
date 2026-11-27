@@ -1,0 +1,58 @@
+# institution-os — production-shaped compose for Coolify (or any Docker host). T-1.2.
+# Differences from ../../compose.yaml: NO Keycloak, NO seed, NO fixture passwords, NO OIDC_ALLOW_INSECURE_HTTP,
+# no published ports (Coolify's proxy routes to the container ports). Every secret comes from the environment
+# and compose refuses to start without it (the `:?` guards). See README.md.
+name: institution-os
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD}
+      POSTGRES_DB: ios
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ios"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ../.., target: api }
+    image: ios-api:${IMAGE_TAG:-latest}
+    command: ["node", "node_modules/@ios/db/dist/migrate-cli.js"]
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_SUPERUSER_PASSWORD:?set POSTGRES_SUPERUSER_PASSWORD}@postgres:5432/ios
+      APP_DB_PASSWORD: ${IOS_APP_DB_PASSWORD:?set IOS_APP_DB_PASSWORD}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    image: ios-api:${IMAGE_TAG:-latest}
+    environment:
+      DATABASE_URL: postgres://ios_app:${IOS_APP_DB_PASSWORD:?set IOS_APP_DB_PASSWORD}@postgres:5432/ios
+      CORS_ORIGINS: ${WEB_ORIGIN:?set WEB_ORIGIN, e.g. https://app.example.org}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    expose: ["3000"]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      target: web
+      args:
+        VITE_API_URL: ${API_ORIGIN:?set API_ORIGIN, e.g. https://api.example.org}
+        VITE_OIDC_AUTHORITY: ${OIDC_AUTHORITY:?set OIDC_AUTHORITY (https issuer URL of your IdP)}
+        VITE_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID}
+    image: ios-web:${IMAGE_TAG:-latest}
+    environment:
+      CSP_CONNECT_SRC: "'self' ${API_ORIGIN} ${OIDC_AUTHORITY_ORIGIN:?set OIDC_AUTHORITY_ORIGIN, e.g. https://id.example.org}"
+    expose: ["8080"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:

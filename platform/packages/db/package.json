@@ -3,10 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "main": "src/index.ts",
+  "main": "dist/index.js",
   "scripts": {
     "migrate": "tsx src/migrate-cli.ts",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "build": "tsc -p tsconfig.build.json"
   },
-  "dependencies": { "pg": "^8.13.1" }
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "files": [
+    "dist"
+  ],
+  "types": "dist/index.d.ts"
 }
