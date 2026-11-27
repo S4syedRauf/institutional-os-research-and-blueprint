@@ -56,6 +56,7 @@
     { "id": "config-versioning", "title": "Effective-dated configuration", "proof": "Settings resolve \"as of\" any date (T-2.3)", "covers": [] },
     { "id": "consent", "title": "Consent records", "proof": "Purpose-bound, versioned consent with withdrawal (T-2.1)", "covers": [] },
     { "id": "classification", "title": "Data classification", "proof": "Every response field carries a class (T-2.2)", "covers": [] },
-    { "id": "restore-drill", "title": "Backup restore drill", "proof": "Dump, restore to scratch, row counts match, audit chain verifies (T-1.3)", "covers": [] }
+    { "id": "restore-drill", "title": "Backup restore drill", "proof": "Dump as superuser, restore into a fresh empty database, per-table counts match, RLS forced, policies and audit triggers intact, ios_app still least-privilege, audit chain verifies per tenant and continues after a new event; a corrupted dump and a pre-dump audit edit both fail the drill (T-1.3)",
+      "covers": [ { "file": "db/test/restore-drill.test.ts" } ] }
   ]
 }

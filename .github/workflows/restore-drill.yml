@@ -1,0 +1,101 @@
+name: restore-drill
+
+# T-1.3: the restore procedure, exercised weekly on SYNTHETIC data.
+#
+# This is drill A (the procedure), not drill B (a backup of real records). No production dump is ever
+# uploaded here, and nothing in this workflow may read one: GitHub artifacts are downloadable by anyone with
+# repo read access and their retention is outside our control. Drill B — an off-host, encrypted, versioned
+# backup with a separate credential — is the hard gate in platform/tasks/todo.md before any real student data.
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays 03:17 UTC, off-peak, away from the push-triggered CI
+  workflow_dispatch:
+    inputs:
+      persons:
+        description: 'Synthetic person rows (sizing knob: 1000000 for an RTO basis)'
+        required: false
+        default: '5000'
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: platform
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
+      APP_DB_PASSWORD: ci_only_app_password
+      DRILL_DB: ios_drill_weekly
+      DRILL_PERSONS: ${{ github.event.inputs.persons || '5000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: platform/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: platform/pnpm-lock.yaml
+      - name: "PostgreSQL 17 client (pg_dump must match the server major)"
+        run: |
+          set -eu
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          pg_dump --version
+      - run: pnpm install --frozen-lockfile
+      - name: "Fresh synthetic source database (migrations from zero, then generated rows)"
+        run: |
+          set -eu
+          psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=1 -c "drop database if exists $DRILL_DB with (force)" -c "create database $DRILL_DB"
+          DATABASE_URL="${TEST_ADMIN_URL%/*}/$DRILL_DB" timeout 300 npx tsx packages/db/src/migrate-cli.ts
+          timeout 1800 npx tsx scripts/drill-seed.ts --url "${TEST_ADMIN_URL%/*}/$DRILL_DB" --persons "$DRILL_PERSONS" --audit-events 500
+      - name: "Restore drill: dump -> fresh scratch database -> every check"
+        run: |
+          set -eu
+          bash ops/backup-restore-drill.sh \
+            --source-url "${TEST_ADMIN_URL%/*}/$DRILL_DB" \
+            --admin-url "$TEST_ADMIN_URL" \
+            --app-password "$APP_DB_PASSWORD" \
+            --result drill-result.json
+      - name: "Evidence (always): result, RPO/RTO honesty, step summary"
+        if: always()
+        run: |
+          {
+            echo "### Restore drill (synthetic data, $DRILL_PERSONS persons)"
+            echo '```json'
+            cat drill-result.json 2>/dev/null || echo "no drill-result.json: the drill did not reach the checks"
+            echo '```'
+            echo ""
+            echo "**RPO:** a nightly dump means up to 24h of loss. **RTO:** unmeasured as a claim — the"
+            echo "duration above is a synthetic lower bound at this row count, not a promise for a real"
+            echo "institution. Run this job with persons=1000000 for a sizing basis."
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -l drill-result.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drill-result
+          path: platform/drill-result.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: "Cleanup (always)"
+        if: always()
+        run: psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=0 -c "drop database if exists $DRILL_DB with (force)" || true

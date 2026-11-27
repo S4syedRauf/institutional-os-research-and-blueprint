@@ -52,20 +52,9 @@ export class PreAuthDb {
   }
 }
 
-/**
- * Refuses to run as a role that could bypass row-level security. The hard rule
- * "never connect the API as the table owner or a BYPASSRLS role" is enforced, not just documented.
- */
-export async function assertLeastPrivilege(pool: pg.Pool): Promise<void> {
-  const { rows } = await pool.query<{ rolsuper: boolean; rolbypassrls: boolean; owned: number }>(
-    `select r.rolsuper, r.rolbypassrls,
-            (select count(*)::int from pg_tables where tableowner = current_user) as owned
-       from pg_roles r where r.rolname = current_user`);
-  const r = rows[0];
-  if (!r || r.rolsuper || r.rolbypassrls || r.owned > 0) {
-    throw new Error('refusing to start: DATABASE_URL must use the ios_app role (not superuser, not BYPASSRLS, owns no tables)');
-  }
-}
+// The least-privilege assertion lives in @ios/db so the restore drill can run the same check against a
+// restored database (T-1.3). Re-exported here because this is where the API has always imported it.
+export { assertLeastPrivilege } from '@ios/db';
 
 @Global()
 @Module({})

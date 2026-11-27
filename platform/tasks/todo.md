@@ -62,7 +62,7 @@ Done = the acceptance command passes and its output is recorded in CHANGELOG. Ne
 ## [x] T-1.0 Trust-report freshness — 0.7.0 (committed, git-verified, diffed in CI)
 ## [x] T-1.1 Browser login (OIDC code + PKCE, Keycloak realm in ops/keycloak/) — 0.7.0, ADR-0010/0011
 ## [x] T-1.2 Deployment (Dockerfile, compose, health/ready) — 0.7.0. `compose-e2e` green in run 46019941553: build 63s, api 375MB / web 77.3MB, cold readiness 29.3s, real Keycloak PKCE sign-in, DB-down 503 + recovery, edited-history 503, teardown OK. Found and fixed two defects: missing `basic` client scope (`sub: null`) and the API dying when an idle pg client was reaped
-## [ ] T-1.3 Backup / restore drill
+## [x] T-1.3 Backup / restore drill — 0.7.0. `ops/backup-restore-drill.sh` + `scripts/restore-drill-check.ts`; 4 tests in `db/test/restore-drill.test.ts` (happy path, byte-corrupted dump, pre-dump audit edit, empty dump); weekly `restore-drill.yml` on synthetic data; trust check `restore-drill` proven
 ## [ ] T-1.4 Anchor the audit ledger
 ## [ ] Phase 0d carry-overs from the pool crash (crash behaviour was never designed)
 ## [ ]   - SIGTERM: close Fastify first, then the pool (today `main.ts` awaits `app.close()` then `pool.end()`; assert in-flight requests finish)

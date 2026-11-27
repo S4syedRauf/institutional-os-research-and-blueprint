@@ -10,3 +10,6 @@ coverage/
 .reports/
 __pycache__/
 *.pyc
+
+# Restore drill output (generated; never committed)
+drill-result.json

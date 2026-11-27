@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-27T13:51:52.000Z",
-  "commit": "8d6578064bcdda00f48cbddf9ba3c727e9daae87",
+  "generatedAt": "2026-11-27T15:00:50.000Z",
+  "commit": "5b2bdf6fe33a6016331d974480f5a0bd72da5cac",
   "totals": {
-    "proven": 9,
+    "proven": 10,
     "failing": 0,
-    "unverified": 4
+    "unverified": 3
   },
   "checks": [
     {
@@ -185,12 +185,17 @@
     {
       "id": "restore-drill",
       "title": "Backup restore drill",
-      "proof": "Dump, restore to scratch, row counts match, audit chain verifies (T-1.3)",
-      "status": "unverified",
-      "matched": 0,
+      "proof": "Dump as superuser, restore into a fresh empty database, per-table counts match, RLS forced, policies and audit triggers intact, ios_app still least-privilege, audit chain verifies per tenant and continues after a new event; a corrupted dump and a pre-dump audit edit both fail the drill (T-1.3)",
+      "status": "proven",
+      "matched": 4,
       "failed": 0,
-      "reason": "no covering test exists",
-      "evidence": []
+      "reason": "4 covering tests passed",
+      "evidence": [
+        "db/test/restore-drill.test.ts > restore drill a byte-corrupted dump fails the drill (restore_failed) [passed]",
+        "db/test/restore-drill.test.ts > restore drill an audit row edited by a superuser before the dump fails the chain check [passed]",
+        "db/test/restore-drill.test.ts > restore drill an empty dump fails instead of passing vacuously [passed]",
+        "db/test/restore-drill.test.ts > restore drill happy path: dump, restore into an empty database, every check holds [passed]"
+      ]
     }
   ]
 }
