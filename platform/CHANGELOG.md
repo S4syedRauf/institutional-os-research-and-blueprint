@@ -58,6 +58,12 @@ reconciler's finding code (`missing_event`, `content_mismatch`) and, for the fin
 hash, and anchored digest) rather than one, and brief-proofs 2/3 are file-tests 3/2 because the derived tests predate
 the owner's list and keep their names so older evidence still resolves.
 
+**Also fixed (found by running the Level 2 audit, not by reading it).** `scripts/self-audit.sh` failed G1 because it
+writes its own report into the tree and then checks for a clean tree — the audit file is the audit, not a dirty
+working copy, so G1 now ignores exactly that path. G3 swallowed `gh`'s stderr and called an empty answer "none has
+run"; it now retries three times and prints the stderr it got. Neither change relaxes a gate: G1 still fails on any
+other untracked file, G3 still fails when the runs are not all green.
+
 **Next.** Batch A Level 2 audit (`scripts/self-audit.sh A`), then `AUDIT-BATCH-A.md`, merge to `main`, tag
 `batch-a-done`, report and stop. Next migration number stays **0014**.
 

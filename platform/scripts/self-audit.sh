@@ -66,13 +66,16 @@ printf '# AUDIT — Batch %s (Level 2 mechanical)\n\n' "$BATCH" > "$OUT"
 # ---------------------------------------------------------------- G1 SYNC
 say "G1 SYNC"
 G1=""
-DIRTY="$(git status --porcelain)"
+# The script writes its own report into the tree; that file is the audit, not a dirty working copy.
+SELF_OUT="tasks/audits/AUDIT-BATCH-$BATCH.md"
+DIRTY="$(git status --porcelain | grep -v -F "$SELF_OUT" || true)"
 [ -z "$DIRTY" ] || G1="$G1 working-tree-dirty"
 REMOTE="$(git rev-parse "origin/$BRANCH" 2>/dev/null || echo none)"
 [ "$(git rev-parse HEAD)" = "$REMOTE" ] || G1="$G1 head-not-pushed($(git rev-parse --short HEAD)!=${REMOTE:0:7})"
-UNTRACKED="$(git ls-files --others --exclude-standard)"
+UNTRACKED="$(git ls-files --others --exclude-standard | grep -v -F "$SELF_OUT" || true)"
 [ -z "$UNTRACKED" ] || G1="$G1 untracked-files"
-if [ -z "$G1" ]; then pass "G1 SYNC: clean tree, HEAD == origin/$BRANCH"; else fail "G1 SYNC:$G1"; fence <<< "$DIRTY$UNTRACKED"; fi
+if [ -z "$G1" ]; then pass "G1 SYNC: clean tree, HEAD == origin/$BRANCH"; else fail "G1 SYNC:$G1"; fence <<< "${DIRTY}
+${UNTRACKED}"; fi
 
 # ---------------------------------------------------------------- G2 CLEAN-ROOM
 say "G2 CLEAN-ROOM"
@@ -106,7 +109,17 @@ if ! command -v gh >/dev/null 2>&1; then
   note "G3: **gh not installed** — CI must be confirmed by hand for $SHA."
   printf 'SKIP  G3 (no gh)\n'
 else
-  CI_JSON="$(gh run list --commit "$SHA" --limit 20 --json databaseId,name,status,conclusion,workflowName 2>/dev/null || echo '[]')"
+  CI_JSON=""
+  for attempt in 1 2 3; do
+    CI_JSON="$(gh run list --commit "$SHA" --limit 20 --json databaseId,name,status,conclusion,workflowName 2>"$TMP/ci.err")"
+    [ -n "$CI_JSON" ] && break
+    sleep $((attempt * 3))
+  done
+  if [ -z "$CI_JSON" ]; then
+    note "G3: gh returned nothing for $SHA after 3 attempts; stderr follows."
+    fence < "$TMP/ci.err"
+    CI_JSON="[]"
+  fi
   printf '%s\n' "$CI_JSON" > "$TMP/ci.json"
   CI_SUMMARY="$(python3 - "$TMP/ci.json" <<'PY'
 import json,sys
