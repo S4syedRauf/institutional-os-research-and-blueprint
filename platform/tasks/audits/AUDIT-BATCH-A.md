@@ -1,30 +1,27 @@
 # AUDIT — Batch A (Level 2 mechanical)
 
-Generated: 2026-11-27T22:42:39+00:00
+Generated: 2026-11-27T22:55:28+00:00
 
-Branch: `batch-a-ledger-safety` · HEAD: `b3e2b63` · baseline: `a4c26a1` (feat(db): T-1.5 authz-state integrity — row-change ledger, reconciler, manifest v2)
+Branch: `batch-a-ledger-safety` · HEAD: `a028621` · baseline: `a4c26a1` (feat(db): T-1.5 authz-state integrity — row-change ledger, reconciler, manifest v2)
 
 ## Mechanical checks (scripts/self-audit.sh)
 
 
 ## Verdict (mechanical)
 
-**FAIL** — 2 mechanical failure(s). Per 0.11 the failure loop applies before this batch merges.
-- **FAIL** G1 SYNC: working-tree-dirty untracked-files
-```
-?? platform/tasks/audits/AUDIT-BATCH-A.mdtasks/audits/AUDIT-BATCH-A.md
-```
+**FAIL** — 1 mechanical failure(s). Per 0.11 the failure loop applies before this batch merges.
+- **PASS** G1 SYNC: clean tree, HEAD == origin/batch-a-ledger-safety
 - **PASS** G2 CLEAN-ROOM: a fresh clone of origin/batch-a-ledger-safety passes pnpm verify
 ```
 === [8] git status --porcelain is empty
 --- ok: working tree clean
 
-VERIFY OK: 8 steps, b3e2b63
+VERIFY OK: 8 steps, a028621
 ```
 ```
 
 ```
-- **FAIL** G3 CI: not every workflow on b3e2b630ed0bea3e4be2fa40de13d6de3c8984b0 is green (or none has run)
+- **FAIL** G3 CI: not every workflow on a02862103516a862caddc932b749f2c1aeede692 is green (or none has run)
 - **PASS** G4: only added migrations since a4c26a1
 ```
 A	platform/db/migrations/0011_pii_redaction.sql

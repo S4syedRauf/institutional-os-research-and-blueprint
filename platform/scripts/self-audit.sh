@@ -111,7 +111,9 @@ if ! command -v gh >/dev/null 2>&1; then
 else
   CI_JSON=""
   for attempt in 1 2 3; do
-    CI_JSON="$(gh run list --commit "$SHA" --limit 20 --json databaseId,name,status,conclusion,workflowName 2>"$TMP/ci.err")"
+    # NO_COLOR/TERM=dumb: on a TTY gh colourises even --json output, and the ANSI escapes made this check
+    # fail with a JSONDecodeError that looked like "no runs" (F-BATCH-A-1).
+    CI_JSON="$(NO_COLOR=1 CLICOLOR=0 TERM=dumb gh run list --commit "$SHA" --limit 20 --json databaseId,name,status,conclusion,workflowName 2>"$TMP/ci.err")"
     [ -n "$CI_JSON" ] && break
     sleep $((attempt * 3))
   done
@@ -122,8 +124,12 @@ else
   fi
   printf '%s\n' "$CI_JSON" > "$TMP/ci.json"
   CI_SUMMARY="$(python3 - "$TMP/ci.json" <<'PY'
-import json,sys
-runs=json.load(open(sys.argv[1]))
+import json,re,sys
+raw=open(sys.argv[1],encoding="utf-8",errors="replace").read()
+raw=re.sub(r"\x1b\[[0-9;]*[A-Za-z]","",raw).strip()
+if not raw:
+    print("EMPTY"); raise SystemExit
+runs=json.loads(raw)
 if not runs:
     print("NONE"); raise SystemExit
 bad=[r for r in runs if r.get("status")!="completed" or r.get("conclusion")!="success"]
