@@ -1,8 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { migrate } from '../../packages/db/src/migrate.js';
 import { reconcileAuthzState } from '../../scripts/authz-state-lib.js';
 import { ADMIN_URL } from './env.js';
@@ -18,7 +16,6 @@ import { ADMIN_URL } from './env.js';
  */
 const ROOT = resolve(import.meta.dirname, '../..');
 const DB = 'ios_pii_ledger';
-const tmp = mkdtempSync(join(tmpdir(), 'ios-pii-test-'));
 const dbUrl = (db: string): string => {
   const u = new URL(ADMIN_URL);
   u.pathname = `/${db}`;
@@ -151,8 +148,8 @@ describe('A1: the ledger holds no personal values', () => {
     // a dead end, so the property to assert is "recomputing from values alone does NOT reproduce the ledger".
     const c = new pg.Client({ connectionString: dbUrl(DB) });
     await c.connect();
-    let pid = '';
-    let salt = '';
+    let pid: string;
+    let salt: string;
     try {
       const p = await c.query<{ id: string }>(
         `insert into person (tenant_id, org_path, given_name, family_name, date_of_birth)
