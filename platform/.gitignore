@@ -13,3 +13,6 @@ __pycache__/
 
 # Restore drill output (generated; never committed)
 drill-result.json
+
+# local gate output
+.verify.log

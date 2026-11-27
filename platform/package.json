@@ -17,7 +17,8 @@
     "build": "pnpm --filter @ios/web build",
     "dev:web": "pnpm --filter @ios/web dev",
     "trust:report": "rm -rf .reports && vitest run --reporter=json --outputFile=.reports/root.json; pnpm --filter @ios/web exec vitest run --reporter=json --outputFile=../../.reports/web.json; tsx scripts/trust-report.ts .reports/root.json .reports/web.json",
-    "lint:node": "eslint --max-warnings 0 ."
+    "lint:node": "eslint --max-warnings 0 .",
+    "verify": "bash scripts/verify-all.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
