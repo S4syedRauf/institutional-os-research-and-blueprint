@@ -34,7 +34,15 @@ export interface ManifestBody {
   prevManifestSha256: string | null;
   tenants: TenantHead[];
 }
-export interface Manifest extends ManifestBody { signature: string }
+export interface RollbackAck {
+  /** The heads that were anchored before the loss. */
+  from: TenantHead[];
+  /** Why, in one line, and who approved it. Required: an unexplained rollback is an incident, not a formality. */
+  reason: string;
+  approvedBy: string;
+  acknowledgedAt: string;
+}
+export interface Manifest extends ManifestBody { signature: string; rollback?: RollbackAck }
 
 /** Deterministic JSON: keys sorted at every level, no whitespace. What gets signed, and nothing else. */
 export function canonicalJson(value: unknown): string {
@@ -48,9 +56,12 @@ export function canonicalJson(value: unknown): string {
 
 export const sha256Hex = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
 
-export function signManifest(body: ManifestBody, privateKeyPem: string): Manifest {
-  const signature = sign(null, Buffer.from(canonicalJson(body)), createPrivateKey(privateKeyPem)).toString('base64');
-  return { ...body, signature };
+export function signManifest(body: ManifestBody, privateKeyPem: string, rollback?: RollbackAck): Manifest {
+  // The rollback acknowledgement is inside the signature: an unsigned acknowledgement would be worthless,
+  // because the thing it defends against is someone with write access to the store.
+  const signed = rollback ? { ...body, rollback } : body;
+  const signature = sign(null, Buffer.from(canonicalJson(signed)), createPrivateKey(privateKeyPem)).toString('base64');
+  return { ...signed, signature };
 }
 
 /** Verify a manifest's signature against the public key for its keyId. Unknown keyId = failure, never a skip. */
@@ -122,6 +133,11 @@ export interface ProduceOptions {
   privateKeyPem: string;
   keyId: string;
   now?: Date;
+  /**
+   * Walk every tenant from genesis instead of from the anchored row. The daily schedule does this; the
+   * hourly one must not, or the cost is O(all audit rows) every hour.
+   */
+  fullWalk?: boolean;
 }
 export interface ProduceResult {
   ok: boolean;
@@ -167,35 +183,26 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
       const fromSeq = prev?.seq ?? 0;
       const fromHash = prev?.hash ?? '';
       if (head.seq < fromSeq) {
-        // The chain cannot shrink. A head behind the anchor is a truncation or a restore (ADR-0012 §restore).
+        // The chain cannot shrink without an acknowledgement. A head behind the anchor is either a restore
+        // or a truncation attack, and they look identical (ADR-0012 §Restore and rollback). An acknowledged
+        // rollback publishes the restored heads as its own manifest, so by the time we get here `prev` is
+        // the restored head and this branch does not fire; reaching it means nobody acknowledged anything.
         failures.push(`head_behind_anchor:${head.tenantId}:anchor=${fromSeq}:db=${head.seq}`);
         continue;
       }
-      if (fromSeq > 0) {
-        // The row that was anchored must still carry the anchored hash. Without this, a rewrite of the head
-        // row would be invisible to an incremental check (there is nothing after the head to walk), and the
-        // producer would sign the rewritten head as if it were the original.
-        const { rows: at } = await client.query<{ hash: string | null }>(
-          "select encode(app.audit_hash_at($1, $2), 'hex') as hash", [head.tenantId, fromSeq]);
-        if ((at[0]?.hash ?? null) !== fromHash) {
-          failures.push(`anchored_row_mismatch:${head.tenantId}:${fromSeq}`);
-          continue;
-        }
-      }
-      const { rows: v } = await client.query<{ broken: string | null }>(
-        "select app.verify_audit_chain_from($1, $2, decode($3, 'hex'))::text as broken", [head.tenantId, fromSeq, fromHash]);
+      // Hourly: start AT the anchored seq, inclusive — re-derive that row's hash from its content and the
+      // prev_hash it stores, require it to equal the anchored hash, then walk forward. This is what keeps
+      // the head-row protection without paying for a genesis walk every hour.
+      // Daily (--full-walk): from genesis, which re-derives every row.
+      const { rows: v } = opts.fullWalk
+        ? await client.query<{ broken: string | null }>(
+            "select app.verify_audit_from_head($1, 0, '\\x'::bytea)::text as broken", [head.tenantId])
+        : await client.query<{ broken: string | null }>(
+            'select app.verify_audit_from_head($1, $2, decode($3, \'hex\'))::text as broken',
+            [head.tenantId, fromSeq, fromHash]);
       const broken = v[0]?.broken ? Number(v[0].broken) : null;
       if (broken !== null) {
         failures.push(`audit_chain_broken:${head.tenantId}:${broken}`);
-        continue;
-      }
-      // An incremental walk starts AFTER the anchored head, so it never re-derives the head row's own content
-      // hash: an edit to the head row with its hash column untouched would slip through. Walk from genesis as
-      // well. This is O(n) per tenant per hour, which is the price of not signing a lie.
-      const { rows: whole } = await client.query<{ broken: string | null }>(
-        "select app.verify_audit_chain_from($1, 0, '\\x'::bytea)::text as broken", [head.tenantId]);
-      if (whole[0]?.broken) {
-        failures.push(`audit_chain_broken:${head.tenantId}:${whole[0].broken}`);
         continue;
       }
       verified.push({ tenantId: head.tenantId, fromSeq, toSeq: head.seq });
@@ -222,6 +229,80 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
   const key = `${MANIFEST_DIR}/${now.toISOString().replace(/[:.]/g, '-')}-${sha256Hex(bytes).slice(0, 16)}.json`;
   await opts.store.put(key, bytes);
   return { ok: true, key, manifest, heads, verified, failures, timings: { readHeadsMs, verifyMs, totalMs: Date.now() - started } };
+}
+
+export interface AcknowledgeOptions {
+  databaseUrl: string;
+  store: Publisher;
+  privateKeyPem: string;
+  keyId: string;
+  reason: string;
+  approvedBy: string;
+  now?: Date;
+}
+export interface AcknowledgeResult {
+  ok: boolean;
+  key?: string;
+  manifest?: Manifest;
+  rolledBack: { tenantId: string; fromSeq: number; toSeq: number }[];
+  failures: string[];
+}
+
+/**
+ * Publish a signed rollback acknowledgement: "the heads I anchored are gone on purpose, here is what is left,
+ * and here is who says so." A restore looks exactly like a truncation (ADR-0012 §Restore and rollback), so the
+ * operator has to say it out loud, in the store, before the restored database takes traffic. It is signed by
+ * the same key and chains to the previous manifest like any other.
+ *
+ * It refuses when there is nothing to acknowledge (no previous manifest, or no tenant actually moved
+ * backwards): an acknowledgement issued "just in case" would let a future truncation pass as routine.
+ */
+export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<AcknowledgeResult> {
+  const now = opts.now ?? new Date();
+  const existing = await readManifests(opts.store);
+  const previous = existing.at(-1);
+  if (!previous) return { ok: false, rolledBack: [], failures: ['no_previous_manifest:nothing to acknowledge'] };
+
+  const client = new pg.Client({ connectionString: opts.databaseUrl, connectionTimeoutMillis: 10_000 });
+  await client.connect();
+  let heads: TenantHead[];
+  try {
+    await client.query('set role ios_anchor');
+    const { rows } = await client.query<{ tenant_id: string; seq: string; hash: string }>(
+      "select tenant_id::text, seq::text, encode(hash, 'hex') as hash from app.audit_heads()");
+    heads = rows.map((r) => ({ tenantId: r.tenant_id, seq: Number(r.seq), hash: r.hash }));
+  } finally {
+    await client.query('reset role').catch(() => undefined);
+    await client.end();
+  }
+
+  const rolledBack: AcknowledgeResult['rolledBack'] = [];
+  for (const anchored of previous.manifest.tenants) {
+    const current = heads.find((h) => h.tenantId === anchored.tenantId);
+    if (!current) continue; // a vanished tenant is reported by the verifier, not acknowledged here
+    if (current.seq < anchored.seq) rolledBack.push({ tenantId: anchored.tenantId, fromSeq: anchored.seq, toSeq: current.seq });
+  }
+  if (!rolledBack.length) {
+    return { ok: false, rolledBack, failures: ['nothing_to_acknowledge:every tenant head is at or beyond its anchor'] };
+  }
+
+  const body: ManifestBody = {
+    version: MANIFEST_VERSION,
+    generatedAt: now.toISOString(),
+    keyId: opts.keyId,
+    prevManifestSha256: previous.sha256,
+    tenants: heads,
+  };
+  const manifest = signManifest(body, opts.privateKeyPem, {
+    from: previous.manifest.tenants,
+    reason: opts.reason,
+    approvedBy: opts.approvedBy,
+    acknowledgedAt: now.toISOString(),
+  });
+  const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
+  const key = `${MANIFEST_DIR}/${now.toISOString().replace(/[:.]/g, '-')}-${sha256Hex(bytes).slice(0, 16)}.json`;
+  await opts.store.put(key, bytes);
+  return { ok: true, key, manifest, rolledBack, failures: [] };
 }
 
 export interface VerifyOptions {
@@ -278,6 +359,14 @@ export async function verifyAnchors(opts: VerifyOptions): Promise<VerifyResult> 
 
     for (const anchored of latest.manifest.tenants) {
       const dbSeq = dbHeads.get(anchored.tenantId) ?? null;
+      if (dbSeq !== null && dbSeq < anchored.seq) {
+        // The database holds less history than was anchored. Without a signed acknowledgement that is a
+        // truncation attack; with one, the acknowledgement manifest is the latest manifest, so `anchored`
+        // would already be the restored head and this branch could not fire. Reaching it = unacknowledged.
+        failures.push(`head_behind_anchor:${anchored.tenantId}:anchored=${anchored.seq}:db=${dbSeq}`);
+        tenants.push({ tenantId: anchored.tenantId, anchoredSeq: anchored.seq, dbSeq, status: 'behind' });
+        continue;
+      }
       if (dbSeq === null) {
         failures.push(`tenant_vanished:${anchored.tenantId}`);
         tenants.push({ tenantId: anchored.tenantId, anchoredSeq: anchored.seq, dbSeq, status: 'vanished' });

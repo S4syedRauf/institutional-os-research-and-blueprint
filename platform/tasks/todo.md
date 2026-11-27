@@ -87,12 +87,11 @@ a claim; run `restore-drill.yml` with `persons=1000000` for a sizing basis. PITR
 decision. Drill B's credential decision is to be taken together with D4 (the audit anchor), with separate
 credentials and ideally separate buckets.
 
-**Sizing run, 2026-11-27** (`restore-drill.yml` run 46031929282, `persons=1000000`, synthetic, on commit
-`fd61f60`): 1,100,000 persons seeded, dump 32,647,666 bytes in **5,901 ms**, restore into a fresh empty database
-in **8,768 ms**, per-table content digests **7,096 ms**, `verify_audit_chain` for both tenants **11 ms**, whole
-drill **38,525 ms**, `DRILL CHECK OK`. Read it for what it is: a lower bound on a fast runner with a warm local
-database and 1,000 audit events — the chain time is *not* a sizing basis for the ledger, which only had 500
-events per tenant. No tuning was applied; nothing failed.
+**RTO: unmeasured for ledger size.** The 2026-11-27 run (`persons=1000000`, **1,000 audit events**) measured the
+person table, not the ledger: `verify_audit_chain` took 11 ms over 500 events per tenant, and chain verification
+is O(audit rows), so that number says nothing about an institution's real ledger. Only a run with ~1,000,000
+audit events over 3+ tenants, seeded through the trigger, may be quoted as a basis — and even then it is
+"measured at N audit rows on a CI runner", nothing more. No tuning is applied to any sizing run.
 
 ## HARD GATE 2 — the audit anchor store
 The anchor (T-1.4, ADR-0012) is only as good as where its manifests live. No real tenant data enters a database

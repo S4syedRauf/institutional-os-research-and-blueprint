@@ -18,7 +18,8 @@
 #   3. create the three cluster-global roles if they are missing, with the same attributes (pg_dump does not
 #      carry roles; ownership is part of the security model, so no --no-owner),
 #   4. pg_restore with --exit-on-error (no --disable-triggers: the audit chain must survive a restore),
-#   5. run scripts/restore-drill-check.ts: counts vs a manifest taken at dump time, RLS forced, policy
+#   5. (optional) check the restored ledger against the audit anchor store (--anchor-store/--anchor-keys)
+#   6. run scripts/restore-drill-check.ts: counts vs a manifest taken at dump time, RLS forced, policy
 #      counts, audit triggers, least privilege for ios_app, verify_audit_chain per tenant, then one new
 #      audit event and verify again,
 #   6. drop the scratch database (always) and print the result.
@@ -26,7 +27,7 @@
 # Exit codes: 0 pass, 3 a check failed, 4 the restore failed, 2 bad usage, 5 the scratch database was not empty.
 set -uo pipefail
 
-SOURCE_URL=""; ADMIN_URL=""; APP_URL=""; APP_PASSWORD=""; DUMP_IN=""; DUMP_ONLY=""; MANIFEST_IN=""; RESULT="drill-result.json"; KEEP=0
+SOURCE_URL=""; ADMIN_URL=""; APP_URL=""; APP_PASSWORD=""; DUMP_IN=""; DUMP_ONLY=""; MANIFEST_IN=""; RESULT="drill-result.json"; KEEP=0; ANCHOR_STORE=""; ANCHOR_KEYS=""
 CMD_TIMEOUT="${DRILL_CMD_TIMEOUT:-600}"
 dump_ms=0; restore_ms=0; cleanup_manifest=""; cleanup_ref_dump=""
 
@@ -40,6 +41,8 @@ while [ $# -gt 0 ]; do
     --app-password) APP_PASSWORD="${2:-}"; shift 2 ;;
     --dump-in) DUMP_IN="${2:-}"; shift 2 ;;
     --manifest-in) MANIFEST_IN="${2:-}"; shift 2 ;;
+    --anchor-store) ANCHOR_STORE="${2:-}"; shift 2 ;;
+    --anchor-keys) ANCHOR_KEYS="${2:-}"; shift 2 ;;
     --dump-only) DUMP_ONLY="${2:-}"; shift 2 ;;
     --result) RESULT="${2:-}"; shift 2 ;;
     --keep) KEEP=1; shift ;;
@@ -212,6 +215,11 @@ fi
 check_args=(--scratch-url "$scratch_url" --dump "$dump" --manifest "$manifest"
             --started-ms "$started_ms" --dump-ms "$((dump_ms))" --restore-ms "$((restore_ms))" --result "$RESULT")
 [ -n "$app_url" ] && check_args+=(--app-url "$app_url")
+# The restore must also agree with the audit anchor (ADR-0012). A dump taken before the last anchor restores
+# a shorter chain — the shape of a truncation — so the drill reports it and the operator must acknowledge it.
+if [ -n "$ANCHOR_STORE" ] && [ -n "$ANCHOR_KEYS" ]; then
+  check_args+=(--anchor-store "$ANCHOR_STORE" --anchor-keys "$ANCHOR_KEYS")
+fi
 
 if ! $tsx_bin scripts/restore-drill-check.ts "${check_args[@]}"; then
   die check_failed "the restored database did not pass the checks (see above and $RESULT)"

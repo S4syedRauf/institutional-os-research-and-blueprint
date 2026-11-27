@@ -15,6 +15,14 @@ on:
         description: 'Synthetic person rows (sizing knob: 1000000 for an RTO basis)'
         required: false
         default: '5000'
+      audit_events:
+        description: 'Audit events PER TENANT, seeded through the trigger (the chain is O(audit rows))'
+        required: false
+        default: '500'
+      tenants:
+        description: 'Number of tenants (2+)'
+        required: false
+        default: '2'
 
 permissions:
   contents: read
@@ -40,6 +48,8 @@ jobs:
       APP_DB_PASSWORD: ci_only_app_password
       DRILL_DB: ios_drill_weekly
       DRILL_PERSONS: ${{ github.event.inputs.persons || '5000' }}
+      DRILL_AUDIT_EVENTS: ${{ github.event.inputs.audit_events || '500' }}
+      DRILL_TENANTS: ${{ github.event.inputs.tenants || '2' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -66,7 +76,26 @@ jobs:
           set -eu
           psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=1 -c "drop database if exists $DRILL_DB with (force)" -c "create database $DRILL_DB"
           DATABASE_URL="${TEST_ADMIN_URL%/*}/$DRILL_DB" timeout 300 npx tsx packages/db/src/migrate-cli.ts
-          timeout 1800 npx tsx scripts/drill-seed.ts --url "${TEST_ADMIN_URL%/*}/$DRILL_DB" --persons "$DRILL_PERSONS" --audit-events 500
+          start=$(date +%s%3N)
+          timeout 2400 npx tsx scripts/drill-seed.ts --url "${TEST_ADMIN_URL%/*}/$DRILL_DB" \
+            --persons "$DRILL_PERSONS" --audit-events "$DRILL_AUDIT_EVENTS" --tenants "$DRILL_TENANTS"
+          echo "SEED: $(( $(date +%s%3N) - start )) ms for $DRILL_AUDIT_EVENTS events x $DRILL_TENANTS tenants" | tee seed-timing.txt
+      - name: "Producer walk timings (incremental, then full genesis) — the ledger's own cost"
+        run: |
+          set -eu
+          mkdir -p .drill-anchor-keys .drill-anchor-store
+          node -e '
+            const { generateKeyPairSync } = require("node:crypto");
+            const fs = require("node:fs");
+            const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+            fs.writeFileSync(".drill-anchor-keys/k.pem", privateKey.export({ type: "pkcs8", format: "pem" }));
+            fs.writeFileSync(".drill-anchor-keys/drill.pub.pem", publicKey.export({ type: "spki", format: "pem" }));
+          '
+          base="--database-url ${TEST_ADMIN_URL%/*}/$DRILL_DB --store-dir .drill-anchor-store --key-file .drill-anchor-keys/k.pem --key-id drill"
+          npx tsx scripts/anchor-produce.ts $base --full-walk --result anchor-full-1.json
+          npx tsx scripts/anchor-produce.ts $base --result anchor-incremental.json
+          npx tsx scripts/anchor-verify.ts --database-url "${TEST_ADMIN_URL%/*}/$DRILL_DB" \
+            --store-dir .drill-anchor-store --public-keys-dir .drill-anchor-keys --result anchor-verify.json
       - name: "Restore drill: dump -> fresh scratch database -> every check"
         run: |
           set -eu
@@ -74,14 +103,19 @@ jobs:
             --source-url "${TEST_ADMIN_URL%/*}/$DRILL_DB" \
             --admin-url "$TEST_ADMIN_URL" \
             --app-password "$APP_DB_PASSWORD" \
+            --anchor-store .drill-anchor-store --anchor-keys .drill-anchor-keys \
             --result drill-result.json
       - name: "Evidence (always): result, RPO/RTO honesty, step summary"
         if: always()
         run: |
           {
-            echo "### Restore drill (synthetic data, $DRILL_PERSONS persons)"
+            echo "### Restore drill (synthetic: $DRILL_PERSONS persons, $DRILL_AUDIT_EVENTS events/tenant, $DRILL_TENANTS tenants)"
             echo '```json'
             cat drill-result.json 2>/dev/null || echo "no drill-result.json: the drill did not reach the checks"
+            echo '--- seed-timing.txt'; cat seed-timing.txt 2>/dev/null || true
+            echo '--- anchor-full-1.json'; cat anchor-full-1.json 2>/dev/null || true
+            echo '--- anchor-incremental.json'; cat anchor-incremental.json 2>/dev/null || true
+            echo '--- anchor-verify.json'; cat anchor-verify.json 2>/dev/null || true
             echo '```'
             echo ""
             echo "**RPO:** a nightly dump means up to 24h of loss. **RTO:** unmeasured as a claim — the"
@@ -93,9 +127,16 @@ jobs:
         if: always()
         with:
           name: drill-result
-          path: platform/drill-result.json
+          path: |
+            platform/drill-result.json
+            platform/seed-timing.txt
+            platform/anchor-full-1.json
+            platform/anchor-incremental.json
+            platform/anchor-verify.json
           if-no-files-found: warn
           retention-days: 30
       - name: "Cleanup (always)"
         if: always()
-        run: psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=0 -c "drop database if exists $DRILL_DB with (force)" || true
+        run: |
+          psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=0 -c "drop database if exists $DRILL_DB with (force)" || true
+          rm -rf .drill-anchor-store .drill-anchor-keys anchor-*.json || true

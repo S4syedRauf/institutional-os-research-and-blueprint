@@ -3,7 +3,11 @@
  *
  * Usage:
  *   tsx scripts/anchor-produce.ts --database-url URL --store-dir DIR --key-file FILE --key-id ID
- *                                 [--result FILE] [--now ISO8601]
+ *                                 [--result FILE] [--now ISO8601] [--full-walk]
+ *
+ * --full-walk walks every tenant from genesis (the daily schedule). Without it the walk starts AT the
+ * anchored row, inclusive: that row's hash is re-derived from its content and stored prev_hash, so an edit to
+ * the head row is still caught, at a cost proportional to the rows added since the last anchor.
  *
  * Exit 0 = a manifest was written. Exit 3 = the chain is broken or behind the anchor: NOTHING is written
  * (an anchor that signs a broken chain is worse than no anchor). Exit 2 = bad usage.
@@ -39,6 +43,7 @@ async function main(): Promise<void> {
     store: new LocalDirectoryPublisher(storeDir),
     privateKeyPem: readFileSync(keyFile, 'utf8'),
     keyId,
+    fullWalk: process.argv.includes('--full-walk'),
     ...(nowArg ? { now: new Date(nowArg) } : {}),
   });
 
@@ -56,6 +61,7 @@ async function main(): Promise<void> {
   console.log(`  anchored ${result.manifest?.tenants.length ?? 0} tenant(s): ${progress}`);
   console.log(`  manifest: ${result.key}`);
   console.log(`  prev_manifest_sha256: ${result.manifest?.prevManifestSha256 ?? '(first manifest)'}`);
+  console.log(`  walk: ${process.argv.includes('--full-walk') ? 'from genesis (full)' : 'from the anchored row, inclusive'}`);
   console.log(`  timings: heads ${result.timings.readHeadsMs} ms, verify ${result.timings.verifyMs} ms, total ${result.timings.totalMs} ms`);
   console.log('ANCHOR WRITTEN');
 }

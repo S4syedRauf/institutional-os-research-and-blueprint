@@ -64,6 +64,8 @@ export interface DrillResult {
   chain: Record<string, { verified: boolean; brokenAt: number | null }>;
   newAuditEvent?: { tenantId: string; seq: number; verified: boolean };
   failures: string[];
+  /** Present only when the drill was given an anchor store (--anchor-store/--anchor-keys). */
+  anchor?: { checked: boolean; ok: boolean; failures: string[] };
 }
 
 const arg = (name: string): string | undefined => {
@@ -91,12 +93,14 @@ async function connect(url: string): Promise<pg.Client> {
 const quote = (ident: string): string => `"${ident.replace(/"/g, '""')}"`;
 
 /**
- * Content digest per table: the md5 of every row's text form, SORTED, so the digest is independent of
- * physical row order (a restore does not preserve it) but changes if any value in any row changes.
+ * Content digest per table: sha256 over the per-row sha256 of each row's text form, SORTED, so the digest is
+ * independent of physical row order (a restore does not preserve it) but changes if any value in any row
+ * changes. sha256 rather than md5: this is tamper evidence, not just corruption detection, and pgcrypto is
+ * already installed (review, T-1.4 close-out).
  */
 const DIGEST_SQL = (table: string): string =>
-  `select count(*)::text as n, coalesce(md5(string_agg(h, '' order by h)), '') as d
-     from (select md5(t.*::text) as h from public.${quote(table)} t) s`;
+  `select count(*)::text as n, coalesce(encode(digest(string_agg(h, '' order by h), 'sha256'), 'hex'), '') as d
+     from (select encode(digest(t.*::text, 'sha256'), 'hex') as h from public.${quote(table)} t) s`;
 
 /** Everything the drill compares, read from one database. */
 export async function readManifest(url: string, dump: { bytes: number; sha256: string }, migrationsDir: string): Promise<{ manifest: Manifest; digestMs: number; chainVerifyMs: number }> {
@@ -309,6 +313,8 @@ async function main(): Promise<void> {
   const dumpMs = Number(arg('dump-ms') ?? 0);
   const restoreMs = Number(arg('restore-ms') ?? 0);
   const appUrl = arg('app-url');
+  const anchorStore = arg('anchor-store');
+  const anchorKeys = arg('anchor-keys');
   const shipped = (await loadMigrationFiles(migrationsDir)).map(({ name, checksum }) => ({ name, checksum }));
 
   const restoredRead = await readManifest(scratchUrl, manifest.dump, migrationsDir);
@@ -340,6 +346,9 @@ async function main(): Promise<void> {
     }
   }
 
+  // The restore must also agree with the audit anchor. A dump taken BEFORE the last anchor restores a
+  // shorter chain, which is exactly what a truncation looks like: the drill reports it, and the operator
+  // acknowledges it in the store (scripts/anchor-acknowledge.ts) before the restored database takes traffic.
   const result: DrillResult = {
     ok: failures.length === 0,
     checkedAt: new Date().toISOString(),
@@ -358,6 +367,20 @@ async function main(): Promise<void> {
     ...(probe ? { newAuditEvent: { tenantId: probeTenant ?? '', seq: probe.seq, verified: probe.verified } } : {}),
     failures,
   };
+
+  if (anchorStore && anchorKeys) {
+    const { verifyAnchors, LocalDirectoryPublisher } = await import('./anchor-lib.js');
+    try {
+      const anchors = await verifyAnchors({ databaseUrl: scratchUrl, store: new LocalDirectoryPublisher(anchorStore), publicKeysDir: anchorKeys });
+      result.anchor = { checked: true, ok: anchors.ok, failures: anchors.failures };
+      if (!anchors.ok) failures.push(`anchor_check:${anchors.failures[0]}`);
+    } catch (e) {
+      result.anchor = { checked: true, ok: false, failures: [e instanceof Error ? e.message : String(e)] };
+      failures.push('anchor_check_failed:the anchor store could not be read');
+    }
+    result.ok = failures.length === 0;
+  }
+
   writeFileSync(resultPath, `${JSON.stringify(result, null, 2)}\n`);
 
   if (failures.length) {

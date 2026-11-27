@@ -6,30 +6,51 @@ import { join, resolve } from 'node:path';
 import { migrate } from '../../packages/db/src/migrate.js';
 import { seedDrillData } from '../../scripts/drill-seed.js';
 import {
-  LocalDirectoryPublisher, generateAnchorKeyPair, produceAnchor, sha256Hex, verifyAnchors, verifyManifestSignature,
+  LocalDirectoryPublisher, acknowledgeRollback, generateAnchorKeyPair, produceAnchor, sha256Hex,
+  signManifest, verifyAnchors, verifyManifestSignature,
 } from '../../scripts/anchor-lib.js';
+import type { Manifest } from '../../scripts/anchor-lib.js';
 import { ADMIN_URL, APP_PASSWORD } from './env.js';
 
 /**
  * T-1.4 audit anchor, end to end against the CI Postgres (ADR-0012).
  *
- * The brief asks for "the 8 proofs listed in section 5 of the review". That review text is not available in
- * this session, so the eight proofs below are the ones the brief itself implies plus the central one it names
- * explicitly; each is labelled with what it proves. If the review's list differs, this file is where to add.
+ * PROOF MAP — the eight proofs are the review's list, verbatim. This table is the answer to "map each proof
+ * to a test name"; the test titles carry the same numbers.
  *
- * Three private databases, because the destructive proofs must not share state:
- *   ios_anchor_src       happy path, incremental anchor, signature, manifest chain, staleness, tenant_missing
- *   ios_anchor_edit      one audit row edited (hash left alone): producer refuses, verifier catches
- *   ios_anchor_rehashed  the whole chain rewritten and re-hashed: verify_audit_chain passes, anchor fails
+ * | # | Proof (review)                                              | Test                                                                 |
+ * |---|-------------------------------------------------------------|----------------------------------------------------------------------|
+ * | 1 | Clean chain with anchors passes                             | `proof 1: a clean chain with anchors passes`                          |
+ * | 2 | Re-hashed chain: verify_audit_chain passes, anchor fails     | `proof 2: a fully re-hashed rewrite passes verify_audit_chain() ...`  |
+ * | 3 | Tail truncation with a self-consistent chain                 | `proof 3: a tail truncation with a self-consistent chain fails`       |
+ * | 4 | Tenant deleted while it has anchored heads                   | `proof 4: a tenant deleted while it has anchored heads`               |
+ * | 5 | Edited manifest fails signature; removed middle breaks chain | `proof 5a: ... signature` / `proof 5b: ... manifest chain`            |
+ * | 6 | Stale anchor makes the verifier fail                         | `proof 6: an anchor older than the staleness bound ...`               |
+ * | 7 | Tampering after the last anchor is NOT detected (window)      | `proof 7: tampering after the last anchor is not detected (window)`   |
+ * | 8 | Key rotation: old manifests verify under the old key id      | `proof 8: old manifests still verify under their own key id ...`      |
+ *
+ * Beyond the eight: the role boundary, the head-row edit (hash left alone), and the rollback acknowledgements
+ * the review asked for (legitimate ack passes; no ack fails; ack for the wrong seq fails).
+ *
+ * Five private databases, because the destructive proofs must not share state:
+ *   ios_anchor_src       proofs 1, 5, 6, 8, 7 (in that order; 7 mutates last)
+ *   ios_anchor_edit      an audit row edited with its hash left alone
+ *   ios_anchor_rehashed  the whole chain rewritten and re-hashed (proof 2)
+ *   ios_anchor_trunc     tail truncation, then the three rollback cases (proof 3 + ack proofs)
+ *   ios_anchor_deleted   a tenant deleted with anchored heads (proof 4)
  */
 const ROOT = resolve(import.meta.dirname, '../..');
 const SRC_DB = 'ios_anchor_src';
 const EDIT_DB = 'ios_anchor_edit';
 const REHASH_DB = 'ios_anchor_rehashed';
+const TRUNC_DB = 'ios_anchor_trunc';
+const DELETED_DB = 'ios_anchor_deleted';
 const tmp = mkdtempSync(join(tmpdir(), 'ios-anchor-test-'));
 const keysDir = join(tmp, 'keys');
 const privateKeyFile = join(keysDir, 'test.pem');
 const KEY_ID = 'test-key-1';
+const ROTATED_KEY_ID = 'test-key-2';
+const rotatedKeyFile = join(keysDir, 'rotated.pem');
 
 const dbUrl = (db: string): string => {
   const u = new URL(ADMIN_URL);
@@ -37,11 +58,11 @@ const dbUrl = (db: string): string => {
   return u.toString();
 };
 
-async function admin(sql: string, params: unknown[] = []): Promise<void> {
+async function admin(sql: string): Promise<void> {
   const c = new pg.Client({ connectionString: ADMIN_URL });
   await c.connect();
   try {
-    await c.query(sql, params);
+    await c.query(sql);
   } finally {
     await c.end();
   }
@@ -65,38 +86,58 @@ async function buildDatabase(db: string): Promise<void> {
   await seedDrillData(dbUrl(db), { persons: 40, auditEvents: 6, label: db });
 }
 
-/** A store directory of its own per test group, so one test's manifests cannot mask another's. */
 const storeFor = (name: string): string => {
   const dir = join(tmp, name);
   mkdirSync(dir, { recursive: true });
   return dir;
 };
 
-const produce = (db: string, storeDir: string, extra: { now?: Date } = {}) =>
-  produceAnchor({ databaseUrl: dbUrl(db), store: new LocalDirectoryPublisher(storeDir), privateKeyPem: readFileSync(privateKeyFile, 'utf8'), keyId: KEY_ID, ...extra });
+const produce = (db: string, storeDir: string, extra: { now?: Date; fullWalk?: boolean; keyId?: string; keyFile?: string } = {}) =>
+  produceAnchor({
+    databaseUrl: dbUrl(db),
+    store: new LocalDirectoryPublisher(storeDir),
+    privateKeyPem: readFileSync(extra.keyFile ?? privateKeyFile, 'utf8'),
+    keyId: extra.keyId ?? KEY_ID,
+    ...(extra.now ? { now: extra.now } : {}),
+    ...(extra.fullWalk ? { fullWalk: true } : {}),
+  });
 
-const verify = (db: string, storeDir: string, extra: { now?: Date; stalenessLimitMs?: number } = {}) =>
-  verifyAnchors({ databaseUrl: dbUrl(db), store: new LocalDirectoryPublisher(storeDir), publicKeysDir: keysDir, ...extra });
+const verify = (db: string, storeDir: string, extra: { now?: Date } = {}) =>
+  verifyAnchors({ databaseUrl: dbUrl(db), store: new LocalDirectoryPublisher(storeDir), publicKeysDir: keysDir, ...(extra.now ? { now: extra.now } : {}) });
 
-const tenantA = async (db: string): Promise<string> =>
-  (await query<{ id: string }>(dbUrl(db), 'select id::text from tenant order by id limit 1'))[0]!.id;
+const tenants = async (db: string): Promise<string[]> =>
+  (await query<{ id: string }>(dbUrl(db), 'select id::text from tenant order by id')).map((r) => r.id);
+
+/** Delete audit rows after `keepSeq` with the guard disabled: a tail truncation that leaves a valid chain. */
+async function truncateTail(db: string, keepSeq: number): Promise<void> {
+  const c = new pg.Client({ connectionString: dbUrl(db) });
+  await c.connect();
+  try {
+    await c.query('alter table audit_event disable trigger audit_event_no_update');
+    await c.query('delete from audit_event where seq > $1', [keepSeq]);
+    await c.query('alter table audit_event enable trigger audit_event_no_update');
+  } finally {
+    await c.end();
+  }
+}
 
 beforeAll(async () => {
   mkdirSync(keysDir, { recursive: true });
   const pair = generateAnchorKeyPair();
   writeFileSync(privateKeyFile, pair.privateKeyPem);
   writeFileSync(join(keysDir, `${KEY_ID}.pub.pem`), pair.publicKeyPem);
-  await buildDatabase(SRC_DB);
-  await buildDatabase(EDIT_DB);
-  await buildDatabase(REHASH_DB);
-}, 180_000);
+  const rotated = generateAnchorKeyPair();
+  writeFileSync(rotatedKeyFile, rotated.privateKeyPem);
+  writeFileSync(join(keysDir, `${ROTATED_KEY_ID}.pub.pem`), rotated.publicKeyPem);
+  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB]) await buildDatabase(db);
+}, 300_000);
 
 afterAll(async () => {
-  for (const db of [SRC_DB, EDIT_DB, REHASH_DB]) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
+  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB]) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
 });
 
 describe('audit anchor: the role boundary', () => {
-  it('proof 1: ios_app cannot call app.audit_heads() (only ios_anchor can)', async () => {
+  it('ios_app cannot call the anchor read surface (only ios_anchor can)', async () => {
     const u = new URL(dbUrl(SRC_DB));
     u.username = 'ios_app';
     u.password = APP_PASSWORD;
@@ -105,136 +146,146 @@ describe('audit anchor: the role boundary', () => {
     try {
       await expect(c.query('select * from app.audit_heads()')).rejects.toThrow(/permission denied/i);
       await expect(c.query("select app.audit_hash_at(gen_random_uuid(), 1)")).rejects.toThrow(/permission denied/i);
-      await expect(c.query("select app.verify_audit_chain_from(gen_random_uuid(), 0, '\\x'::bytea)")).rejects.toThrow(/permission denied/i);
+      await expect(c.query("select app.verify_audit_from_head(gen_random_uuid(), 1, '\\x'::bytea)")).rejects.toThrow(/permission denied/i);
     } finally {
       await c.end();
     }
   }, 60_000);
 });
 
-describe('audit anchor: the happy path and the manifest chain', () => {
-  const store = storeFor('happy');
+describe('audit anchor: the eight proofs', () => {
+  const store = storeFor('eight');
 
-  it('proof 2: a manifest is produced and verified, then the next one chains to it', async () => {
+  it('proof 1: a clean chain with anchors passes', async () => {
     const first = await produce(SRC_DB, store);
     expect(first.ok).toBe(true);
     expect(first.manifest?.prevManifestSha256).toBeNull();
     expect(first.manifest?.tenants.length).toBe(2);
-    expect(first.manifest?.keyId).toBe(KEY_ID);
-    // Each tenant was verified from genesis on the first run (fromSeq 0).
-    expect(first.verified.every((v) => v.fromSeq === 0)).toBe(true);
+    expect(first.verified.every((v) => v.fromSeq === 0)).toBe(true); // first anchor: from genesis
 
     const verified = await verify(SRC_DB, store);
     expect(verified.ok).toBe(true);
     expect(verified.failures).toEqual([]);
-    expect(verified.tenants.every((t) => t.status === 'ok')).toBe(true);
 
+    // The hourly walk starts AT the anchored row, inclusive: the second run verifies from the head itself,
+    // which is what makes a head-row edit detectable without a genesis walk.
     const second = await produce(SRC_DB, store);
     expect(second.ok).toBe(true);
-    // The chain between manifests is the sha256 of the previous FILE, not of its signature.
+    expect(second.verified.every((v) => v.fromSeq === v.toSeq)).toBe(true);
     const firstBytes = readFileSync(join(store, first.key!));
     expect(second.manifest?.prevManifestSha256).toBe(sha256Hex(firstBytes));
-    // Incremental: the second run verified from the anchored head, not from genesis.
-    expect(second.verified.every((v) => v.fromSeq === first.verified.find((f) => f.tenantId === v.tenantId)?.toSeq)).toBe(true);
-
-    const again = await verify(SRC_DB, store);
-    expect(again.ok).toBe(true);
-    expect(again.manifests).toBe(2);
+    expect((await verify(SRC_DB, store)).ok).toBe(true);
   }, 120_000);
 
-  it('proof 3: a manifest whose body was edited fails its signature', async () => {
+  it('proof 5a: an edited manifest fails the signature', async () => {
     const tampered = storeFor('tampered-sig');
     cpSync(store, tampered, { recursive: true });
     const key = readdirSync(join(tampered, 'anchors'))[0]!;
     const path = join(tampered, 'anchors', key);
-    const manifest = JSON.parse(readFileSync(path, 'utf8')) as { tenants: { seq: number }[]; signature: string };
-    manifest.tenants[0]!.seq += 1; // a head that was never anchored
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as Manifest;
+    manifest.tenants[0]!.seq += 1;
     writeFileSync(path, JSON.stringify(manifest, null, 2));
 
-    expect(verifyManifestSignature(manifest as never, keysDir)).toEqual({ ok: false, reason: 'signature_invalid' });
+    expect(verifyManifestSignature(manifest, keysDir)).toEqual({ ok: false, reason: 'signature_invalid' });
     const result = await verify(SRC_DB, tampered);
     expect(result.ok).toBe(false);
     expect(result.failures.join(' ')).toContain('signature_invalid');
   }, 120_000);
 
-  it('proof 4: deleting a manifest breaks the chain between manifests', async () => {
+  it('proof 5b: removing a middle manifest breaks the manifest chain', async () => {
     const broken = storeFor('broken-chain');
     cpSync(store, broken, { recursive: true });
     const keys = readdirSync(join(broken, 'anchors')).sort();
     expect(keys.length).toBeGreaterThan(1);
-    rmSync(join(broken, 'anchors', keys[0]!)); // remove the oldest; the next one points at it
-
+    rmSync(join(broken, 'anchors', keys[0]!));
     const result = await verify(SRC_DB, broken);
     expect(result.ok).toBe(false);
     expect(result.failures.join(' ')).toContain('manifest_chain_broken');
   }, 120_000);
 
-  it('proof 5: an anchor older than the staleness bound is a finding, not a pass', async () => {
-    const latest = JSON.parse(readFileSync(join(store, 'anchors', readdirSync(join(store, 'anchors')).sort().at(-1)!), 'utf8')) as { generatedAt: string };
-    const threeHoursLater = new Date(new Date(latest.generatedAt).getTime() + 3 * 60 * 60 * 1000);
-
-    const fresh = await verify(SRC_DB, store, { now: new Date(new Date(latest.generatedAt).getTime() + 60 * 60 * 1000) });
-    expect(fresh.failures.join(' ')).not.toContain('stale');
-
-    const stale = await verify(SRC_DB, store, { now: threeHoursLater });
+  it('proof 6: an anchor older than the staleness bound makes the verifier fail', async () => {
+    const latest = JSON.parse(readFileSync(join(store, 'anchors', readdirSync(join(store, 'anchors')).sort().at(-1)!), 'utf8')) as Manifest;
+    const at = new Date(latest.generatedAt).getTime();
+    expect((await verify(SRC_DB, store, { now: new Date(at + 60 * 60 * 1000) })).failures.join(' ')).not.toContain('stale');
+    const stale = await verify(SRC_DB, store, { now: new Date(at + 3 * 60 * 60 * 1000) });
     expect(stale.ok).toBe(false);
     expect(stale.failures.join(' ')).toContain('stale');
   }, 120_000);
 
-  it('proof 6: a tenant that appears after the last anchor is reported, not ignored', async () => {
-    // Last, because it changes the set of tenants in this database.
+  it('proof 8: old manifests still verify under their own key id after a rotation', async () => {
+    const oldKeyOnly = storeFor('keys-old');
+    writeFileSync(join(oldKeyOnly, `${KEY_ID}.pub.pem`), readFileSync(join(keysDir, `${KEY_ID}.pub.pem`)));
+
+    const rotated = await produce(SRC_DB, store, { keyId: ROTATED_KEY_ID, keyFile: rotatedKeyFile });
+    expect(rotated.ok).toBe(true);
+    expect(rotated.manifest?.keyId).toBe(ROTATED_KEY_ID);
+    // The new key's first manifest chains to the last old-key manifest: the transition is itself anchored.
+    const previous = readdirSync(join(store, 'anchors')).sort();
+    const prevBytes = readFileSync(join(store, 'anchors', previous[previous.length - 2]!));
+    expect(rotated.manifest?.prevManifestSha256).toBe(sha256Hex(prevBytes));
+
+    expect((await verify(SRC_DB, store)).ok).toBe(true);
+    // Each manifest verifies under the key its own key_id names, including the old ones.
+    for (const f of readdirSync(join(store, 'anchors'))) {
+      const m = JSON.parse(readFileSync(join(store, 'anchors', f), 'utf8')) as Manifest;
+      expect(verifyManifestSignature(m, keysDir)).toEqual({ ok: true });
+    }
+    // And an unknown key id is a failure, never a skip: drop the old public key and the old manifests fail.
+    const oldManifest = JSON.parse(readFileSync(join(store, 'anchors', previous[0]!), 'utf8')) as Manifest;
+    expect(verifyManifestSignature(oldManifest, oldKeyOnly)).toEqual({ ok: true });
+    expect(verifyManifestSignature({ ...oldManifest, keyId: 'not-a-key' }, keysDir)).toEqual({ ok: false, reason: 'unknown_key:not-a-key' });
+  }, 120_000);
+
+  it('proof 7: tampering after the last anchor is not detected (the documented window)', async () => {
+    // The honest limitation proof: append an event AFTER the anchor, then rewrite it with its hash
+    // recomputed. Nothing anchored contradicts it, so the verifier passes. That is the hourly window
+    // (ADR-0012 §"The interval window, stated plainly"), and this test exists so it cannot be forgotten.
+    const [tenant] = await tenants(SRC_DB);
     const c = new pg.Client({ connectionString: dbUrl(SRC_DB) });
     await c.connect();
-    let newTenant: string;
     try {
-      const { rows } = await c.query<{ id: string }>(
-        "insert into tenant (name, slug) values ('Late Tenant', 'late-tenant') returning id::text");
-      newTenant = rows[0]!.id;
-      // One event in it, so it has a head: an unwitnessed tenant with history.
-      const { rows: acc } = await c.query<{ id: string }>(
-        "insert into account (tenant_id, issuer, subject, kind) values ($1, 'https://idp.test', 'late-1', 'staff') returning id::text", [newTenant]);
+      const { rows: acc } = await c.query<{ id: string }>('select id::text from account where tenant_id = $1 order by id limit 1', [tenant]);
       await c.query('begin');
-      await c.query("select set_config('app.tenant_id', $1, true), set_config('app.account_id', $2, true)", [newTenant, acc[0]!.id]);
-      await c.query("select app.audit('tenant.created', 'tenant', $1)", [newTenant]);
+      await c.query("select set_config('app.tenant_id', $1, true), set_config('app.account_id', $2, true)", [tenant, acc[0]!.id]);
+      await c.query("select app.audit('person.viewed', 'person', 'post-anchor')");
       await c.query('commit');
-    } finally {
-      await c.end();
-    }
-
-    const result = await verify(SRC_DB, store);
-    expect(result.ok).toBe(false);
-    expect(result.failures.join(' ')).toContain(`tenant_missing:${newTenant}`);
-  }, 120_000);
-});
-
-describe('audit anchor: an edited row', () => {
-  const store = storeFor('edited');
-
-  it('proof 7: an audit row edited with its hash left alone is refused by the producer and caught by the verifier', async () => {
-    const before = await produce(EDIT_DB, store);
-    expect(before.ok).toBe(true);
-
-    const tenant = await tenantA(EDIT_DB);
-    const c = new pg.Client({ connectionString: dbUrl(EDIT_DB) });
-    await c.connect();
-    try {
-      // The HEAD row: the anchor holds its hash, and the hash is not recomputed. Nothing but a full chain
-      // walk can notice that the row's content no longer hashes to the value that was anchored.
-      const { rows } = await c.query<{ seq: string }>('select max(seq)::text as seq from audit_event where tenant_id = $1', [tenant]);
-      const headSeq = Number(rows[0]!.seq);
+      // Rewrite that newest row: it is the tail, so only its own hash changes and the chain stays valid.
       await c.query('alter table audit_event disable trigger audit_event_no_update');
-      await c.query("update audit_event set detail = '{\"forged\":true}'::jsonb where tenant_id = $1 and seq = $2", [tenant, headSeq]);
+      await c.query("update audit_event set detail = '{\"forged\":\"after-the-anchor\"}'::jsonb where tenant_id = $1 and seq = (select max(seq) from audit_event where tenant_id = $1)", [tenant]);
+      await c.query(`
+        update audit_event set hash = digest(coalesce(prev_hash, '\\x'::bytea) || app.audit_canonical(audit_event), 'sha256')
+         where tenant_id = $1 and seq = (select max(seq) from audit_event where tenant_id = $1)`, [tenant]);
       await c.query('alter table audit_event enable trigger audit_event_no_update');
     } finally {
       await c.end();
     }
 
-    const manifestsBefore = readdirSync(join(store, 'anchors')).length;
+    const result = await verify(SRC_DB, store);
+    expect(result.ok).toBe(true); // NOT a bug: unwitnessed by design until the next anchor
+  }, 120_000);
+});
+
+describe('audit anchor: an edited head row', () => {
+  const store = storeFor('edited');
+
+  it('an audit row edited with its hash left alone is refused by the producer and caught by the verifier', async () => {
+    expect((await produce(EDIT_DB, store)).ok).toBe(true);
+    const [tenant] = await tenants(EDIT_DB);
+    const c = new pg.Client({ connectionString: dbUrl(EDIT_DB) });
+    await c.connect();
+    try {
+      await c.query('alter table audit_event disable trigger audit_event_no_update');
+      await c.query("update audit_event set detail = '{\"forged\":true}'::jsonb where tenant_id = $1 and seq = (select max(seq) from audit_event where tenant_id = $1)", [tenant]);
+      await c.query('alter table audit_event enable trigger audit_event_no_update');
+    } finally {
+      await c.end();
+    }
+
+    const before = readdirSync(join(store, 'anchors')).length;
     const refused = await produce(EDIT_DB, store);
     expect(refused.ok).toBe(false);
     expect(refused.failures.join(' ')).toMatch(/audit_chain_broken:/);
-    // Nothing was written: a producer that signs a broken chain is worse than no producer.
-    expect(readdirSync(join(store, 'anchors')).length).toBe(manifestsBefore);
+    expect(readdirSync(join(store, 'anchors')).length).toBe(before); // nothing written
 
     const result = await verify(EDIT_DB, store);
     expect(result.ok).toBe(false);
@@ -245,18 +296,15 @@ describe('audit anchor: an edited row', () => {
 describe('audit anchor: the central proof', () => {
   const store = storeFor('rehashed');
 
-  it('proof 8: a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check', async () => {
-    const first = await produce(REHASH_DB, store);
-    expect(first.ok).toBe(true);
-    const tenant = await tenantA(REHASH_DB);
+  it('proof 2: a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check', async () => {
+    expect((await produce(REHASH_DB, store)).ok).toBe(true);
+    const [tenant] = await tenants(REHASH_DB);
 
-    // What a database superuser with intent does: edit history, then recompute every later hash so the chain
-    // is internally consistent again. The triggers are disabled for the rewrite and put back afterwards.
     const c = new pg.Client({ connectionString: dbUrl(REHASH_DB) });
     await c.connect();
     try {
       await c.query('alter table audit_event disable trigger audit_event_no_update');
-      await c.query(`update audit_event set detail = '{"forged":"rewritten"}'::jsonb where tenant_id = $1 and seq = 3`, [tenant]);
+      await c.query("update audit_event set detail = '{\"forged\":\"rewritten\"}'::jsonb where tenant_id = $1 and seq = 3", [tenant]);
       await c.query(`
         do $$
         declare e audit_event; prev bytea := null; h bytea;
@@ -268,29 +316,133 @@ describe('audit anchor: the central proof', () => {
           end loop;
         end $$;`);
       await c.query('alter table audit_event enable trigger audit_event_no_update');
+      const { rows } = await c.query<{ broken: string | null }>('select app.verify_audit_chain($1)::text as broken', [tenant]);
+      expect(rows[0]?.broken).toBeNull(); // the database's own verdict: intact
     } finally {
       await c.end();
     }
 
-    // The rewrite is complete: the database's own verification says the chain is intact.
-    const { rows: own } = await (async () => {
-      const client = new pg.Client({ connectionString: dbUrl(REHASH_DB) });
-      await client.connect();
-      try {
-        return await client.query<{ broken: string | null }>('select app.verify_audit_chain($1)::text as broken', [tenant]);
-      } finally {
-        await client.end();
-      }
-    })();
-    expect(own[0]?.broken).toBeNull();
-
-    // ... and the anchor disagrees, because the head it recorded is not the head that now exists.
     const result = await verify(REHASH_DB, store);
     expect(result.ok).toBe(false);
     expect(result.failures.join(' ')).toMatch(/anchored_row_mismatch:/);
-    // The producer must refuse to bless the rewritten chain as well.
+
     const refused = await produce(REHASH_DB, store);
     expect(refused.ok).toBe(false);
-    expect(refused.failures.join(' ')).toMatch(/anchored_row_mismatch:|audit_chain_broken:/);
+    expect(refused.failures.join(' ')).toMatch(/audit_chain_broken:/);
+  }, 180_000);
+});
+
+describe('audit anchor: truncation and rollback acknowledgements', () => {
+  // Three stores anchored from the same database BEFORE the truncation, so each rollback case is independent.
+  const noAck = storeFor('trunc-no-ack');
+  const wrongAck = storeFor('trunc-wrong-ack');
+  const withAck = storeFor('trunc-with-ack');
+  const KEEP = 4;
+
+  beforeAll(async () => {
+    for (const s of [noAck, wrongAck, withAck]) expect((await produce(TRUNC_DB, s)).ok).toBe(true);
+    await truncateTail(TRUNC_DB, KEEP);
+  }, 180_000);
+
+  it('proof 3: a tail truncation with a self-consistent chain fails as head_behind_anchor', async () => {
+    const [tenant] = await tenants(TRUNC_DB);
+    // The remaining chain is internally valid — a truncation does not break the hash chain ...
+    const rows = await query<{ broken: string | null }>(dbUrl(TRUNC_DB), 'select app.verify_audit_chain($1)::text as broken', [tenant]);
+    expect(rows[0]?.broken).toBeNull();
+
+    // ... and the anchor is the only thing that notices.
+    const result = await verify(TRUNC_DB, noAck);
+    expect(result.ok).toBe(false);
+    expect(result.failures.join(' ')).toContain('head_behind_anchor');
+
+    // The producer refuses to bless the shorter history: an unacknowledged truncation is an attack shape.
+    const refused = await produce(TRUNC_DB, noAck);
+    expect(refused.ok).toBe(false);
+    expect(refused.failures.join(' ')).toContain('head_behind_anchor');
+  }, 120_000);
+
+  it('rollback proof a: a legitimate rollback WITH an acknowledgement passes', async () => {
+    const ack = await acknowledgeRollback({
+      databaseUrl: dbUrl(TRUNC_DB), store: new LocalDirectoryPublisher(withAck),
+      privateKeyPem: readFileSync(privateKeyFile, 'utf8'), keyId: KEY_ID,
+      reason: 'restored from the 03:00 dump after a disk failure', approvedBy: 'test-operator',
+    });
+    expect(ack.ok).toBe(true);
+    expect(ack.rolledBack.length).toBeGreaterThan(0);
+    expect(ack.manifest?.rollback?.approvedBy).toBe('test-operator');
+    expect(ack.manifest?.rollback?.from.length).toBe(2); // the heads that were lost
+
+    const result = await verify(TRUNC_DB, withAck);
+    expect(result.failures).toEqual([]);
+    expect(result.ok).toBe(true);
+
+    // And the next hourly anchor resumes from the restored head.
+    const resumed = await produce(TRUNC_DB, withAck);
+    expect(resumed.ok).toBe(true);
+    expect(resumed.verified.every((v) => v.fromSeq === v.toSeq)).toBe(true);
+  }, 120_000);
+
+  it('rollback proof b: the same rollback WITHOUT an acknowledgement fails', async () => {
+    // `noAck` never received an acknowledgement, and proof 3 already showed the verifier refusing it. This
+    // restates it as the pair the review asked for, against a store that also has no later manifest.
+    const result = await verify(TRUNC_DB, noAck);
+    expect(result.ok).toBe(false);
+    expect(result.failures.join(' ')).toContain('head_behind_anchor');
+  }, 60_000);
+
+  it('rollback proof c: an acknowledgement for the WRONG seq fails', async () => {
+    // An operator (or an attacker) signs an acknowledgement naming a head that does not exist — one row
+    // beyond what the database actually holds. The signature is valid; the claim is false.
+    const [tenant] = await tenants(TRUNC_DB);
+    const existing = readdirSync(join(wrongAck, 'anchors')).sort();
+    const previous = JSON.parse(readFileSync(join(wrongAck, 'anchors', existing.at(-1)!), 'utf8')) as Manifest;
+    const body = {
+      version: previous.version,
+      generatedAt: new Date().toISOString(),
+      keyId: KEY_ID,
+      prevManifestSha256: sha256Hex(readFileSync(join(wrongAck, 'anchors', existing.at(-1)!))),
+      tenants: previous.tenants.map((t) => (t.tenantId === tenant ? { ...t, seq: t.seq + 5, hash: t.hash } : t)),
+    };
+    const forged = signManifest(body, readFileSync(privateKeyFile, 'utf8'), {
+      from: previous.tenants, reason: 'forged acknowledgement', approvedBy: 'nobody', acknowledgedAt: new Date().toISOString(),
+    });
+    writeFileSync(join(wrongAck, 'anchors', 'zz-forged-ack.json'), JSON.stringify(forged, null, 2));
+
+    const result = await verify(TRUNC_DB, wrongAck);
+    expect(result.ok).toBe(false);
+    // Either reason is correct and both mean "the acknowledgement is false": the claimed head is beyond the
+    // database's (head_behind_anchor), or the row it names does not exist (anchored_row_missing).
+    expect(result.failures.join(' ')).toMatch(/head_behind_anchor:|anchored_row_missing:/);
+  }, 120_000);
+});
+
+describe('audit anchor: a tenant that disappears', () => {
+  const store = storeFor('deleted');
+
+  it('proof 4: a tenant deleted while it has anchored heads is reported as vanished', async () => {
+    expect((await produce(DELETED_DB, store)).ok).toBe(true);
+    const all = await tenants(DELETED_DB);
+    const victim = all[1]!;
+
+    const c = new pg.Client({ connectionString: dbUrl(DELETED_DB) });
+    await c.connect();
+    try {
+      await c.query('alter table audit_event disable trigger audit_event_no_update');
+      await c.query('delete from audit_event where tenant_id = $1', [victim]);
+      await c.query('alter table audit_event enable trigger audit_event_no_update');
+      for (const table of ['role_grant', 'relationship', 'account', 'person', 'org_unit', 'tenant_idp']) {
+        await c.query(`delete from ${table} where tenant_id = $1`, [victim]);
+      }
+      await c.query('delete from tenant where id = $1', [victim]);
+    } finally {
+      await c.end();
+    }
+
+    const result = await verify(DELETED_DB, store);
+    expect(result.ok).toBe(false);
+    expect(result.failures.join(' ')).toContain(`tenant_vanished:${victim}`);
+    // The tenant that is still there must not be dragged down with it.
+    const survivor = result.tenants.find((t) => t.tenantId !== victim);
+    expect(survivor?.status).toBe('ok');
   }, 180_000);
 });

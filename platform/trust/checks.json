@@ -200,7 +200,7 @@
     {
       "id": "audit-anchor",
       "title": "External audit anchor",
-      "proof": "Signed hourly manifest of per-tenant chain heads published to an append-only store; producer refuses to sign a broken chain; verifier checks signature, manifest chain, anchored row hash, full chain from genesis, staleness and tenant set; a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check (T-1.4, ADR-0012)",
+      "proof": "Signed hourly manifest of per-tenant chain heads published to an append-only store, chained by the previous manifest's sha256; producer walks from the anchored row inclusive (hourly) or from genesis (daily) and refuses to sign a broken chain; verifier checks signature, manifest chain, anchored row hash, full chain, forward chain, staleness, tenant set, and head-behind-anchor; signed rollback acknowledgements make a legitimate restore pass and an unacknowledged truncation fail (T-1.4, ADR-0012)",
       "covers": [
         {
           "file": "db/test/anchor.test.ts"

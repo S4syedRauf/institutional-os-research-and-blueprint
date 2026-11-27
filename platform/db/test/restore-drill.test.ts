@@ -5,8 +5,10 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { loadMigrationFiles } from '../../packages/db/src/index.js';
 import { migrate } from '../../packages/db/src/migrate.js';
 import { seedDrillData } from '../../scripts/drill-seed.js';
+import { LocalDirectoryPublisher, acknowledgeRollback, generateAnchorKeyPair, produceAnchor } from '../../scripts/anchor-lib.js';
 import type { Manifest } from '../../scripts/restore-drill-check.js';
 import { ADMIN_URL, APP_PASSWORD } from './env.js';
 
@@ -125,7 +127,7 @@ afterAll(async () => {
 });
 
 describe('restore drill', () => {
-  it('happy path: dump, restore into an empty database, every check holds', () => {
+  it('happy path: dump, restore into an empty database, every check holds', async () => {
     const r = runDrill(commonArgs(SRC_DB), join(tmp, 'happy.json'));
     expect(r.output).toContain('DUMP VERIFIED');
     expect(r.output).toContain('up to date'); // the migrate CLI is a no-op on the restored database
@@ -152,11 +154,14 @@ describe('restore drill', () => {
     expect(res.dump.sha256).toMatch(/^[0-9a-f]{64}$/);
     // Every table came back with the same CONTENT, not merely the same row count.
     expect(Object.keys(res.contentDigests).sort()).toEqual(Object.keys(res.tables).sort());
-    expect(Object.values(res.contentDigests).every((d) => /^[0-9a-f]{32}$/.test(d))).toBe(true);
+    expect(Object.values(res.contentDigests).every((d) => /^[0-9a-f]{64}$/.test(d))).toBe(true); // sha256, not md5
     // The restored database is one the API could actually be started against.
     expect(res.readiness.ok).toBe(true);
     expect(res.readiness.problems).toEqual([]);
-    expect(res.readiness.schema).toMatch(/^0008_audit_anchor\.sql$/);
+    // Derived from db/migrations, not hardcoded: a hardcoded name fails every time a migration is added, which
+    // teaches people to edit the assertion instead of reading it (the same bug compose-e2e had).
+    const newest = (await loadMigrationFiles(resolve(ROOT, 'db/migrations'))).at(-1)!.name;
+    expect(res.readiness.schema).toBe(newest);
     // Timings are recorded separately so the sized run can report them separately.
     expect(res.timings.dumpMs).toBeGreaterThan(0);
     expect(res.timings.restoreMs).toBeGreaterThan(0);
@@ -242,6 +247,49 @@ describe('restore drill', () => {
     expect(r.output).toContain('content_digest:role_grant');
     // The row count did not change: a count-only drill would have passed this.
     expect((r.result as { tables: Record<string, number> }).tables.role_grant).toBe(2);
+  }, 300_000);
+
+  it('a restore of a truncated ledger fails the anchor check until the rollback is acknowledged', async () => {
+    // The disaster scenario the review named: the ledger is shorter than what was anchored. The drill must
+    // say so, and the operator must acknowledge it in the store before the restored database takes traffic.
+    const store = join(tmp, 'drill-anchor-store');
+    const keys = join(tmp, 'drill-anchor-keys');
+    const pair = generateAnchorKeyPair();
+    (await import('node:fs')).mkdirSync(keys, { recursive: true });
+    writeFileSync(join(keys, 'drill.pub.pem'), pair.publicKeyPem);
+    const privateKeyPem = pair.privateKeyPem;
+    const produce = (db: string) => produceAnchor({
+      databaseUrl: dbUrl(db), store: new LocalDirectoryPublisher(store), privateKeyPem, keyId: 'drill',
+    });
+
+    expect((await produce(SRC_DB)).ok).toBe(true);
+
+    // Someone (or a bad restore) removes the tail of the ledger. The remaining chain is still self-consistent.
+    const c = new pg.Client({ connectionString: dbUrl(SRC_DB) });
+    await c.connect();
+    try {
+      await c.query('alter table audit_event disable trigger audit_event_no_update');
+      await c.query('delete from audit_event where seq > 5');
+      await c.query('alter table audit_event enable trigger audit_event_no_update');
+    } finally {
+      await c.end();
+    }
+
+    const anchorArgs = ['--anchor-store', store, '--anchor-keys', keys];
+    const failed = runDrill([...commonArgs(SRC_DB), ...anchorArgs], join(tmp, 'anchor-before.json'));
+    expect(failed.status).toBe(3);
+    expect(failed.output).toContain('anchor_check:head_behind_anchor');
+
+    const ack = await acknowledgeRollback({
+      databaseUrl: dbUrl(SRC_DB), store: new LocalDirectoryPublisher(store), privateKeyPem, keyId: 'drill',
+      reason: 'drill: the tail was removed on purpose', approvedBy: 'test-operator',
+    });
+    expect(ack.ok).toBe(true);
+
+    const passed = runDrill([...commonArgs(SRC_DB), ...anchorArgs], join(tmp, 'anchor-after.json'));
+    expect(passed.status).toBe(0);
+    expect(passed.output).toContain('DRILL CHECK OK');
+    expect((passed.result as { anchor?: { ok: boolean } }).anchor?.ok).toBe(true);
   }, 300_000);
 
   it('an empty dump fails instead of passing vacuously', () => {
