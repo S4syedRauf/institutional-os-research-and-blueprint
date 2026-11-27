@@ -11,13 +11,14 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 |---|---|
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`) |
-| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · **W1 web shell on Spike Admin** (`apps/web`, 6 screens on a mock `PlatformApi`) |
-| Next task | **T4 API skeleton** (`tasks/todo.md`): NestJS on Fastify in `apps/api`, `GET /health`, OIDC bearer guard (jose + JWKS), `RequestContext` → `withTenant()`, `resolve_account` at login |
-| Then | T5 grants/relationships over HTTP + `apps/api/test/isolation.redteam.test.ts` · HTTP adapter for `PlatformApi` (swap `createMockApi()` in `apps/web/src/App.tsx`) · T6 config versioning · T7 classification · T8 consent · T9 backup/restore drill · then the Gate 1 screens |
+| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · W1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) |
+| Next task | **T5 grants + relationships + person access over HTTP** (`tasks/todo.md`): endpoints for people/grants/relationships, guardian-of 404 rule, and the red-team suite `apps/api/test/isolation.redteam.test.ts`. Build on `TenantDb.run(ctx, fn)` and `@Ctx()`; read `apps/api/README.md` first. The next migration number is **0005** |
+| Then | W2 HTTP adapter for `PlatformApi` (swap `createMockApi()` in `apps/web/src/App.tsx`) · W3 design-system docs · T6 config versioning · T7 classification · T8 consent · T9 backup/restore drill · then the Gate 1 screens |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build`. `pnpm test` runs **db 19/19** (needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then **web 38/38**. Lint: 0 errors, 4 known warnings |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build`. `pnpm test` runs **db 23/23 + api 42/42 (65 in one Vitest run)** (needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then **web 38/38**. Lint (web only): 0 errors, 4 known warnings. `pnpm audit --prod --audit-level high`: clean |
+| Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
 ### Local environment recipe (Ubuntu 24.04, no Docker)
@@ -36,6 +37,46 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## 0.3.0-api-skeleton — 2026-11-27 — API skeleton and request identity (T4)
+### Method
+`addyosmani/agent-skills`: `spec-driven-development` (`spec/SPEC-api-skeleton.md`, written before code), `security-and-hardening` (a STRIDE table over the one trust boundary, the bearer token; every abuse case became a test), `test-driven-development` (the db test was seen failing before migration 0004 existed, then green; the API suite was red until `src/app.ts` existed), `source-driven-development` (NestJS and jose behaviour read from official docs, URLs in ADR-0003/0004 and in `jwks.ts`), `api-and-interface-design` (one error shape, default-deny routes, no verbs in URLs), `incremental-implementation` and `git-workflow-and-versioning` (small commits).
+Mutation check on the finished suite: removing the audience check, the `exp` requirement, the clock tolerance or the algorithm allowlist each makes a named test fail. The first mutation (allowlist) initially survived, because `jose` also binds a key's own `alg`; that exposed a missing case, now covered by an RSA key with no published `alg` and an RS512 token.
+### Approach
+1. **One door to identity.** `identity/identity.service.ts` turns an `Authorization` header into a `RequestContext` in four steps: parse the bearer token (length-capped); read the *unverified* `iss` only to pick the registered issuer; get that issuer's audience from `app.idp_audience()` (new migration 0004; unknown issuer → no audience → 401); verify signature, `iss`, `aud`, `exp`, `nbf` with `jose` against the issuer's JWKS (RS256/PS256/ES256/EdDSA only, `sub` and `exp` required, 30 s tolerance); then `app.resolve_account(iss, sub)` returns tenant and account. No claim can set either.
+2. **Default deny.** `AuthGuard` is registered as `APP_GUARD`; only `@Public()` routes (`/health`, `/health/ready`) skip it. Every failure is the same `401 UNAUTHENTICATED` with `WWW-Authenticate: Bearer`; the reason code (never the token, subject or issuer) goes to the server log.
+3. **One door to data.** `DatabaseModule` keeps the pg pool private and exports only `TenantDb.run(ctx, fn)` (wraps `withTenant()`) and `PreAuthDb` (the three context-free lookups). A handler cannot be injected with a raw connection.
+4. **Fail closed at start-up.** `createApp()` refuses to start if the database role is a superuser, has BYPASSRLS, or owns tables; configuration is validated with zod and errors never echo the connection string.
+5. **One assembly point.** `createApp()` builds the app for both `main.ts` and the tests, so tests exercise what runs in production. Security headers (nosniff, no-store, no-referrer, CSP `default-src 'none'`, HSTS) are added on every response including 401/404.
+### Built
+| Area | Files | What it does |
+|---|---|---|
+| Spec | `spec/SPEC-api-skeleton.md` | objective, request-identity flow, endpoints, STRIDE table with the test for each row, success criteria |
+| Migration | `db/migrations/0004_idp_lookup.sql` | `app.idp_audience(issuer)` SECURITY DEFINER, owned by `ios_definer`, execute granted to `ios_app` only |
+| API package | `apps/api/package.json`, `tsconfig.json`, `.env.example`, `README.md` | NestJS 12.6.2 on Fastify 5, jose 6, zod 4; scripts `start`, `dev`, `typecheck`; included in root `pnpm typecheck` and `pnpm test` |
+| Identity | `src/identity/{identity.service,auth.guard,jwks,public.decorator,request-context}.ts` | flow above; `RemoteJwksProvider` does OIDC discovery (issuer must match, redirects refused, https unless `OIDC_ALLOW_INSECURE_HTTP`, 1 h cache) |
+| Data access | `src/db/database.module.ts` | `TenantDb`, `PreAuthDb`, `assertLeastPrivilege()` |
+| HTTP | `src/http/error.filter.ts`, `src/app.ts`, `src/app.module.ts`, `src/main.ts` | `{error:{code,message,details?}}` everywhere; headers; start-up |
+| Routes | `src/health/health.controller.ts`, `src/me/me.controller.ts` | `GET /health`, `GET /health/ready`, `GET /v1/me` (tenant, account, valid role grants read under RLS) |
+| Tests | `db/test/idp.test.ts` (4), `apps/api/test/auth.test.ts` (29), `jwks-remote.test.ts` (6), `startup.test.ts` (7), `helpers.ts` | see Verified |
+| Docs | ADR-0003 and ADR-0004 amendments, `tasks/todo.md`, `tasks/plan.md`, `README.md` | decisions below |
+### Verified
+`pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm audit --prod --audit-level high` all pass: typecheck clean (db, api, web); lint 0 errors / 4 known warnings; **db 23/23, api 42/42** (65 in the root Vitest run) and **web 38/38**; build OK; audit "No known vulnerabilities".
+`auth.test.ts` covers: health public; no header, wrong scheme, malformed, empty bearer, oversized token (all 401); `alg:none`; HS256 signed with the public key as secret; right issuer and kid but attacker's key; wrong audience; unregistered issuer; expired; `nbf` in the future; missing `sub`; missing `exp`; unknown subject; disabled account; RS512 refused while RS256 from the same RSA key is accepted; forged `tenant_id`/`account_id`/`roles` claims ignored; an issuer-B token with a tenant-A subject → 401; 40 interleaved A/B requests on a **one-connection pool** each see only their own tenant and the connection holds no context afterwards; logs contain neither token nor subject; all failure causes give an identical body; security headers on 200/401/404.
+`jwks-remote.test.ts` runs a real local OIDC discovery server: valid token, http refused unless allowed, issuer mismatch, redirect refused, IdP unreachable → 401 (not 500), cache hit while the IdP is down. `startup.test.ts`: superuser and table-owner roles are refused, config defaults and failures, and the real entrypoint (`node --import tsx src/main.ts`) answers `/health` and 401s `/v1/me`.
+### Decisions and deviations (surfaced, not silent)
+- **NestJS 12, not 11** as ADR-0003 said; **Fastify kept** although Nest's docs now recommend `NodeAdapter` (about 5%); both recorded as an ADR-0003 amendment.
+- **12.6.2 pinned instead of 12.6.3**: 12.6.3 was 14 hours old, inside pnpm's release-age gate. pnpm offered to add a `minimumReleaseAgeExclude` entry; it was reverted, the supply-chain policy is unchanged.
+- **Migration numbering:** the idp lookup took `0004`; T5's migration (if any) is `0005`.
+- **Runtime via `tsx`, not a compiled `dist/`**, because `@ios/db` is TypeScript source. Revisit in the deployment task.
+- **Open (owner/next agent):** SSRF residual risk on issuer URLs (private-address filtering) before Gate 2; rate limiting on auth failures before Gate 1 exit with a shared store; the API package is not linted yet (`pnpm lint` covers web only), add a root ESLint config when T5 grows the code.
+### Lessons / gotchas (keep)
+- Guards run only for matched routes, so an unknown path is a 404, not a 401. Both use the standard error shape.
+- `jose` also binds a key's own `alg`; the allowlist only bites for JWKS keys that publish no `alg` (common for RSA). Test with such a key.
+- WebCrypto RSA keys are bound to one hash; to sign RS512 in a test, re-import the same private key (`exportPKCS8` → `importPKCS8(…, 'RS512')`).
+- Fastify 5 deprecates top-level `maxParamLength`; use `routerOptions: { maxParamLength }`.
+- `pnpm install` may append `minimumReleaseAgeExclude` to `pnpm-workspace.yaml` for packages younger than a day: revert it and pin the previous version instead.
+- esbuild/tsx does not emit decorator metadata: use explicit `@Inject(Token)` on every Nest constructor parameter.
+---
 ## 0.2.0-web-shell — 2026-11-27 — Web shell on the Spike Admin UI System (W1)
 
 ### Method

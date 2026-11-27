@@ -17,15 +17,14 @@ Plan: `tasks/plan.md` · Spec: `spec/SPEC-trust-spine.md` · Status legend: [ ] 
 - Verify: `db/test/audit.test.ts`.
 - Files: db/migrations/0003_audit.sql, db/test/audit.test.ts
 
-## [ ] T4 API skeleton
-- Acceptance: `GET /health` 200; protected routes 401 without a valid OIDC token; context derived only from verified claims.
-- Verify: `apps/api/test/auth.test.ts`.
-- Files: apps/api/src/main.ts, app.module.ts, identity/*, apps/api/test/*
-
+## [x] T4 API skeleton — done in 0.3.0-api-skeleton
+- Acceptance: `GET /health` 200; protected routes 401 without a valid OIDC token; context derived only from verified claims; every handler through `withTenant()`.
+- Verify: `apps/api/test/auth.test.ts`, `jwks-remote.test.ts`, `startup.test.ts` (42 tests); `db/test/idp.test.ts` (4 tests). Spec: `spec/SPEC-api-skeleton.md`.
+- Files: apps/api/**, db/migrations/0004_idp_lookup.sql
 ## [ ] T5 Grants + relationships + person access
 - Acceptance: campus grant reads own campus only; group grant reads all; guardian reads own child only (404 otherwise); red-team suite green.
 - Verify: `apps/api/test/isolation.redteam.test.ts`.
-- Files: db/migrations/0004_authz.sql, apps/api/src/authz/*, people/*
+- Files: db/migrations/0005_*.sql (0004 is taken by the idp lookup), apps/api/src/authz/*, people/*
 
 ## [ ] T6 Config versioning
 - Acceptance: overlap rejected; as-of resolution correct; inherited by org path; change audited.

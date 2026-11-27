@@ -25,7 +25,7 @@ Build the trust substrate as thin vertical slices: each slice adds a migration, 
 ### Checkpoint A: isolation proven at SQL level
 ### Phase 2: Spine services
 - [x] T3 Audit ledger with hash chain + immutability tests
-- [ ] T4 API skeleton: health, OIDC auth guard, request context, withTenant
+- [x] T4 API skeleton: health, OIDC auth guard, request context, withTenant
 - [ ] T5 Role grants on org paths + relationship tuples + guardian-of person access over HTTP
 ### Checkpoint B: red-team test over HTTP green
 - [ ] T6 Configuration versioning (effective dates)
