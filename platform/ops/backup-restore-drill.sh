@@ -11,7 +11,9 @@
 # What it does, in order:
 #   1. dump as a superuser/BYPASSRLS role (all 8 tables are FORCE ROW LEVEL SECURITY: a dump as the table
 #      owner would be filtered or refused, and a filtered dump is the quiet way to lose data),
-#   2. create a FRESH scratch database and assert it is empty (a restore into a populated database can
+#   2. record a manifest at dump time (counts, per-table content digests, chain heads, ledger) and verify
+#      the dump's sha256 against it BEFORE restoring (a truncated or swapped dump is caught here),
+#   3. create a FRESH scratch database and assert it is empty (a restore into a populated database can
 #      "pass" while proving nothing),
 #   3. create the three cluster-global roles if they are missing, with the same attributes (pg_dump does not
 #      carry roles; ownership is part of the security model, so no --no-owner),
@@ -24,8 +26,9 @@
 # Exit codes: 0 pass, 3 a check failed, 4 the restore failed, 2 bad usage, 5 the scratch database was not empty.
 set -uo pipefail
 
-SOURCE_URL=""; ADMIN_URL=""; APP_URL=""; APP_PASSWORD=""; DUMP_IN=""; DUMP_ONLY=""; RESULT="drill-result.json"; KEEP=0
+SOURCE_URL=""; ADMIN_URL=""; APP_URL=""; APP_PASSWORD=""; DUMP_IN=""; DUMP_ONLY=""; MANIFEST_IN=""; RESULT="drill-result.json"; KEEP=0
 CMD_TIMEOUT="${DRILL_CMD_TIMEOUT:-600}"
+dump_ms=0; restore_ms=0; cleanup_manifest=""; cleanup_ref_dump=""
 
 usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; }
 
@@ -36,6 +39,7 @@ while [ $# -gt 0 ]; do
     --app-url) APP_URL="${2:-}"; shift 2 ;;
     --app-password) APP_PASSWORD="${2:-}"; shift 2 ;;
     --dump-in) DUMP_IN="${2:-}"; shift 2 ;;
+    --manifest-in) MANIFEST_IN="${2:-}"; shift 2 ;;
     --dump-only) DUMP_ONLY="${2:-}"; shift 2 ;;
     --result) RESULT="${2:-}"; shift 2 ;;
     --keep) KEEP=1; shift ;;
@@ -78,6 +82,8 @@ scratch_db="ios_drill_$(date +%s)_$$"
 tmp_dump=""
 cleanup() {
   if [ "$KEEP" -eq 0 ] && [ -n "$tmp_dump" ] && [ -f "$tmp_dump" ]; then rm -f "$tmp_dump"; fi
+  if [ "$KEEP" -eq 0 ] && [ -n "${cleanup_manifest:-}" ] && [ -f "$cleanup_manifest" ]; then rm -f "$cleanup_manifest"; fi
+  if [ "$KEEP" -eq 0 ] && [ -n "${cleanup_ref_dump:-}" ] && [ -f "$cleanup_ref_dump" ]; then rm -f "$cleanup_ref_dump"; fi
   sql "$ADMIN_URL" "drop database if exists $scratch_db with (force)" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -97,11 +103,43 @@ else
   tmp_dump="$(mktemp -t ios-drill-XXXXXX.dump)"
   dump="$tmp_dump"
   log "dumping $SOURCE_URL (as the role in that URL: must be superuser or BYPASSRLS)"
+  dump_start=$(date +%s%3N)
   run_client pg_dump --format=custom "$SOURCE_URL" > "$dump" || die dump_failed "pg_dump exited non-zero"
-  log "dump size: $(wc -c < "$dump") bytes"
+  dump_ms=$(( $(date +%s%3N) - dump_start ))
+  log "dump size: $(wc -c < "$dump") bytes in ${dump_ms} ms"
 fi
 dump_bytes=$(wc -c < "$dump")
 dump_sha=$(sha256sum "$dump" | cut -d' ' -f1)
+
+# --- 1b. the manifest: what the dump is supposed to contain ----------------------------------------------
+tsx_bin="node_modules/.bin/tsx"
+[ -x "$tsx_bin" ] || tsx_bin="pnpm exec tsx"
+manifest=""
+if [ -n "$MANIFEST_IN" ]; then
+  [ -f "$MANIFEST_IN" ] || die bad_usage "no such manifest: $MANIFEST_IN" 2
+  manifest="$MANIFEST_IN"
+  log "using the supplied manifest: $manifest"
+else
+  # The manifest must describe the SOURCE, and its dump hash must be the hash of a dump this run produced.
+  # Hashing the file under test would make the check vacuous: a tampered file would agree with itself.
+  ref_dump="$dump"
+  if [ -n "$DUMP_IN" ]; then
+    ref_dump="$(mktemp -t ios-drill-reference-XXXXXX.dump)"
+    cleanup_ref_dump="$ref_dump"
+    log "reference dump of the source, to compare the supplied file against"
+    run_client pg_dump --format=custom "$SOURCE_URL" > "$ref_dump" || die dump_failed "pg_dump exited non-zero"
+  fi
+  manifest="$(mktemp -t ios-drill-manifest-XXXXXX.json)"
+  cleanup_manifest="$manifest"
+  $tsx_bin scripts/restore-drill-check.ts --manifest-out "$manifest" \
+    --source-url "$SOURCE_URL" --dump "$ref_dump" || die manifest_failed "could not record the manifest"
+fi
+
+# Verify the dump BEFORE restoring it: a dump that is not the file the manifest describes never gets
+# restored, so a truncated or swapped file cannot reach the database at all.
+if ! $tsx_bin scripts/restore-drill-check.ts --verify-dump --manifest "$manifest" --dump "$dump"; then
+  die dump_sha256_mismatch "the dump does not match the manifest (sha256)" 3
+fi
 
 # --- 2. a fresh scratch database, asserted empty ----------------------------------------------------------
 [ -n "$ADMIN_URL" ] || die bad_usage "--admin-url is required (a superuser connection used to create the scratch database)" 2
@@ -126,6 +164,7 @@ end
 
 # --- 4. restore (no --no-owner, no --disable-triggers) ---------------------------------------------------
 log "restoring into $scratch_db"
+restore_start=$(date +%s%3N)
 restore_err=$(mktemp -t ios-drill-restore-XXXXXX.log)
 if ! run_client pg_restore --dbname="$scratch_url" --exit-on-error --single-transaction < "$dump" 2>"$restore_err"; then
   echo "--- pg_restore stderr (first 20 lines) ---"
@@ -134,12 +173,29 @@ if ! run_client pg_restore --dbname="$scratch_url" --exit-on-error --single-tran
   die restore_failed "pg_restore could not restore the dump" 4
 fi
 rm -f "$restore_err"
-log "restore completed"
+restore_ms=$(( $(date +%s%3N) - restore_start ))
+log "restore completed in ${restore_ms} ms"
 
 # --- 5. checks -------------------------------------------------------------------------------------------
 # The scratch database name is generated here, so the app URL is derived: either a --app-url template
 # containing {db}, or built from --app-password. The probe must connect AS ios_app: that is the role whose
 # least privilege and ability to append to the restored ledger we are proving.
+# The restored database must be one you could actually run the API against: the migration ledger has to be
+# complete, which is the same test /health/ready makes. Judge that BEFORE running any migration — the migrate
+# CLI would happily CREATE the schema in an empty restore and turn a failed drill into a passing one.
+log "readiness of the restored database (before any migration is applied)"
+$tsx_bin scripts/restore-drill-check.ts --readiness-only --manifest "$manifest" --dump "$dump" --scratch-url "$scratch_url" \
+  || die readiness_failed "the restored database is not ready (migration ledger incomplete)"
+
+# ... and then the migrate CLI must be a no-op on it.
+log "migrate CLI against the restored database (expect 'up to date')"
+migrate_out=$(DATABASE_URL="$scratch_url" timeout "$CMD_TIMEOUT" $tsx_bin packages/db/src/migrate-cli.ts 2>&1) || {
+  printf '%s\n' "$migrate_out"
+  die migrations_failed "the migrate CLI could not run against the restored database"
+}
+printf '%s\n' "$migrate_out" | tail -2
+printf '%s\n' "$migrate_out" | grep -q "up to date" || die migrations_not_up_to_date "the restored database is not up to date"
+
 app_url=""
 if [ -n "$APP_URL" ]; then
   app_url="${APP_URL//\{db\}/$scratch_db}"
@@ -148,12 +204,10 @@ elif [ -n "$APP_PASSWORD" ]; then
   app_url="postgres://ios_app:${APP_PASSWORD}@${hostport}/${scratch_db}"
 fi
 [ -n "$app_url" ] && log "app role connection: ios_app @ $scratch_db"
-check_args=(--source-url "$SOURCE_URL" --scratch-url "$scratch_url" --dump "$dump" --dump-bytes "$dump_bytes"
-            --dump-sha256 "$dump_sha" --started-ms "$started_ms" --result "$RESULT")
+check_args=(--scratch-url "$scratch_url" --dump "$dump" --manifest "$manifest"
+            --started-ms "$started_ms" --dump-ms "$((dump_ms))" --restore-ms "$((restore_ms))" --result "$RESULT")
 [ -n "$app_url" ] && check_args+=(--app-url "$app_url")
 
-tsx_bin="node_modules/.bin/tsx"
-[ -x "$tsx_bin" ] || tsx_bin="pnpm exec tsx"
 if ! $tsx_bin scripts/restore-drill-check.ts "${check_args[@]}"; then
   die check_failed "the restored database did not pass the checks (see above and $RESULT)"
 fi

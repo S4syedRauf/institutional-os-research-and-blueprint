@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-27T15:00:50.000Z",
-  "commit": "5b2bdf6fe33a6016331d974480f5a0bd72da5cac",
+  "generatedAt": "2026-11-27T15:58:36.000Z",
+  "commit": "32c02a4e889c99b8f05915343a94800c26520541",
   "totals": {
     "proven": 10,
     "failing": 0,
@@ -187,14 +187,16 @@
       "title": "Backup restore drill",
       "proof": "Dump as superuser, restore into a fresh empty database, per-table counts match, RLS forced, policies and audit triggers intact, ios_app still least-privilege, audit chain verifies per tenant and continues after a new event; a corrupted dump and a pre-dump audit edit both fail the drill (T-1.3)",
       "status": "proven",
-      "matched": 4,
+      "matched": 6,
       "failed": 0,
-      "reason": "4 covering tests passed",
+      "reason": "6 covering tests passed",
       "evidence": [
-        "db/test/restore-drill.test.ts > restore drill a byte-corrupted dump fails the drill (restore_failed) [passed]",
+        "db/test/restore-drill.test.ts > restore drill a corrupted dump whose manifest hash was rewritten still fails at restore (restore_failed) [passed]",
+        "db/test/restore-drill.test.ts > restore drill a role_grant row changed after the manifest was recorded fails the content digest [passed]",
         "db/test/restore-drill.test.ts > restore drill an audit row edited by a superuser before the dump fails the chain check [passed]",
         "db/test/restore-drill.test.ts > restore drill an empty dump fails instead of passing vacuously [passed]",
-        "db/test/restore-drill.test.ts > restore drill happy path: dump, restore into an empty database, every check holds [passed]"
+        "db/test/restore-drill.test.ts > restore drill happy path: dump, restore into an empty database, every check holds [passed]",
+        "db/test/restore-drill.test.ts > restore drill one role_grant value edited inside a dump fails before anything is restored [passed]"
       ]
     }
   ]

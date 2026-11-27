@@ -1,43 +1,63 @@
 /**
  * scripts/restore-drill-check.ts — the assertions half of the restore drill (T-1.3), called by
- * ops/backup-restore-drill.sh after pg_restore. Split out so the checks are one implementation used by
- * the shell drill, the Vitest drill test and the scheduled workflow.
+ * ops/backup-restore-drill.sh. Split out so one implementation serves the shell drill, the Vitest drill
+ * test and the scheduled workflow.
  *
- * A restore is only a restore if the SECURITY came back with the data. So, comparing a manifest taken
- * from the source at dump time with the restored database:
- *   1. every table exists with the same row count, and no table is empty (an empty dump must not "pass"),
+ * Three modes:
+ *   --manifest-out FILE    record what the source database contained at dump time (counts, per-table
+ *                          content digests, RLS flags, policy counts, triggers, tenant chain heads,
+ *                          migration ledger) together with the dump's sha256
+ *   --verify-dump          check a dump file against its manifest BEFORE restoring it
+ *   --readiness-only       judge a restored database against the shipped migrations, BEFORE running the
+ *                          migrate CLI: an empty or stale restore must never be "repaired" into a pass
+ *   (default)              compare a restored database against the manifest, then prove it still works
+ *
+ * A restore is only a restore if the SECURITY came back with the data:
+ *   1. every table exists with the same row count AND the same content digest (counts alone miss an edit
+ *      that keeps the row count, which is exactly what a quiet corruption looks like),
  *   2. row-level security is ENABLED and FORCED on all 8 tenant tables,
  *   3. every policy is still there (same count per table),
  *   4. the three audit triggers are still there (no --disable-triggers anywhere),
- *   5. ios_app still cannot bypass RLS and owns nothing (the real assertLeastPrivilege, not a copy),
- *   6. app.verify_audit_chain() returns null for every tenant — the chain survived the dump,
- *   7. one new audit event, inserted as ios_app, continues the chain (seq + 1) and verifies again.
+ *   5. the restored database is READY: its migration ledger matches every migration this build ships,
+ *      with matching checksums — the same test /health/ready makes,
+ *   6. ios_app still cannot bypass RLS and owns nothing (the real assertLeastPrivilege),
+ *   7. app.verify_audit_chain() returns null for every tenant — the chain survived the dump,
+ *   8. one new audit event, inserted as ios_app, continues the chain (seq + 1) and verifies again.
  *
  * Exit 0 = every check held. Exit 3 = a check failed (DRILL CHECK FAILED [reason]).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 import pg from 'pg';
-import { assertLeastPrivilege } from '../packages/db/src/index.js';
+import { assertLeastPrivilege, loadMigrationFiles } from '../packages/db/src/index.js';
 
 /** The eight tables that carry tenant data and must come back with RLS forced. */
 export const TENANT_TABLES = ['tenant', 'org_unit', 'tenant_idp', 'person', 'account', 'role_grant', 'relationship', 'audit_event'] as const;
 export const AUDIT_TRIGGERS = ['audit_event_chain', 'audit_event_no_update', 'audit_event_no_truncate'] as const;
 
-export interface TableShape { count: number; rls: boolean; forceRls: boolean; policies: number }
+export interface TableShape { count: number; digest: string; rls: boolean; forceRls: boolean; policies: number }
 export interface Manifest {
+  version: 1;
+  createdAt: string;
+  dump: { bytes: number; sha256: string };
   tables: Record<string, TableShape>;
   triggers: string[];
   tenants: string[];
   chain: Record<string, { brokenAt: number | null; maxSeq: number }>;
+  migrations: Record<string, string | null>;
 }
 export interface DrillResult {
   ok: boolean;
   checkedAt: string;
   durationMs: number;
+  timings: { dumpMs: number; restoreMs: number; digestMs: number; chainVerifyMs: number; totalMs: number };
   dump: { bytes: number; sha256: string };
+  manifestSha256: string;
   scratchDatabase: string;
+  readiness: { ok: boolean; schema: string; problems: string[] };
   tables: Record<string, number>;
+  contentDigests: Record<string, string>;
   rlsForced: Record<string, boolean>;
   policies: Record<string, number>;
   auditTriggers: string[];
@@ -50,6 +70,7 @@ const arg = (name: string): string | undefined => {
   const i = process.argv.indexOf(`--${name}`);
   return i > -1 ? process.argv[i + 1] : undefined;
 };
+const flag = (name: string): boolean => process.argv.includes(`--${name}`);
 const required = (name: string): string => {
   const v = arg(name);
   if (!v) {
@@ -58,16 +79,27 @@ const required = (name: string): string => {
   }
   return v;
 };
+const sha256File = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
 
 async function connect(url: string): Promise<pg.Client> {
   const c = new pg.Client({ connectionString: url, connectionTimeoutMillis: 10_000 });
   await c.connect();
-  await c.query("set statement_timeout = '120s'");
+  await c.query("set statement_timeout = '600s'");
   return c;
 }
 
+const quote = (ident: string): string => `"${ident.replace(/"/g, '""')}"`;
+
+/**
+ * Content digest per table: the md5 of every row's text form, SORTED, so the digest is independent of
+ * physical row order (a restore does not preserve it) but changes if any value in any row changes.
+ */
+const DIGEST_SQL = (table: string): string =>
+  `select count(*)::text as n, coalesce(md5(string_agg(h, '' order by h)), '') as d
+     from (select md5(t.*::text) as h from public.${quote(table)} t) s`;
+
 /** Everything the drill compares, read from one database. */
-export async function readManifest(url: string): Promise<Manifest> {
+export async function readManifest(url: string, dump: { bytes: number; sha256: string }, migrationsDir: string): Promise<{ manifest: Manifest; digestMs: number; chainVerifyMs: number }> {
   const c = await connect(url);
   try {
     const shape = await c.query<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean }>(
@@ -78,41 +110,70 @@ export async function readManifest(url: string): Promise<Manifest> {
       `select tablename, count(*)::text as n from pg_policies where schemaname = 'public' group by tablename`);
     const policyBy = new Map(policy.rows.map((r) => [r.tablename, Number(r.n)]));
     const tables: Record<string, TableShape> = {};
+    const digestStart = Date.now();
     for (const r of shape.rows) {
-      const { rows } = await c.query<{ n: string }>(`select count(*)::text as n from public."${r.relname.replace(/"/g, '""')}"`);
-      tables[r.relname] = { count: Number(rows[0]?.n ?? '0'), rls: r.relrowsecurity, forceRls: r.relforcerowsecurity, policies: policyBy.get(r.relname) ?? 0 };
+      const { rows } = await c.query<{ n: string; d: string }>(DIGEST_SQL(r.relname));
+      tables[r.relname] = {
+        count: Number(rows[0]?.n ?? '0'),
+        digest: rows[0]?.d ?? '',
+        rls: r.relrowsecurity,
+        forceRls: r.relforcerowsecurity,
+        policies: policyBy.get(r.relname) ?? 0,
+      };
     }
+    const digestMs = Date.now() - digestStart;
+
     // to_regclass, not ::regclass: a dump with no schema at all must be reported as missing tables, not
     // crash the checker with "relation does not exist" (an empty dump is one of the failing proofs).
     const trig = await c.query<{ tgname: string }>(
       `select tgname from pg_trigger
         where not tgisinternal and tgrelid = to_regclass('public.audit_event')
         order by tgname`);
-    // Same reason as the trigger query: a dump that carries no schema must be reported, not thrown.
     const hasTenant = await c.query<{ t: string | null }>("select to_regclass('public.tenant')::text as t");
     const tenants = hasTenant.rows[0]?.t
       ? await c.query<{ id: string }>('select id::text from tenant order by id')
       : { rows: [] as { id: string }[] };
+
+    const chainStart = Date.now();
     const chain: Manifest['chain'] = {};
     for (const t of tenants.rows) {
       const { rows } = await c.query<{ broken: string | null; max: string | null }>(
         'select app.verify_audit_chain($1)::text as broken, (select max(seq)::text from audit_event where tenant_id = $1) as max', [t.id]);
       chain[t.id] = { brokenAt: rows[0]?.broken ? Number(rows[0].broken) : null, maxSeq: Number(rows[0]?.max ?? '0') };
     }
-    return { tables, triggers: trig.rows.map((r) => r.tgname), tenants: tenants.rows.map((r) => r.id), chain };
+    const chainVerifyMs = Date.now() - chainStart;
+
+    const hasLedger = await c.query<{ t: string | null }>("select to_regclass('public.schema_migrations')::text as t");
+    const ledger = hasLedger.rows[0]?.t
+      ? await c.query<{ name: string; checksum: string | null }>('select name, checksum from schema_migrations')
+      : { rows: [] as { name: string; checksum: string | null }[] };
+
+    const manifest: Manifest = {
+      version: 1,
+      createdAt: new Date().toISOString(),
+      dump,
+      tables,
+      triggers: trig.rows.map((r) => r.tgname),
+      tenants: tenants.rows.map((r) => r.id),
+      chain,
+      migrations: Object.fromEntries(ledger.rows.map((r) => [r.name, r.checksum])),
+    };
+    void migrationsDir; // the ledger is recorded here; readiness is judged against the shipped files below
+    return { manifest, digestMs, chainVerifyMs };
   } finally {
     await c.end();
   }
 }
 
-/** Compare a restored database against the source manifest. Returns the failures (empty = pass). */
-export function compare(source: Manifest, restored: Manifest): string[] {
+/** Compare a restored database against the manifest. Returns the failures (empty = pass). */
+export function compare(m: Manifest, restored: Manifest): string[] {
   const failures: string[] = [];
-  for (const [name, s] of Object.entries(source.tables)) {
+  for (const [name, s] of Object.entries(m.tables)) {
     const r = restored.tables[name];
     if (!r) { failures.push(`table_missing:${name}`); continue; }
     if (s.count === 0) failures.push(`table_empty_at_source:${name}`);
     if (r.count !== s.count) failures.push(`count_mismatch:${name}:source=${s.count}:restored=${r.count}`);
+    if (r.digest !== s.digest) failures.push(`content_digest:${name}`);
     if (s.rls !== r.rls) failures.push(`rls_changed:${name}`);
     if (s.forceRls !== r.forceRls) failures.push(`rls_force_changed:${name}`);
     if (s.policies !== r.policies) failures.push(`policy_count_changed:${name}:source=${s.policies}:restored=${r.policies}`);
@@ -124,13 +185,27 @@ export function compare(source: Manifest, restored: Manifest): string[] {
     if (r.policies < 1) failures.push(`no_policies:${t}`);
   }
   for (const trig of AUDIT_TRIGGERS) if (!restored.triggers.includes(trig)) failures.push(`audit_trigger_missing:${trig}`);
-  for (const t of source.tenants) {
+  for (const t of m.tenants) {
     const r = restored.chain[t];
     if (!r) { failures.push(`tenant_missing:${t}`); continue; }
     if (r.brokenAt !== null) failures.push(`audit_chain_broken:${t}:${r.brokenAt}`);
-    if (r.maxSeq !== source.chain[t]?.maxSeq) failures.push(`audit_seq_mismatch:${t}:source=${source.chain[t]?.maxSeq}:restored=${r.maxSeq}`);
+    if (r.maxSeq !== m.chain[t]?.maxSeq) failures.push(`audit_seq_mismatch:${t}:source=${m.chain[t]?.maxSeq}:restored=${r.maxSeq}`);
   }
   return failures;
+}
+
+/**
+ * The same test /health/ready makes, applied to the restored database: every migration this build ships is
+ * in the ledger with the checksum the file has. A restore that comes back "ready" is a restore you can
+ * actually run the API against; one that does not is a database you would only discover is broken in prod.
+ */
+export function checkReadiness(m: Manifest, shipped: { name: string; checksum: string }[]): { ok: boolean; schema: string; problems: string[] } {
+  const problems: string[] = [];
+  const pending = shipped.filter((s) => !(s.name in m.migrations)).map((s) => s.name);
+  const mismatch = shipped.filter((s) => s.name in m.migrations && m.migrations[s.name] !== s.checksum).map((s) => s.name);
+  if (pending.length) problems.push(`migrations_pending:${pending.join(',')}`);
+  if (mismatch.length) problems.push(`migrations_mismatch:${mismatch.join(',')}`);
+  return { ok: problems.length === 0, schema: shipped.at(-1)?.name ?? '', problems };
 }
 
 /**
@@ -179,22 +254,69 @@ export async function firstAccountId(url: string, tenantId: string): Promise<str
 }
 
 async function main(): Promise<void> {
-  const sourceUrl = required('source-url');
-  const scratchUrl = required('scratch-url');
+  const migrationsDir = arg('migrations-dir') ?? resolve(import.meta.dirname, '../db/migrations');
   const dumpPath = required('dump');
+
+  // --- mode 1: record the manifest -------------------------------------------------------------
+  if (arg('manifest-out')) {
+    const sourceUrl = required('source-url');
+    const out = arg('manifest-out') as string;
+    const dump = { bytes: readFileSync(dumpPath).byteLength, sha256: sha256File(dumpPath) };
+    const { manifest, digestMs } = await readManifest(sourceUrl, dump, migrationsDir);
+    writeFileSync(out, `${JSON.stringify(manifest, null, 2)}\n`);
+    const total = Object.values(manifest.tables).reduce((n, t) => n + t.count, 0);
+    console.log(`  manifest: ${Object.keys(manifest.tables).length} tables, ${total} rows, ${manifest.tenants.length} tenants, digest ${digestMs} ms -> ${out}`);
+    console.log('MANIFEST OK');
+    return;
+  }
+
+  const manifestPath = required('manifest');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
+
+  // --- mode 2: verify the dump before touching the database ------------------------------------
+  if (flag('verify-dump')) {
+    const actual = sha256File(dumpPath);
+    if (actual !== manifest.dump.sha256) {
+      console.error(`  check failed: dump_sha256_mismatch:manifest=${manifest.dump.sha256}:file=${actual}`);
+      console.error('DRILL CHECK FAILED [dump_sha256_mismatch]: the dump is not the file the manifest describes');
+      process.exit(3);
+    }
+    console.log(`  dump sha256 matches the manifest (${actual.slice(0, 16)}…)`);
+    console.log('DUMP VERIFIED');
+    return;
+  }
+
+  // --- mode 2b: readiness before any migration is applied ---------------------------------------
+  if (flag('readiness-only')) {
+    const scratchUrl = required('scratch-url');
+    const shipped = (await loadMigrationFiles(migrationsDir)).map(({ name, checksum }) => ({ name, checksum }));
+    const restoredRead = await readManifest(scratchUrl, manifest.dump, migrationsDir);
+    const readiness = checkReadiness(restoredRead.manifest, shipped);
+    if (!readiness.ok) {
+      for (const problem of readiness.problems) console.error(`  check failed: ${problem}`);
+      console.error(`DRILL CHECK FAILED [${readiness.problems[0]}]: the restored database is not ready to serve`);
+      process.exit(3);
+    }
+    console.log(`  readiness ok (${readiness.schema})`);
+    console.log('READY');
+    return;
+  }
+
+  // --- mode 3: compare a restored database -----------------------------------------------------
+  const scratchUrl = required('scratch-url');
   const resultPath = arg('result') ?? 'drill-result.json';
   const startedMs = Number(arg('started-ms') ?? Date.now());
+  const dumpMs = Number(arg('dump-ms') ?? 0);
+  const restoreMs = Number(arg('restore-ms') ?? 0);
   const appUrl = arg('app-url');
-  const dumpBytes = Number(arg('dump-bytes') ?? readFileSync(dumpPath).byteLength);
-  const dumpSha = arg('dump-sha256') ?? createHash('sha256').update(readFileSync(dumpPath)).digest('hex');
-  const scratchDatabase = new URL(scratchUrl).pathname.replace(/^\//, '');
+  const shipped = (await loadMigrationFiles(migrationsDir)).map(({ name, checksum }) => ({ name, checksum }));
 
-  const failures: string[] = [];
-  const source = await readManifest(sourceUrl);
-  const restored = await readManifest(scratchUrl);
-  failures.push(...compare(source, restored));
+  const restoredRead = await readManifest(scratchUrl, manifest.dump, migrationsDir);
+  const restored = restoredRead.manifest;
+  const failures: string[] = [...compare(manifest, restored)];
+  const readiness = checkReadiness(restored, shipped);
+  if (!readiness.ok) failures.push(...readiness.problems);
 
-  // The API role must still be harmless in the restored database.
   const appPool = new pg.Pool({ connectionString: appUrl ?? scratchUrl, max: 1, connectionTimeoutMillis: 10_000 });
   try {
     await assertLeastPrivilege(appPool);
@@ -204,9 +326,8 @@ async function main(): Promise<void> {
     await appPool.end();
   }
 
-  // One new event, as the app role, continuing the restored chain.
   let probe: { seq: number; verified: boolean } | undefined;
-  const probeTenant = source.tenants[0];
+  const probeTenant = manifest.tenants[0];
   if (!appUrl) {
     failures.push('app_url_missing:the drill must prove the API role can still append to the restored ledger');
   } else if (probeTenant && failures.length === 0) {
@@ -223,9 +344,13 @@ async function main(): Promise<void> {
     ok: failures.length === 0,
     checkedAt: new Date().toISOString(),
     durationMs: Date.now() - startedMs,
-    dump: { bytes: dumpBytes, sha256: dumpSha },
-    scratchDatabase,
+    timings: { dumpMs, restoreMs, digestMs: restoredRead.digestMs, chainVerifyMs: restoredRead.chainVerifyMs, totalMs: Date.now() - startedMs },
+    dump: manifest.dump,
+    manifestSha256: sha256File(manifestPath),
+    scratchDatabase: new URL(scratchUrl).pathname.replace(/^\//, ''),
+    readiness,
     tables: Object.fromEntries(Object.entries(restored.tables).map(([k, v]) => [k, v.count])),
+    contentDigests: Object.fromEntries(Object.entries(restored.tables).map(([k, v]) => [k, v.digest])),
     rlsForced: Object.fromEntries(TENANT_TABLES.map((t) => [t, restored.tables[t]?.forceRls ?? false])),
     policies: Object.fromEntries(Object.entries(restored.tables).map(([k, v]) => [k, v.policies])),
     auditTriggers: restored.triggers,
@@ -240,7 +365,7 @@ async function main(): Promise<void> {
     console.error(`DRILL CHECK FAILED [${failures[0]}]: ${failures.length} check(s) failed; details in ${resultPath}`);
     process.exit(3);
   }
-  console.log(`  checks: ${Object.keys(restored.tables).length} tables, ${restored.tenants.length} tenants, chain verified, probe seq ${probe?.seq ?? '-'}, ${result.durationMs} ms, dump ${dumpBytes} bytes`);
+  console.log(`  checks: ${Object.keys(restored.tables).length} tables with matching content digests, ${manifest.tenants.length} tenants, chain verified, readiness ok (${readiness.schema}), probe seq ${probe?.seq ?? '-'}, ${result.durationMs} ms, dump ${manifest.dump.bytes} bytes`);
   console.log('DRILL CHECK OK');
 }
 

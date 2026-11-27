@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { migrate } from '../../packages/db/src/migrate.js';
 import { seedDrillData } from '../../scripts/drill-seed.js';
+import type { Manifest } from '../../scripts/restore-drill-check.js';
 import { ADMIN_URL, APP_PASSWORD } from './env.js';
 
 /**
@@ -14,10 +16,11 @@ import { ADMIN_URL, APP_PASSWORD } from './env.js';
  * The drill script (ops/backup-restore-drill.sh) is what the scheduled workflow runs; these tests run the
  * SAME script, so the trust check "restore-drill" is proven by the real thing and not by a re-implementation.
  *
- * Two databases are built here, not taken from the shared test database: a drill must never be able to
+ * Three databases are built here, not taken from the shared test database: a drill must never be able to
  * damage the fixtures other tests depend on.
- *   ios_drill_src       clean synthetic data (happy path, corrupted dump, empty dump)
+ *   ios_drill_src       clean synthetic data (happy path, dump tampering, content-digest proof)
  *   ios_drill_tampered  same data, one audit row edited by a superuser (the silent-corruption proof)
+ *   ios_drill_empty     no schema at all (a dump that would otherwise pass vacuously)
  */
 const ROOT = resolve(import.meta.dirname, '../..');
 const SRC_DB = 'ios_drill_src';
@@ -67,6 +70,31 @@ function runDrill(args: string[], resultFile: string): DrillRun {
   return { status: r.status, output, result };
 }
 
+/** Record a manifest for an existing dump, exactly as the drill does at dump time. */
+function manifestFor(sourceDb: string, dumpPath: string, out: string): Manifest {
+  const r = spawnSync('node_modules/.bin/tsx', ['scripts/restore-drill-check.ts', '--manifest-out', out,
+    '--source-url', dbUrl(sourceDb), '--dump', dumpPath], { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
+  if (r.status !== 0) throw new Error(`manifest failed: ${r.stdout}${r.stderr}`);
+  return JSON.parse(readFileSync(out, 'utf8')) as Manifest;
+}
+
+const sha256 = (path: string): string => createHash('sha256').update(readFileSync(path)).digest('hex');
+
+/**
+ * Edit one role_grant value inside an uncompressed dump, the way a tampered backup file would arrive.
+ * "group_admin\tgrp\t" is the role_grant row's own bytes (role then scope_path, tab separated) and occurs
+ * exactly once per tenant, so the edit hits the table we claim it hits. Same length, so the archive layout
+ * is untouched: only the content, and therefore the hash, changes.
+ */
+function editRoleGrantInDump(from: string, to: string): void {
+  const bytes = readFileSync(from);
+  const needle = Buffer.from('group_admin\tgrp\t');
+  const at = bytes.indexOf(needle);
+  if (at < 0) throw new Error('role_grant bytes not found in the dump: the test cannot prove what it claims');
+  Buffer.from('group_admin\tgrx\t').copy(bytes, at);
+  writeFileSync(to, bytes);
+}
+
 const commonArgs = (db: string): string[] => [
   '--source-url', dbUrl(db),
   '--admin-url', ADMIN_URL,
@@ -99,10 +127,20 @@ afterAll(async () => {
 describe('restore drill', () => {
   it('happy path: dump, restore into an empty database, every check holds', () => {
     const r = runDrill(commonArgs(SRC_DB), join(tmp, 'happy.json'));
+    expect(r.output).toContain('DUMP VERIFIED');
+    expect(r.output).toContain('up to date'); // the migrate CLI is a no-op on the restored database
     expect(r.output).toContain('DRILL CHECK OK');
     expect(r.status).toBe(0);
-    const res = r.result as { ok: boolean; tables: Record<string, number>; rlsForced: Record<string, boolean>; chain: Record<string, { verified: boolean }>; newAuditEvent: { seq: number; verified: boolean }; dump: { bytes: number }; durationMs: number };
+    const res = r.result as {
+      ok: boolean; tables: Record<string, number>; contentDigests: Record<string, string>;
+      rlsForced: Record<string, boolean>; chain: Record<string, { verified: boolean }>;
+      newAuditEvent: { seq: number; verified: boolean }; dump: { bytes: number; sha256: string };
+      readiness: { ok: boolean; schema: string; problems: string[] };
+      timings: { dumpMs: number; restoreMs: number; digestMs: number; chainVerifyMs: number; totalMs: number };
+      durationMs: number; failures: string[];
+    };
     expect(res.ok).toBe(true);
+    expect(res.failures).toEqual([]);
     expect(res.tables.person).toBe(242); // 220 in tenant A + 22 (a tenth) in tenant B
     expect(res.tables.audit_event).toBe(40);
     expect(Object.values(res.rlsForced).every(Boolean)).toBe(true);
@@ -111,25 +149,57 @@ describe('restore drill', () => {
     expect(res.newAuditEvent.verified).toBe(true);
     expect(res.newAuditEvent.seq).toBe(21); // 20 seeded events, chain continues at 21
     expect(res.dump.bytes).toBeGreaterThan(10_000);
+    expect(res.dump.sha256).toMatch(/^[0-9a-f]{64}$/);
+    // Every table came back with the same CONTENT, not merely the same row count.
+    expect(Object.keys(res.contentDigests).sort()).toEqual(Object.keys(res.tables).sort());
+    expect(Object.values(res.contentDigests).every((d) => /^[0-9a-f]{32}$/.test(d))).toBe(true);
+    // The restored database is one the API could actually be started against.
+    expect(res.readiness.ok).toBe(true);
+    expect(res.readiness.problems).toEqual([]);
+    expect(res.readiness.schema).toMatch(/^0007_/);
+    // Timings are recorded separately so the sized run can report them separately.
+    expect(res.timings.dumpMs).toBeGreaterThan(0);
+    expect(res.timings.restoreMs).toBeGreaterThan(0);
+    expect(res.timings.digestMs).toBeGreaterThanOrEqual(0);
+    expect(res.timings.chainVerifyMs).toBeGreaterThanOrEqual(0);
+    expect(res.timings.totalMs).toBeGreaterThanOrEqual(res.timings.restoreMs);
     expect(res.durationMs).toBeGreaterThan(0);
   }, 300_000);
 
-  it('a byte-corrupted dump fails the drill (restore_failed)', () => {
-    const good = join(tmp, 'good.dump');
-    const dumpOnly = runDrill(['--source-url', dbUrl(SRC_DB), '--dump-only', good], join(tmp, 'dump-only.json'));
-    expect(dumpOnly.status).toBe(0);
-    const bytes = readFileSync(good);
+  it('one role_grant value edited inside a dump fails before anything is restored', () => {
+    // Uncompressed on purpose: the edit has to hit a value in the archive, not bytes that only mean
+    // something after inflating. A tampered file can arrive in any form, so the drill must not care.
+    const good = join(tmp, 'rg-good.dump');
+    const d = spawnSync('pg_dump', ['--format=custom', '-Z0', '-f', good, dbUrl(SRC_DB)], { encoding: 'utf8', timeout: 120_000 });
+    if (d.status !== 0) throw new Error(`pg_dump failed: ${d.stderr}`);
+    const edited = join(tmp, 'rg-edited.dump');
+    editRoleGrantInDump(good, edited);
+
+    const r = runDrill([...commonArgs(SRC_DB), '--dump-in', edited], join(tmp, 'rg-edited.json'));
+    expect(r.status).toBe(3);
+    expect(r.output).toContain('DRILL CHECK FAILED [dump_sha256_mismatch]');
+    // The point of checking the hash BEFORE restoring: the tampered file never reached a database.
+    expect(r.output).not.toContain('restoring into');
+  }, 300_000);
+
+  it('a corrupted dump whose manifest hash was rewritten still fails at restore (restore_failed)', () => {
+    const good = join(tmp, 'magic-good.dump');
+    expect(runDrill(['--source-url', dbUrl(SRC_DB), '--dump-only', good], join(tmp, 'magic-dump.json')).status).toBe(0);
+    const manifestPath = join(tmp, 'magic-manifest.json');
+    const manifest = manifestFor(SRC_DB, good, manifestPath);
     // Offset 0 is the format magic ("PGDMP"): flipping a byte there fails deterministically. A flip at len/2
     // is NOT deterministic — pg_restore only checksums the data blocks it reads, and some offsets land in
     // padding. This test went red in CI for exactly that reason, on a dump that restored perfectly. A flaky
-    // failing proof is worse than none, so both offsets are flipped: magic first, then a data block.
+    // failing proof is worse than none, so the magic is the byte that gets flipped.
+    const bytes = readFileSync(good);
     bytes[0] ^= 0xff;
-    const mid = Math.floor(bytes.length / 2);
-    for (let k = 0; k < 4; k += 1) bytes[mid + k] ^= 0xff;
-    const bad = join(tmp, 'bad.dump');
+    const bad = join(tmp, 'magic-bad.dump');
     writeFileSync(bad, bytes);
+    // Adversary also rewrites the manifest, so the hash gate passes and the restore itself must refuse.
+    manifest.dump = { bytes: bytes.length, sha256: sha256(bad) };
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
-    const r = runDrill([...commonArgs(SRC_DB), '--dump-in', bad], join(tmp, 'corrupt.json'));
+    const r = runDrill([...commonArgs(SRC_DB), '--dump-in', bad, '--manifest-in', manifestPath], join(tmp, 'magic.json'));
     expect(r.status).toBe(4);
     expect(r.output).toContain('DRILL FAILED [restore_failed]');
   }, 300_000);
@@ -141,12 +211,48 @@ describe('restore drill', () => {
     expect((r.result as { ok: boolean }).ok).toBe(false);
   }, 300_000);
 
+  it('a role_grant row changed after the manifest was recorded fails the content digest', async () => {
+    // The hash gate proves the file is the file the manifest describes; it cannot prove the manifest
+    // describes the database that was DUMPED. That is what the per-table content digest is for: here the
+    // source changes between the manifest and the dump, and the dump's hash is (adversarially) made to
+    // match, so only the digest stands between the edit and a "successful" restore.
+    const before = join(tmp, 'digest-before.dump');
+    expect(runDrill(['--source-url', dbUrl(SRC_DB), '--dump-only', before], join(tmp, 'digest-dump1.json')).status).toBe(0);
+    const manifestPath = join(tmp, 'digest-manifest.json');
+    const manifest = manifestFor(SRC_DB, before, manifestPath);
+
+    const client = new pg.Client({ connectionString: dbUrl(SRC_DB) });
+    let after: string;
+    try {
+      await client.connect();
+      await client.query("update role_grant set scope_path = 'grx'::ltree where scope_path = 'grp'::ltree");
+      after = join(tmp, 'digest-after.dump');
+      const r = spawnSync('pg_dump', ['--format=custom', '-f', after, dbUrl(SRC_DB)], { encoding: 'utf8', timeout: 120_000 });
+      if (r.status !== 0) throw new Error(`pg_dump failed: ${r.stderr}`);
+      await client.query("update role_grant set scope_path = 'grp'::ltree where scope_path = 'grx'::ltree");
+    } finally {
+      await client.end();
+    }
+
+    manifest.dump = { bytes: readFileSync(after).length, sha256: sha256(after) };
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+
+    const r = runDrill([...commonArgs(SRC_DB), '--dump-in', after, '--manifest-in', manifestPath], join(tmp, 'digest.json'));
+    expect(r.status).toBe(3);
+    expect(r.output).toContain('content_digest:role_grant');
+    // The row count did not change: a count-only drill would have passed this.
+    expect((r.result as { tables: Record<string, number> }).tables.role_grant).toBe(2);
+  }, 300_000);
+
   it('an empty dump fails instead of passing vacuously', () => {
     const empty = join(tmp, 'empty.dump');
-    const dumpOnly = runDrill(['--source-url', dbUrl(EMPTY_DB), '--dump-only', empty], join(tmp, 'empty-dump.json'));
-    expect(dumpOnly.status).toBe(0);
-    const r = runDrill([...commonArgs(SRC_DB), '--dump-in', empty], join(tmp, 'empty.json'));
+    expect(runDrill(['--source-url', dbUrl(EMPTY_DB), '--dump-only', empty], join(tmp, 'empty-dump.json')).status).toBe(0);
+    const manifestPath = join(tmp, 'empty-manifest.json');
+    manifestFor(EMPTY_DB, empty, manifestPath);
+    const r = runDrill([...commonArgs(EMPTY_DB), '--dump-in', empty, '--manifest-in', manifestPath], join(tmp, 'empty.json'));
     expect(r.status).toBe(3);
-    expect(r.output).toMatch(/table_missing:|count_mismatch:/);
+    // An empty restore has no schema at all, so it fails the readiness gate before anything else can look
+    // plausible. Either reason is a failure; both mean the drill refused to call an empty database restored.
+    expect(r.output).toMatch(/migrations_pending:|table_missing:|count_mismatch:/);
   }, 300_000);
 });
