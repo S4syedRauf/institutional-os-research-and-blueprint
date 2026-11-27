@@ -46,11 +46,17 @@ policy — each killed by its own mutation (drop `tenant_idp` from the baseline 
 brief 2/3 = file 3/2). Finding F-A4-1: the new reparent proof selected rows with a predicate the seed never satisfies,
 so it proved nothing — fixed by asserting the precondition (`rowCount === 1`), not by relaxing the assertion.
 
+## Batch A Level 2 audit (done)
+`bash scripts/self-audit.sh A` → `SELF-AUDIT OK: 0 failures` on `6dbd7c5` (G1–G9, clean-room clone included).
+`tasks/audits/AUDIT-BATCH-A.md`: J1–J6, A-a…A-e, three red-team attempts (person edit with the trigger off;
+`ios_anchor` granted to a new role; delete-then-reinsert replayed against the oracle — all caught), findings table
+F-A1-1, F-A1-2, F-A3-1, F-A4-1, F-A4-2, F-BATCH-A-1, **F-A4-3 open** (drill probe intermittent under parallel load).
+Verdict **PASS-WITH-RECORDED-MINORS**.
+
 ## Next exact steps
-1. Level 2 batch audit: `bash scripts/self-audit.sh A` (G1–G9), write `tasks/audits/AUDIT-BATCH-A.md` (J1–J6,
-   additions A-a…A-e, three red-team attempts, findings F-A1-1, F-A1-2, F-A3-1, F-A4-1), verdict.
-2. If PASS: fast-forward `main`, tag `batch-a-done`, confirm CI green on `main`, send the consolidated Batch A report
-   and **stop**. Do not start Batch B until the owner has seen the report.
+1. Fast-forward `main`, tag `batch-a-done`, confirm CI green on `main`, send the consolidated Batch A report and
+   **stop**. Do not start Batch B until the owner has seen the report.
+2. Batch B's first item is F-A4-3: reproduce the drill probe failure with the new diagnostic and fix the harness.
 
 ## Open questions / assumptions
 - `pnpm verify` needs a clean tree, so: commit → gate → push (recorded in AUDIT-A0.md).

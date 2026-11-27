@@ -68,8 +68,15 @@ that gets a check switched off. `gh` now runs with `NO_COLOR=1 CLICOLOR=0 TERM=d
 escape it still finds (F-BATCH-A-1). Neither change relaxes a gate: G1 still fails on any other untracked file, G3
 still fails when the runs are not all green.
 
-**Next.** Batch A Level 2 audit (`scripts/self-audit.sh A`), then `AUDIT-BATCH-A.md`, merge to `main`, tag
-`batch-a-done`, report and stop. Next migration number stays **0014**.
+**Level 2 audit.** `scripts/self-audit.sh A` → `SELF-AUDIT OK: 0 failures` on `6dbd7c5` (G1–G9, including a
+clean-room clone that runs the full gate). `tasks/audits/AUDIT-BATCH-A.md` adds J1–J6, the five Batch A additions
+(A-a ledger PII scan 0, A-b erasure walkthrough, A-c differential + mutation, A-d 3,015 ms replay + EXPLAIN, A-e
+fingerprint v2 proofs + a v1 manifest verified as v1), three red-team attempts (all caught) and a findings table.
+Verdict **PASS-WITH-RECORDED-MINORS**: one open finding, F-A4-3, the restore drill's audit probe failing
+intermittently under full-suite parallelism (2 in ~7 full runs, 0 in 6 isolated runs), with a richer diagnostic now
+in place so the next occurrence names the database, role, tenant context, row count and head.
+
+**Next.** Merge to `main`, tag `batch-a-done`, report and stop. Next migration number stays **0014**.
 
 ## 0.8.4-hardening-a3 — 2026-11-28 — Schema fingerprint v2 (A3)
 MASTER-BRIEF A3. No features were added.
