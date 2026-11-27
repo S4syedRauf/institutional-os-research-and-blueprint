@@ -246,8 +246,10 @@ export async function probeNewAuditEvent(appUrl: string, tenantId: string, accou
       `insert into audit_event (tenant_id, seq, occurred_at, action, object_type, object_id, detail, hash)
        values (app.tenant_id(), 0, now(), 'drill.restore_probe', 'restore_drill', $1, '{}'::jsonb, '\\x')`,
       [`probe-${Date.now()}`]);
-    const { rows } = await client.query<{ seq: string }>('select seq::text from audit_event where tenant_id = $1 order by seq desc limit 1', [tenantId]);
+    const { rows } = await client.query<{ seq: string; tenant: string }>(
+      'select seq::text, tenant_id::text as tenant from audit_event where tenant_id = $1 order by seq desc limit 1', [tenantId]);
     const seq = Number(rows[0]?.seq ?? '0');
+    const landedIn = rows[0]?.tenant ?? '(no row visible to the app role)';
     const { rows: v } = await client.query<{ broken: string | null }>('select app.verify_audit_chain($1)::text as broken', [tenantId]);
     await client.query('commit');
     const verified = v[0]?.broken === null;
@@ -261,7 +263,8 @@ export async function probeNewAuditEvent(appUrl: string, tenantId: string, accou
                 (select coalesce(max(seq), 0)::text from audit_event where tenant_id = $1) as max`, [tenantId]);
       const h = heads[0];
       throw new Error(`probe seq ${seq}, expected ${expectedSeq + 1}: the chain did not continue`
-        + ` (db ${h?.db}, role ${h?.role}, context ${h?.ctx}, tenant ${tenantId}: ${h?.n} rows, max seq ${h?.max})`);
+        + ` (db ${h?.db}, role ${h?.role}, context ${h?.ctx}, tenant ${tenantId}, the visible row's tenant ${landedIn}:`
+        + ` ${h?.n} rows, max seq ${h?.max}; note the diagnostic runs after commit, so its GUC context is empty)`);
     }
     return { seq, verified };
   } finally {
@@ -333,9 +336,12 @@ async function main(): Promise<void> {
   // --- mode 3: compare a restored database -----------------------------------------------------
   const scratchUrl = required('scratch-url');
   const resultPath = arg('result') ?? 'drill-result.json';
+  // Wall clock, and the drill spans two processes (bash records the start, node finishes). A backwards NTP step
+  // between them made `durationMs` -121 ms in CI and failed a `> 0` assertion: that is a measurement artifact,
+  // so the elapsed time is clamped at 0 and the clamp is named here rather than hidden.
   const startedMs = Number(arg('started-ms') ?? Date.now());
-  const dumpMs = Number(arg('dump-ms') ?? 0);
-  const restoreMs = Number(arg('restore-ms') ?? 0);
+  const dumpMs = Math.max(0, Number(arg('dump-ms') ?? 0));
+  const restoreMs = Math.max(0, Number(arg('restore-ms') ?? 0));
   const appUrl = arg('app-url');
   const anchorStore = arg('anchor-store');
   const anchorKeys = arg('anchor-keys');
@@ -400,8 +406,8 @@ async function main(): Promise<void> {
   const result: DrillResult = {
     ok: failures.length === 0,
     checkedAt: new Date().toISOString(),
-    durationMs: Date.now() - startedMs,
-    timings: { dumpMs, restoreMs, digestMs: restoredRead.digestMs, chainVerifyMs: restoredRead.chainVerifyMs, totalMs: Date.now() - startedMs },
+    durationMs: Math.max(0, Date.now() - startedMs),
+    timings: { dumpMs, restoreMs, digestMs: restoredRead.digestMs, chainVerifyMs: restoredRead.chainVerifyMs, totalMs: Math.max(0, Date.now() - startedMs) },
     dump: manifest.dump,
     manifestSha256: sha256File(manifestPath),
     scratchDatabase: new URL(scratchUrl).pathname.replace(/^\//, ''),
