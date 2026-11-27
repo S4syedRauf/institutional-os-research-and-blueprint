@@ -13,17 +13,23 @@
     "test:db": "vitest run",
     "test:web": "pnpm --filter @ios/web test",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm --filter @ios/web lint",
+    "lint": "pnpm lint:node && pnpm --filter @ios/web lint",
     "build": "pnpm --filter @ios/web build",
-    "dev:web": "pnpm --filter @ios/web dev"
+    "dev:web": "pnpm --filter @ios/web dev",
+    "trust:report": "rm -rf .reports && vitest run --reporter=json --outputFile=.reports/root.json; pnpm --filter @ios/web exec vitest run --reporter=json --outputFile=../../.reports/web.json; tsx scripts/trust-report.ts .reports/root.json .reports/web.json",
+    "lint:node": "eslint --max-warnings 0 ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@swc/core": "^1.10.1",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.11.10",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
     "pg": "^8.23.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
+    "typescript-eslint": "^8.74.0",
     "unplugin-swc": "^1.5.1",
     "vitest": "^3.2.4"
   },

@@ -22,4 +22,11 @@ export default tseslint.config(
     files: ['src/layouts/full/horizontal/HorizontalNav.tsx', 'src/layouts/full/vertical/sidebar/NavItems.tsx'],
     rules: { 'react-hooks/refs': 'warn', 'react-hooks/set-state-in-effect': 'warn' },
   },
+  {
+    // Justified exception (replaces an inline eslint-disable): TanStack's ColumnDef<T, V> has one
+    // value type V per column, so a table that accepts mixed columns can only be typed with `any`;
+    // `never`/`unknown` were tried and reject every real caller (typecheck evidence, T-0.3).
+    files: ['src/components/ios/DataTable.tsx'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
+  },
 );

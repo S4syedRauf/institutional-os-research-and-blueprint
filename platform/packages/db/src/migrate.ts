@@ -30,7 +30,7 @@ export async function migrate(databaseUrl: string, dir: string): Promise<string[
         applied.push(file);
       } catch (err) {
         await client.query('rollback');
-        throw new Error(`migration ${file} failed: ${(err as Error).message}`);
+        throw new Error(`migration ${file} failed: ${(err as Error).message}`, { cause: err });
       }
     }
     // The app role's password is configuration, never part of a migration.

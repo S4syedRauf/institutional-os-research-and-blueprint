@@ -6,7 +6,7 @@ import { APP_URL, OWNER_URL } from '../../../db/test/env.js';
 import { seed, type Seed } from '../../../db/test/seed.js';
 import { makeIdp, StaticJwksProvider, type TestIdp } from './helpers.js';
 
-/** W2 reads (SPEC-web-http-adapter): accounts, relationships, audit events, chain verification, displayName. */
+/** UI2 reads (SPEC-web-http-adapter): accounts, relationships, audit events, chain verification, displayName. */
 let s: Seed;
 let idpA: TestIdp;
 let idpB: TestIdp;
@@ -18,8 +18,18 @@ const pool = new pg.Pool({ connectionString: APP_URL, max: 1 });
 const subjectOf = (id: string) => `sub-${id}`;
 const get = async (url: string, id: string | null, idp: TestIdp = idpA) =>
   app.inject({ method: 'GET', url, headers: id ? { authorization: `Bearer ${await idp.sign({ sub: subjectOf(id) })}` } : {} });
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const j = (r: { json(): unknown }): any => r.json();
+/** Parsed JSON body of a response; `items` is the page of a list endpoint. */
+interface Body {
+  /** Fields are optional: each suite reads only the ones its endpoint returns. */
+  items: Array<{ id: string; seq?: number; action?: string; hash?: string; prevHash?: string | null; actorId?: string | null;
+    givenName?: string; path?: string; subjectPersonId?: string; detail?: unknown; [key: string]: unknown }>;
+  nextCursor: string | null;
+  error: { code: string; details?: unknown };
+  checked: number;
+  verifiedAt: string;
+  [key: string]: unknown;
+}
+const j = (r: { json(): unknown }): Body => r.json() as Body;
 
 beforeAll(async () => {
   s = await seed();
@@ -64,7 +74,7 @@ describe('GET /v1/accounts', () => {
     const ids = (j(res).items as Array<{ id: string }>).map((a) => a.id);
     expect(ids).toContain(s.a.bursarC1);
     expect(ids).not.toContain(s.b.admin);
-    expect(Object.keys(j(res).items[0]).sort()).toEqual(['createdAt', 'disabled', 'id', 'issuer', 'kind', 'personId', 'subject']);
+    expect(Object.keys(j(res).items[0] as object).sort()).toEqual(['createdAt', 'disabled', 'id', 'issuer', 'kind', 'personId', 'subject']);
   });
   it('a guardian sees only their own account; support sees none of the staff', async () => {
     expect((j(await get('/v1/accounts', s.a.guardian)).items as Array<{ id: string }>).map((a) => a.id)).toEqual([s.a.guardian]);

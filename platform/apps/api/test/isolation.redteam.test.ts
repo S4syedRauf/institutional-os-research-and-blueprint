@@ -40,8 +40,18 @@ async function call(method: 'GET' | 'POST', url: string, who: Who | null, body?:
   if (body !== undefined) headers['content-type'] = 'application/json';
   return app.inject({ method, url, headers, ...(body !== undefined ? { payload: JSON.stringify(body) } : {}) });
 }
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const j = (r: { json(): unknown }): any => r.json();
+/** Parsed JSON body of a response; `items` is the page of a list endpoint. */
+interface Body {
+  /** Fields are optional: each suite reads only the ones its endpoint returns. */
+  items: Array<{ id: string; seq?: number; action?: string; hash?: string; prevHash?: string | null; actorId?: string | null;
+    givenName?: string; path?: string; subjectPersonId?: string; detail?: unknown; [key: string]: unknown }>;
+  nextCursor: string | null;
+  error: { code: string; details?: unknown };
+  checked: number;
+  verifiedAt: string;
+  [key: string]: unknown;
+}
+const j = (r: { json(): unknown }): Body => r.json() as Body;
 const names = (r: { json(): unknown }) => (j(r).items as Array<{ givenName: string }>).map((p) => p.givenName).sort();
 const NOT_FOUND = { error: { code: 'NOT_FOUND', message: 'Not found' } };
 const ZERO = '00000000-0000-4000-8000-000000000000';

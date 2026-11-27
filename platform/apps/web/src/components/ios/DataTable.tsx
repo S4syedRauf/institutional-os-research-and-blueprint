@@ -40,8 +40,7 @@ export interface DataTableProps<T> {
   /** Search box / filters strip under the header. */
   toolbar?: ReactNode;
   data: T[];
-  // TanStack column value types differ per column; `any` is the documented idiom.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // TanStack column value types differ per column; `any` is the documented idiom (rule relaxed for this file in eslint.config.js, with the reason).
   columns: ColumnDef<T, any>[];
   /** Free-text filter applied across all filterable columns. */
   globalFilter?: string;
@@ -157,9 +156,11 @@ export function DataTable<T>({
 
 /* Column meta used above (width hint per column). */
 declare module '@tanstack/react-table' {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   interface ColumnMeta<TData, TValue> {
     width?: string | number;
+    /** Phantom members: TanStack declares ColumnMeta<TData, TValue>; merged declarations must repeat both parameters. */
+    readonly __row?: TData;
+    readonly __value?: TValue;
   }
 }
 
