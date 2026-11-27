@@ -78,7 +78,7 @@ Owner brief: Phase 1 (`/upload` brief 2; decisions D1–D7 pre-answered). No fea
 | Check | Evidence |
 |---|---|
 | Happy path | `checks: 9 tables, 2 tenants, chain verified, probe seq 21, 1145 ms, dump 128616 bytes` → `DRILL CHECK OK` (exit 0) |
-| Corrupted dump fails | `pg_restore: error: could not uncompress data: incorrect data check` → `DRILL FAILED [restore_failed]` (exit 4) |
+| Corrupted dump fails | `pg_restore: error: input file does not appear to be a valid archive` → `DRILL FAILED [restore_failed]` (exit 4). First CI attempt was RED for the right reason: the proof flipped 4 bytes at the dump's midpoint, which pg_restore tolerated (it only checksums blocks it reads), so a corrupt dump restored fine. A failing proof that only fails sometimes is worse than none: the test now flips the format magic at offset 0 first, then a data block |
 | Pre-dump audit edit fails | `check failed: audit_chain_broken:00000000-0000-4000-8000-00000000d11a:5` → `DRILL CHECK FAILED` (exit 3) |
 | Empty dump fails | `table_missing:<table>` / `count_mismatch:<table>` (exit 3) — never a vacuous pass |
 | Scratch is fresh | `drill: scratch database is empty (0 tables)` |

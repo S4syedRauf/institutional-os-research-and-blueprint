@@ -119,8 +119,13 @@ describe('restore drill', () => {
     const dumpOnly = runDrill(['--source-url', dbUrl(SRC_DB), '--dump-only', good], join(tmp, 'dump-only.json'));
     expect(dumpOnly.status).toBe(0);
     const bytes = readFileSync(good);
-    const at = Math.floor(bytes.length / 2);
-    for (let k = 0; k < 4; k += 1) bytes[at + k] ^= 0xff;
+    // Offset 0 is the format magic ("PGDMP"): flipping a byte there fails deterministically. A flip at len/2
+    // is NOT deterministic — pg_restore only checksums the data blocks it reads, and some offsets land in
+    // padding. This test went red in CI for exactly that reason, on a dump that restored perfectly. A flaky
+    // failing proof is worse than none, so both offsets are flipped: magic first, then a data block.
+    bytes[0] ^= 0xff;
+    const mid = Math.floor(bytes.length / 2);
+    for (let k = 0; k < 4; k += 1) bytes[mid + k] ^= 0xff;
     const bad = join(tmp, 'bad.dump');
     writeFileSync(bad, bytes);
 
