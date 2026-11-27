@@ -25,10 +25,10 @@ const avatar = (
   transparent: true,
   notes:
     '3D cartoon character, head & shoulders, centred, on a transparent background. Rendered inside a circle with a pale primary tint behind it.',
-  suggestedPath: `public/images/shell/${id.split('.').slice(1).join('-')}.png`,
+  suggestedPath: `public/images/shell/${id.split('.').slice(1).join('-')}.svg`,
   // Sample art (circular crops of references 147/148) ships at this path —
   // overwrite the file with your own artwork to rebrand every usage.
-  src: `/images/shell/${id.split('.').slice(1).join('-')}.png`,
+  src: `/images/shell/${id.split('.').slice(1).join('-')}.svg`,
   alt: description,
 });
 
@@ -53,7 +53,7 @@ const flag = (id: string, country: string): ImageSpec => ({
 const shellImages: ImageSpec[] = [
   avatar(
     'shell.user.avatar',
-    'Signed-in user (Mike Nielsen) — 3D character with cap and glasses',
+    'Signed-in user (Asha Rao) — initials avatar',
     'Header profile button (40px), profile dropdown (95px) and sidebar profile card (40px).',
     ['layouts/full/vertical/header/Profile.tsx', 'layouts/full/vertical/sidebar/SidebarProfile.tsx'],
     ['002', '003', '147'],

@@ -27,15 +27,14 @@ const NotCaptured = () => {
             </Box>
             <Typography variant="h4">{title}</Typography>
             <Typography color="text.secondary" sx={{ maxWidth: 520 }}>
-              This page is in the navigation of the reference UI but was not included in the screenshot set, so no
-              pixel-exact replica exists yet. Use the shared components (ParentCard, DashboardCard, BlankCard …) to
-              build it inside a module under <code>src/modules/</code>.
+              This screen is on the roadmap but has not been built yet. It will be delivered in its gate
+              (see platform/spec/capability-map.md) using the same Spike Admin building blocks.
             </Typography>
             <Typography variant="caption" color="text.secondary">
               Route: <code>{pathname}</code>
             </Typography>
             <Button component={Link} to="/" variant="contained">
-              Back to Dashboard
+              Back to Overview
             </Button>
           </Stack>
         </CardContent>

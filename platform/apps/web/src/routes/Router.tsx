@@ -16,6 +16,7 @@ import { createBrowserRouter, matchPath, type RouteObject } from 'react-router';
 import FullLayout from '@/layouts/full/FullLayout';
 import BlankLayout from '@/layouts/blank/BlankLayout';
 import { flattenMenu } from '@/layouts/full/vertical/sidebar/MenuItems';
+import { BRAND } from '@/config/theme.config';
 import { lazyPage } from './lazyPage';
 import { moduleRoutes } from './moduleRoutes';
 import type { AppRoute } from './types';
@@ -23,7 +24,7 @@ import type { AppRoute } from './types';
 /** Sets document.title from the route title (pages may refine it). */
 const RouteMeta = ({ title, children }: { title: string; children: ReactNode }) => {
   useEffect(() => {
-    document.title = `${title} | Spike Admin UI System`;
+    document.title = `${title} | ${BRAND.name}`;
   }, [title]);
   return <>{children}</>;
 };

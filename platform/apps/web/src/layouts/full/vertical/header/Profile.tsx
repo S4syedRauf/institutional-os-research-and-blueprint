@@ -112,7 +112,7 @@ const Profile = () => {
             fullWidth
             variant="contained"
             component={Link}
-            to="/auth/auth1/login"
+            to="/auth/sign-in"
             onClick={close}
             sx={{ mt: '16px', borderRadius: 18, height: 36, fontWeight: 400 }}
           >

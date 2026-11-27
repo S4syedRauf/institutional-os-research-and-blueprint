@@ -1,0 +1,158 @@
+{
+  "solar:align-horizontal-spacing-line-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:align-left-line-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:align-right-line-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:align-vertical-spacing-line-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:bell-bing-line-duotone": [
+    "src/layouts/full/vertical/header/Notifications.tsx"
+  ],
+  "solar:buildings-2-line-duotone": [
+    "src/components/ios/labels.ts",
+    "src/config/navigation.ts",
+    "src/modules/ios-auth/pages/SignInPage.tsx"
+  ],
+  "solar:buildings-line-duotone": [
+    "src/components/ios/labels.ts",
+    "src/modules/ios-overview/pages/OverviewPage.tsx"
+  ],
+  "solar:cart-3-line-duotone": [
+    "src/layouts/full/vertical/header/Cart.tsx"
+  ],
+  "solar:checklist-minimalistic-line-duotone": [
+    "src/config/navigation.ts"
+  ],
+  "solar:clock-circle-line-duotone": [
+    "src/modules/ios-access/pages/RolesAccessPage.tsx",
+    "src/modules/ios-overview/pages/OverviewPage.tsx"
+  ],
+  "solar:danger-triangle-line-duotone": [
+    "src/components/ios/index.tsx"
+  ],
+  "solar:document-text-line-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx",
+    "src/pages/NotCaptured.tsx"
+  ],
+  "solar:documents-minimalistic-line-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:full-screen-line-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:full-screen-square-line-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:hashtag-line-duotone": [
+    "src/modules/ios-audit/pages/AuditLedgerPage.tsx"
+  ],
+  "solar:history-line-duotone": [
+    "src/config/header.ts",
+    "src/config/navigation.ts",
+    "src/modules/ios-audit/pages/AuditLedgerPage.tsx"
+  ],
+  "solar:home-2-line-duotone": [
+    "src/components/ios/labels.ts",
+    "src/modules/ios-overview/pages/OverviewPage.tsx"
+  ],
+  "solar:letter-line-duotone": [
+    "src/layouts/full/vertical/header/Profile.tsx"
+  ],
+  "solar:link-round-line-duotone": [
+    "src/config/navigation.ts",
+    "src/modules/ios-people/pages/RelationshipsPage.tsx"
+  ],
+  "solar:list-line-duotone": [
+    "src/layouts/full/vertical/header/Header.tsx"
+  ],
+  "solar:lock-keyhole-minimalistic-line-duotone": [
+    "src/modules/ios-audit/pages/AuditLedgerPage.tsx",
+    "src/modules/ios-auth/pages/SignInPage.tsx",
+    "src/modules/ios-people/pages/PeoplePage.tsx"
+  ],
+  "solar:login-2-line-duotone": [
+    "src/config/navigation.ts"
+  ],
+  "solar:logout-line-duotone": [
+    "src/layouts/full/vertical/sidebar/SidebarProfile.tsx"
+  ],
+  "solar:magnifier-linear": [
+    "src/layouts/full/vertical/header/Search.tsx"
+  ],
+  "solar:moon-bold-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:moon-line-duotone": [
+    "src/layouts/full/vertical/header/Header.tsx"
+  ],
+  "solar:panel-right-linear": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:panel-text-right-linear": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:screencast-2-line-duotone": [
+    "src/config/navigation.ts",
+    "src/icons/solar/SolarIcon.tsx"
+  ],
+  "solar:shield-check-line-duotone": [
+    "src/modules/ios-access/pages/RolesAccessPage.tsx",
+    "src/modules/ios-auth/pages/SignInPage.tsx"
+  ],
+  "solar:shield-keyhole-line-duotone": [
+    "src/modules/ios-access/pages/RolesAccessPage.tsx"
+  ],
+  "solar:shield-user-line-duotone": [
+    "src/config/header.ts",
+    "src/config/navigation.ts",
+    "src/modules/ios-access/pages/RolesAccessPage.tsx"
+  ],
+  "solar:shield-warning-line-duotone": [
+    "src/modules/ios-audit/pages/AuditLedgerPage.tsx"
+  ],
+  "solar:smartphone-line-duotone": [
+    "src/config/navigation.ts"
+  ],
+  "solar:square-academic-cap-line-duotone": [
+    "src/components/ios/labels.ts",
+    "src/config/navigation.ts",
+    "src/modules/ios-overview/pages/OverviewPage.tsx"
+  ],
+  "solar:sun-2-bold-duotone": [
+    "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:sun-2-line-duotone": [
+    "src/layouts/full/vertical/header/Header.tsx"
+  ],
+  "solar:user-block-line-duotone": [
+    "src/modules/ios-access/pages/RolesAccessPage.tsx"
+  ],
+  "solar:user-id-line-duotone": [
+    "src/modules/ios-overview/pages/OverviewPage.tsx"
+  ],
+  "solar:users-group-rounded-line-duotone": [
+    "src/config/header.ts",
+    "src/config/navigation.ts",
+    "src/modules/ios-people/pages/PeoplePage.tsx"
+  ],
+  "solar:users-group-two-rounded-line-duotone": [
+    "src/modules/ios-overview/pages/OverviewPage.tsx"
+  ],
+  "solar:verified-check-line-duotone": [
+    "src/modules/ios-audit/pages/AuditLedgerPage.tsx",
+    "src/modules/ios-overview/pages/OverviewPage.tsx"
+  ],
+  "solar:wallet-money-line-duotone": [
+    "src/config/navigation.ts"
+  ],
+  "solar:widget-add-line-duotone": [
+    "src/icons/index.ts",
+    "src/icons/solar/SolarIcon.tsx"
+  ]
+}

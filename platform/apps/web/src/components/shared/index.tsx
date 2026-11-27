@@ -18,6 +18,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Box, Breadcrumbs, Card, CardContent, Divider, Link, Stack, Typography, type SxProps, type Theme } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
+import { BRAND } from '@/config/theme.config';
 
 /* ── PageContainer ──────────────────────────────────────────────────────── */
 export interface PageContainerProps {
@@ -28,7 +29,7 @@ export interface PageContainerProps {
 
 export const PageContainer = ({ title, description, children }: PageContainerProps) => {
   useEffect(() => {
-    if (title) document.title = `${title} | Spike Admin UI System`;
+    if (title) document.title = `${title} | ${BRAND.name}`;
     if (description) {
       let meta = document.querySelector('meta[name="description"]');
       if (!meta) {

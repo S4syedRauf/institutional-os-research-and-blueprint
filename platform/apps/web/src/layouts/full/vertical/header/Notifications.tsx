@@ -59,7 +59,7 @@ const Notifications = () => {
             fullWidth
             variant="outlined"
             component={Link}
-            to="/apps/email"
+            to="/audit"
             onClick={() => setAnchor(null)}
             sx={{ borderRadius: 18, height: 36, fontWeight: 400 }}
           >

@@ -19,8 +19,8 @@
 #  public use"); ImageSlot renders a sized placeholder instead.
 #
 #  Usage:  scripts/sync-spike-core.sh /path/to/spike-admin-ui-system
-#  After a sync, re-apply the local adaptations listed in SPIKE-PROVENANCE.md
-#  (git diff shows them) and run: pnpm --filter @ios/web typecheck build
+#  After a sync, re-apply the local adaptations with scripts/adapt-spike-core.py
+#  (listed in SPIKE-PROVENANCE.md §3), then run typecheck, lint, test and build.
 # ----------------------------------------------------------------------------
 set -euo pipefail
 SRC="${1:?path to a spike-admin-ui-system checkout}"

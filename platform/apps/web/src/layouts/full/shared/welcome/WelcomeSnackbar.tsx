@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Snackbar, Typography } from '@mui/material';
 import { BRAND } from '@/config/theme.config';
 
-const SESSION_KEY = 'spike-ui-system:welcome-shown';
+const SESSION_KEY = 'institution-os:welcome-shown';
 
 const WelcomeSnackbar = () => {
   const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ const WelcomeSnackbar = () => {
         sx={{ minWidth: 292, borderRadius: '12px', bgcolor: 'primary.main', color: 'primary.contrastText', alignItems: 'flex-start', boxShadow: (t) => t.tokens.shadows.dropdown }}
       >
         <Typography sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'inherit' }}>Welcome To {BRAND.shortName}</Typography>
-        <Typography sx={{ fontSize: '0.75rem', color: 'inherit' }}>Easy to customize the Template!!!</Typography>
+        <Typography sx={{ fontSize: '0.75rem', color: 'inherit' }}>Demo tenant: data is illustrative until the API is connected.</Typography>
       </Alert>
     </Snackbar>
   );

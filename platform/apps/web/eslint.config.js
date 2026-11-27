@@ -17,4 +17,9 @@ export default tseslint.config(
       'react-refresh/only-export-components': 'off',
     },
   },
+  {
+    // institution-os: upstream Spike debt (see SPIKE-PROVENANCE.md "Upstream debt").
+    files: ['src/layouts/full/horizontal/HorizontalNav.tsx', 'src/layouts/full/vertical/sidebar/NavItems.tsx'],
+    rules: { 'react-hooks/refs': 'warn', 'react-hooks/set-state-in-effect': 'warn' },
+  },
 );

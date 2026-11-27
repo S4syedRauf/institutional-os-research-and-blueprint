@@ -68,7 +68,7 @@ export interface CustomizerState {
 }
 
 /** Key used to persist the customizer in localStorage. Bump to reset users. */
-export const STORAGE_KEY = 'spike-ui-system:customizer:v1';
+export const STORAGE_KEY = 'institution-os:customizer:v1';
 
 /** First-load defaults. */
 export const DEFAULT_CUSTOMIZER: CustomizerState = {
@@ -87,7 +87,7 @@ export const DEFAULT_CUSTOMIZER: CustomizerState = {
   fontFamily: 'plus-jakarta', //   [measured] Plus Jakarta Sans
   fontScale: 1,
   language: 'en',
-  showImageSpecs: true,
+  showImageSpecs: false,
 };
 
 /**
@@ -119,15 +119,15 @@ export const LAYOUT = {
 
 /** Brand identity shown in the sidebar, header and auth pages. */
 export const BRAND = {
-  name: 'Spike Admin', //          [brand] product name next to the logo
-  shortName: 'Spike',
-  supportEmail: 'info@spike.com',
+  name: 'Institution OS', //       [brand] codename until the naming gate (blueprint v3 §2)
+  shortName: 'Institution OS',
+  supportEmail: 'support@institution-os.example',
   /** Current signed-in user shown in header and sidebar profile. */
   user: {
-    firstName: 'Mike',
-    fullName: 'Mike Nielsen',
-    role: 'Admin',
-    email: 'info@spike.com',
+    firstName: 'Asha',
+    fullName: 'Asha Rao',
+    role: 'Group Admin',
+    email: 'asha.rao@sunrise.example',
     /** Image slot id — see src/assets/imageRegistry.ts */
     avatarSlot: 'shell.user.avatar',
   },

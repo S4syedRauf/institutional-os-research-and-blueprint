@@ -39,3 +39,4 @@ export { SolarIcon, type SolarIconProps } from './solar/SolarIcon';
 /* ── Custom overrides (uncomment / add your own) ───────────────────────── */
 // export { default as IconHome } from './custom/IconHome';
 export { default as SpikeLogoMark } from './custom/SpikeLogoMark';
+export { default as IosLogoMark } from './custom/IosLogoMark';

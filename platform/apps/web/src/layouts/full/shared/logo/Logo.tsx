@@ -9,7 +9,7 @@
  */
 import { Box, Typography } from '@mui/material';
 import { Link } from 'react-router';
-import { SpikeLogoMark } from '@/icons';
+import { IosLogoMark } from '@/icons';
 import { BRAND } from '@/config/theme.config';
 
 export interface LogoProps {
@@ -25,7 +25,7 @@ const Logo = ({ collapsed = false, to = '/' }: LogoProps) => (
     aria-label={`${BRAND.name} home`}
     sx={{ display: 'inline-flex', alignItems: 'center', gap: '12px', textDecoration: 'none', color: 'text.primary', height: 32 }}
   >
-    <SpikeLogoMark size={32} />
+    <IosLogoMark size={32} />
     {!collapsed && (
       <Typography component="span" sx={{ fontSize: '1.3125rem', fontWeight: 600, whiteSpace: 'nowrap', lineHeight: 1 }}>
         {BRAND.name}

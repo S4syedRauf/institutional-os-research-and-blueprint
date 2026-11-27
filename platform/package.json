@@ -9,8 +9,13 @@
   },
   "scripts": {
     "db:migrate": "pnpm --filter @ios/db migrate",
-    "test": "vitest run",
-    "typecheck": "pnpm -r typecheck"
+    "test": "pnpm test:db && pnpm test:web",
+    "test:db": "vitest run",
+    "test:web": "pnpm --filter @ios/web test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter @ios/web lint",
+    "build": "pnpm --filter @ios/web build",
+    "dev:web": "pnpm --filter @ios/web dev"
   },
   "devDependencies": {
     "@swc/core": "^1.10.1",

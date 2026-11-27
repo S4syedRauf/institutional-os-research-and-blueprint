@@ -21,7 +21,6 @@ import Logo from '../../shared/logo/Logo';
 import { HeaderIconButton } from './HeaderParts';
 import Search from './Search';
 import Language from './Language';
-import Cart from './Cart';
 import Notifications from './Notifications';
 import Profile from './Profile';
 
@@ -83,7 +82,6 @@ const Header = () => {
       <Stack direction="row" alignItems="center" spacing={{ xs: '4px', sm: '15px' }}>
         {smUp && <Search />}
         <Language />
-        <Cart />
         <ThemeToggle />
         <Notifications />
         <Profile />
