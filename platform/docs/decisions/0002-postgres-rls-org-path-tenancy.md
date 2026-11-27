@@ -17,3 +17,6 @@ Database per tenant: strongest isolation but heavy operations at 10,000 schools 
 
 ## Consequences
 Migrations need a superuser or CREATEROLE+BYPASSRLS role (managed Postgres such as RDS supports this via rds_superuser). RLS helper functions must stay small and STABLE; policies call them through `(select ...)` so they are evaluated once per statement.
+
+## Amendment — 2026-11-27 (T5): references must be tenant-scoped
+Foreign-key checks run without row-level security, so a plain `references person(id)` allowed a row of tenant A to point at tenant B's person or account. Found by the T5 red team; migration `0005` replaces every reference between tenant-owned tables with a composite `(tenant_id, id)` key (`role_grant`, `relationship`, `account.person_id`). **Rule for every future table:** a foreign key to another tenant-owned table includes `tenant_id`. Test: `db/test/crosstenant.test.ts`.

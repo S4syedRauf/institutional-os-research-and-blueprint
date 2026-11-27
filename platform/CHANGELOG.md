@@ -11,13 +11,13 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 |---|---|
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`) |
-| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · W1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) |
-| Next task | **T5 grants + relationships + person access over HTTP** (`tasks/todo.md`): endpoints for people/grants/relationships, guardian-of 404 rule, and the red-team suite `apps/api/test/isolation.redteam.test.ts`. Build on `TenantDb.run(ctx, fn)` and `@Ctx()`; read `apps/api/README.md` first. The next migration number is **0005** |
-| Then | W2 HTTP adapter for `PlatformApi` (swap `createMockApi()` in `apps/web/src/App.tsx`) · W3 design-system docs · T6 config versioning · T7 classification · T8 consent · T9 backup/restore drill · then the Gate 1 screens |
+| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · W1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) |
+| Next task | **W2 HTTP adapter for `PlatformApi`** (`tasks/todo.md`): `createHttpApi()` in `apps/web/src/data-access`, swapping `createMockApi()` in `App.tsx` through `scripts/adapt-spike-core.py`; page tests against both adapters. The API now serves org units, persons, relationships, role grants (see `apps/api/README.md`). Next migration number: **0006** |
+| Then | W3 design-system docs · T6 config versioning · T7 classification · T8 consent · T9 backup/restore drill · then the Gate 1 screens |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build`. `pnpm test` runs **db 23/23 + api 42/42 (65 in one Vitest run)** (needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then **web 38/38**. Lint (web only): 0 errors, 4 known warnings. `pnpm audit --prod --audit-level high`: clean |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build`. `pnpm test` runs **db 32/32 + api 86/86 (118 in one Vitest run)** (needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then **web 38/38**. Lint (web only): 0 errors, 4 known warnings. `pnpm audit --prod --audit-level high`: clean |
 | Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
@@ -37,6 +37,39 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## 0.4.0-authz-http — 2026-11-27 — Grants, relationships and person access over HTTP (T5)
+### Method
+`addyosmani/agent-skills`: `spec-driven-development` (`spec/SPEC-authz-http.md`, with a STRIDE table of 13 rows, written before code), `security-and-hardening` + `test-driven-development` (the red-team suite and two SQL tests were seen **failing first**; the suite was red until the controllers existed), `api-and-interface-design` (uniform 404 for not-found/not-allowed, one error shape, strict bodies, keyset pagination), `incremental-implementation`, `documentation-and-adrs`, `git-workflow-and-versioning`.
+Mutation checks on the finished suite, each killed by a named test: shared error object (details leak), no audit on grant create, non-strict body, missing person-visibility check on relationships, revoke ignoring already-ended grants (this one **survived at first**; the double-revoke test was added), RLS refusal not mapped to 403.
+### Findings from the red team (written as failing tests before they were fixed)
+1. **Cross-tenant references.** `role_grant.account_id`, `relationship.*_person_id` and `account.person_id` were plain foreign keys; FK checks bypass RLS, so a tenant-A admin could insert a row that points at tenant B's account or person (a cross-tenant link and an existence oracle). Fixed in migration `0005`: composite `(tenant_id, id)` foreign keys. `db/test/crosstenant.test.ts` (5).
+2. **Co-guardian leak.** `relationship_read` showed every link whose object person was visible, so a guardian saw every *other* guardian of their child (custody / safeguarding risk). Tightened in `0005`: a link is visible to staff whose reach contains the object person, or to the person who is the subject of the link. `db/test/relationship-visibility.test.ts` (4) and an HTTP test.
+3. **Error-filter bug (from T4).** `ErrorFilter` attached `details` to the shared `CODES` entry, so validation details from one request could appear on a later 422. Fixed (fresh object per response), with a regression test.
+### Approach
+No new authorisation logic in the API: row-level security decides, the controller validates (zod `strictObject`), runs inside `TenantDb.run()`, shapes the output, and audits writes in the **same transaction** (`app.audit()`), so a write without its audit row cannot commit. PostgreSQL refusals map to HTTP in one place: `42501` to 403, `23505` to 409, `23503`/`23502`/`23514`/`22xxx` to 422; the driver message is never sent. Foreign and absent ids give identical responses. `date_of_birth` is **not selected** until classification (T7) exists, so it is omitted for everyone (fail closed).
+### Built
+| Area | Files | What it does |
+|---|---|---|
+| Spec | `spec/SPEC-authz-http.md` | endpoints, rules, threat table T5-1..T5-13, success criteria |
+| Migration | `db/migrations/0005_tenant_scoped_references.sql` | composite same-tenant FKs; tighter `relationship_read` |
+| Reads | `src/people/people.controller.ts` | `GET /v1/org-units`, `/v1/persons` (keyset, limit 1..100), `/v1/persons/:id`, `/v1/persons/:id/relationships` |
+| Writes | `src/authz/authz.controller.ts` | `GET /v1/role-grants`, `POST /v1/role-grants`, `POST /v1/role-grants/:id/revoke` (never deletes), `POST /v1/relationships`; audit actions `authz.grant.create`, `authz.grant.revoke`, `authz.relationship.create` |
+| HTTP | `src/http/validation.ts`, `src/http/error.filter.ts` | `parse()` to 422 with `details.issues`; pg error mapping; 409 added |
+| Tests | `apps/api/test/isolation.redteam.test.ts` (44), `db/test/crosstenant.test.ts` (5), `db/test/relationship-visibility.test.ts` (4) | see Verified |
+### Verified
+- `pnpm typecheck` clean · `pnpm lint` 0 errors (4 known warnings, web only) · `pnpm build` OK · `pnpm audit --prod --audit-level high` clean.
+- `pnpm test`: **118** in one Vitest run (db 32, api 86) then web **38**.
+- Red-team suite, over HTTP, on a **single-connection pool** (no context bleed): campus bursar reads own campus only; teacher reads own campus only; group admin reads all four people; guardian reads own child and gets 404 for a classmate and for another campus (identical body to a missing id); tenant B reads 0 rows of tenant A (lists, ids, relationships, grants, org tree); a support account with no grant sees nothing and cannot write; campus admin cannot grant above their campus; non-admins cannot grant; a guardian cannot link themselves to another child; tenant/field smuggling is 422; a revoked admin loses power on the next request; every write has exactly one audit row, the chain verifies, refused writes leave none.
+### Decisions and residual risks
+- Any staff member with the child's campus in reach can currently **create** a relationship (the Gate 0 policy `relationship_insert`). Role-specific write permissions arrive with Gate 1 People & Households; recorded, not widened.
+- A grant or relationship that references an account/person of the **same** tenant but outside the caller's visibility is accepted (FK checks ignore RLS); this reveals only same-tenant existence to an admin. Accepted.
+- Revoking your own last admin grant is allowed (no lock-out protection yet).
+- Lists of grants and org units are capped (500 / 1000), not paginated; people are keyset-paginated.
+- Still open from T4: issuer private-address (SSRF) filter before Gate 2; rate limiting before Gate 1 exit; ESLint for `apps/api`.
+### Next
+**W2** `createHttpApi()` implementing `PlatformApi` against these endpoints (the web types need `orgName`, `kinds` and `email` on directory rows; the API returns `orgPath` only, so W2 either joins org units client-side or the API gains a directory view). Next migration number: **0006**.
+
+---
 ## 0.3.0-api-skeleton — 2026-11-27 — API skeleton and request identity (T4)
 ### Method
 `addyosmani/agent-skills`: `spec-driven-development` (`spec/SPEC-api-skeleton.md`, written before code), `security-and-hardening` (a STRIDE table over the one trust boundary, the bearer token; every abuse case became a test), `test-driven-development` (the db test was seen failing before migration 0004 existed, then green; the API suite was red until `src/app.ts` existed), `source-driven-development` (NestJS and jose behaviour read from official docs, URLs in ADR-0003/0004 and in `jwks.ts`), `api-and-interface-design` (one error shape, default-deny routes, no verbs in URLs), `incremental-implementation` and `git-workflow-and-versioning` (small commits).

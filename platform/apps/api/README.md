@@ -20,6 +20,16 @@ Configuration is validated at start-up (`src/config.ts`); the API refuses to sta
 | `GET /health` | public | liveness |
 | `GET /health/ready` | public | readiness (database answers) |
 | `GET /v1/me` | bearer | caller's tenant, account and valid role grants, read under RLS |
+| `GET /v1/org-units` | bearer | org tree in the caller's reach (plus ancestors) |
+| `GET /v1/persons?limit&cursor` | bearer | people the caller may see; keyset pagination, limit 1..100 |
+| `GET /v1/persons/:id` | bearer | one person; **404 whether missing or not allowed** |
+| `GET /v1/persons/:id/relationships` | bearer | links onto that person that the caller may see (a guardian sees only their own) |
+| `GET /v1/role-grants` | bearer | own grants plus grants inside the caller's admin reach |
+| `POST /v1/role-grants` | bearer, admin reach | grant a role at a scope; audited; 403 above own scope |
+| `POST /v1/role-grants/:id/revoke` | bearer, admin reach | end a grant now (never deleted); audited |
+| `POST /v1/relationships` | bearer, object in reach | link two people; audited |
+
+`date_of_birth` is not returned by any endpoint until classification (T7). Full rules and the threat table: `spec/SPEC-authz-http.md`.
 
 Errors always have the shape `{ "error": { "code", "message", "details"? } }`. Every authentication failure is the same `401 UNAUTHENTICATED`.
 
@@ -31,7 +41,8 @@ Errors always have the shape `{ "error": { "code", "message", "details"? } }`. E
 2. Protected by default. Use `@Public()` only for health-style routes.
 3. Take `@Ctx() ctx: RequestContext` and read data only through `TenantDb.run(ctx, fn)`. The raw pool is private to `DatabaseModule` on purpose.
 4. Validate request input with zod at the controller; return the standard error shape.
-5. Constructor parameters use explicit `@Inject(...)`: the app runs under `tsx`, which does not emit decorator metadata.
+5. Writes audit in the **same transaction** (`select app.audit(...)`). Map database refusals through `ErrorFilter` (never send driver text). Unknown and not-allowed ids are both 404.
+6. Constructor parameters use explicit `@Inject(...)`: the app runs under `tsx`, which does not emit decorator metadata.
 
 ## Tests
-`pnpm test` from `platform/` (needs PostgreSQL 17, see CHANGELOG). Files: `test/auth.test.ts` (threat-model abuse cases), `test/jwks-remote.test.ts` (real discovery over HTTP), `test/startup.test.ts` (start-up guards, config, the real entrypoint).
+`pnpm test` from `platform/` (needs PostgreSQL 17, see CHANGELOG). Files: `test/auth.test.ts` (threat-model abuse cases), `test/jwks-remote.test.ts` (real discovery over HTTP), `test/startup.test.ts` (start-up guards, config, the real entrypoint), `test/isolation.redteam.test.ts` (Gate 0 red team over HTTP: reach, guardian IDOR, tenant isolation, escalation, audit).

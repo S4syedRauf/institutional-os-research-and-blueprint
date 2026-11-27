@@ -17,3 +17,6 @@ OpenFGA as the only source of truth: RLS could not consult it without network ca
 
 ## Consequences
 Tuple writes are ordinary transactional SQL. Complex usersets (e.g. teacher_of via section membership) are added as SQL views mirroring the DSL.
+
+## Amendment — 2026-11-27 (T5): a guardian sees only their own link
+`relationship_read` used to expose every link whose object person was visible, so a guardian could see every other guardian of their child (custody and safeguarding risk). Migration `0005` narrows it: a link is visible to a caller whose org reach contains the object person (staff), or to the person who is the subject of the link. Guardians have no reach, so they see only their own links. Test: `db/test/relationship-visibility.test.ts` and the HTTP red team. Residual: any staff member with the child's campus in reach can create a relationship; role-specific write permissions come with Gate 1 People & Households.

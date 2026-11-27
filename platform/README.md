@@ -13,7 +13,7 @@ The open-source institutional operating system described in `11-blueprint-v3/` (
 | `docs/decisions/` | Architecture Decision Records |
 | `db/migrations/` | PostgreSQL 17 schema with row-level security |
 | `packages/db/` | Migration runner and `withTenant()` |
-| `apps/api/` | HTTP API (NestJS on Fastify): health, OIDC bearer guard, `GET /v1/me`; see `apps/api/README.md` |
+| `apps/api/` | HTTP API (NestJS on Fastify): health, OIDC bearer guard, `GET /v1/me`, people / org units / relationships / role grants (T5); see `apps/api/README.md` |
 | `apps/web/` | Web console on the Spike Admin UI System (read `apps/web/SPIKE-PROVENANCE.md`); screenshots in `apps/web/docs/screenshots/` |
 
 Quick start: install PostgreSQL 17, then `pnpm install && pnpm test` (see the recipe in `CHANGELOG.md`). Web console: `pnpm dev:web` → http://localhost:5173.

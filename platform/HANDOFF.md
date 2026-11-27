@@ -1,7 +1,7 @@
 # HANDOFF — continuing the institution-os build
 
 Repository: **S4syedRauf/institutional-os-research-and-blueprint** (private) — https://github.com/S4syedRauf/institutional-os-research-and-blueprint
-Handoff date: 27 Nov 2026 · Updated after T4 (the API skeleton, CHANGELOG `0.3.0-api-skeleton`). Check `gh run list --limit 1` for the current CI state.
+Handoff date: 27 Nov 2026 · Updated after T5 (grants, relationships and person access over HTTP, CHANGELOG `0.4.0-authz-http`). Check `gh run list --limit 1` for the current CI state.
 
 ---
 
@@ -13,9 +13,9 @@ Handoff date: 27 Nov 2026 · Updated after T4 (the API skeleton, CHANGELOG `0.3.
 >
 > **Method:** follow https://github.com/addyosmani/agent-skills: `using-agent-skills`, `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, plus `api-and-interface-design` and `security-and-hardening` for the API, `frontend-ui-engineering` and `accessibility-engineering` for screens, `documentation-and-adrs` and `git-workflow-and-versioning` for every change.
 >
-> **What exists:** Gate 0 tasks T1–T3 (PostgreSQL 17 row-level-security tenancy and a hash-chained audit ledger), T4 (NestJS API: health, OIDC bearer guard, `GET /v1/me`; db 23 + api 42 tests) and W1 (a web console on the Spike Admin UI System with six screens on a mock API, 38 tests). Details and file locations are in section 3 of `platform/HANDOFF.md`.
+> **What exists:** Gate 0 tasks T1–T3 (PostgreSQL 17 row-level-security tenancy and a hash-chained audit ledger), T4 (NestJS API: health, OIDC bearer guard, `GET /v1/me`), T5 (org units, persons, relationships, role grants over HTTP; red-team suite; db 32 + api 86 tests) and W1 (a web console on the Spike Admin UI System with six screens on a mock API, 38 tests). Details and file locations are in section 3 of `platform/HANDOFF.md`.
 >
-> **Continue at task T5** in `platform/tasks/todo.md`: grants, relationships and person access over HTTP in `platform/apps/api` (build on `TenantDb.run(ctx, fn)` and `@Ctx()`; read `apps/api/README.md`), with the red-team suite `apps/api/test/isolation.redteam.test.ts`. Then W2 (HTTP adapter for the web `PlatformApi`), W3 (design-system docs), T6–T9, then Gate 1.
+> **Continue at task W2** in `platform/tasks/todo.md`: `createHttpApi()` implementing the web `PlatformApi` against `platform/apps/api` (read `apps/api/README.md` for the endpoints). Then W3 (design-system docs), T6–T9, then Gate 1.
 >
 > **Rules that do not bend:** write the test first; never weaken `CONSTRAINTS.md`; tenant data only through `withTenant()`; every screen only from the **Spike Admin UI System** (github.com/ssrauf/spike-admin-ui-system, the Spike Admin group only), never hand-edit vendored files; after each task, add a CHANGELOG entry (what was built, the approach, how it was verified, what is next), update "Resume here", tick `tasks/todo.md`, commit in small conventional commits, push, and confirm CI is green and `git status` is clean.
 
@@ -43,7 +43,8 @@ Handoff date: 27 Nov 2026 · Updated after T4 (the API skeleton, CHANGELOG `0.3.
 | T3 append-only, hash-chained audit ledger (`app.verify_audit_chain()`) | `platform/db/migrations/0003_audit.sql` | CHANGELOG `0.1.0-gate0.1`, ADR-0006 |
 | Gate 0 db tests (23: isolation, scoping, guardian-only, forged context, escalation, tamper detection, issuer lookup) | `platform/db/test/*.test.ts` | CHANGELOG `0.1.0-gate0.1` "Verified", `0.3.0-api-skeleton` |
 | T4 API: bearer guard, `RequestContext`, `TenantDb`, `/health`, `/v1/me`, start-up guards | `platform/apps/api/src/`, `db/migrations/0004_idp_lookup.sql` | `spec/SPEC-api-skeleton.md` (threat model), `apps/api/README.md`, ADR-0003/0004 amendments, CHANGELOG `0.3.0-api-skeleton` |
-| API tests (42: abuse cases, real OIDC discovery, start-up, real entrypoint) | `platform/apps/api/test/*.test.ts` | CHANGELOG `0.3.0-api-skeleton` "Verified" |
+| API tests (86: abuse cases, real OIDC discovery, start-up, real entrypoint, HTTP red team) | `platform/apps/api/test/*.test.ts` | CHANGELOG `0.3.0-api-skeleton`, `0.4.0-authz-http` "Verified" |
+| T5 people/grants/relationships endpoints; migration 0005 (same-tenant FKs, tighter relationship visibility) | `platform/apps/api/src/{people,authz}/`, `db/migrations/0005_*.sql` | `spec/SPEC-authz-http.md` (threat model), CHANGELOG `0.4.0-authz-http` |
 | W1 web console on Spike Admin (Overview, Structure, People, Relationships, Roles & Access, Audit Ledger, Sign-in) | `platform/apps/web/src/modules/ios-*/`, shared blocks `src/components/ios/`, API contract and mock `src/data-access/` | CHANGELOG `0.2.0-web-shell`; `platform/apps/web/SPIKE-PROVENANCE.md` (what was copied, excluded, the 39 adaptations, which Spike pattern each file reuses, upstream debt) |
 | Web tests (38, including 7 Spike conformance tests) | `platform/apps/web/src/**/*.test.ts(x)`, `src/config/conformance.test.ts` | CHANGELOG `0.2.0-web-shell` |
 | Screenshots (light, dark, RTL) | `platform/apps/web/docs/screenshots/`, generator `apps/web/scripts/snap.py` | CHANGELOG `0.2.0-web-shell` |
@@ -51,8 +52,8 @@ Handoff date: 27 Nov 2026 · Updated after T4 (the API skeleton, CHANGELOG `0.3.
 ## 4. Where to continue (in order)
 
 1. ~~T4 API skeleton~~ done (CHANGELOG `0.3.0-api-skeleton`). Open follow-ups from it: private-address SSRF filter for issuer URLs (before Gate 2), shared-store rate limiting (before Gate 1 exit), ESLint for `apps/api`.
-2. **T5** grants, relationships and person access over HTTP; red-team suite `apps/api/test/isolation.redteam.test.ts` (campus grant → own campus only, group grant → all, guardian → own child only, 404 otherwise, tenant B reads 0 rows of A through HTTP). New routes: failing test first, `@Ctx()` + `TenantDb.run()`, zod at the controller, standard error shape. Next migration is `0005`.
-3. **W2** `createHttpApi()` implementing `PlatformApi` (`apps/web/src/data-access/types.ts`) against `apps/api`; swap `createMockApi()` in `apps/web/src/App.tsx` through `scripts/adapt-spike-core.py` (that line is an adapt edit); run page tests against both adapters.
+2. ~~T5 grants, relationships and person access over HTTP~~ done (CHANGELOG `0.4.0-authz-http`; spec `spec/SPEC-authz-http.md`). Next migration is `0006`.
+3. **W2 (next)** `createHttpApi()` implementing `PlatformApi` (`apps/web/src/data-access/types.ts`) against `apps/api`; swap `createMockApi()` in `apps/web/src/App.tsx` through `scripts/adapt-spike-core.py` (that line is an adapt edit); run page tests against both adapters.
 4. **W3** `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md` (+ ADR index), `apps/web/README.md`.
 5. **T6** config versioning (ADR-0007), **T7** classification, **T8** consent, **T9** backup/restore drill (`ops/`).
 6. Checkpoint C: all Gate 0 success criteria in `SPEC-trust-spine.md` green → write the Gate 1 spec from `02-FEATURE-CATALOGUE.md` §2 and `capability-map.md` build order (people → academic-structure → attendance → web screens → …).
