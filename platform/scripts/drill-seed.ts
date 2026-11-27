@@ -40,6 +40,11 @@ export async function seedDrillData(url: string, opts: SeedOptions): Promise<See
   const c = new pg.Client({ connectionString: url, connectionTimeoutMillis: 10_000 });
   await c.connect();
   try {
+    // Every row this script writes is a fixture, and the authz triggers (migration 0010) record it. Declaring the
+    // source means reconciliation reports those events as `seed` instead of `unattributed` — a superuser write with
+    // no declared source is a finding, and a seeder is not that. It is NOT a security control: a superuser can set
+    // the same GUC. See ADR-0013 §"What is NOT detected".
+    await c.query("select set_config('app.write_source', 'seed', false)");
     await c.query('begin');
     await c.query('set local statement_timeout = 0');
     const tenantCount = Math.max(2, Math.floor(opts.tenants ?? 2));

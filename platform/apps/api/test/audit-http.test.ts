@@ -134,11 +134,19 @@ describe('audit endpoints', () => {
     }
   });
   it("tenant B never sees tenant A's events and verifies only its own chain", async () => {
+    // Tenant B's ledger is no longer empty: migration 0010 records one event per scoped row change, and the
+    // seed created B's own rows. What must hold is that everything B sees is B's, from B's own chain — not that
+    // B sees nothing, which would only be true if row changes were invisible.
     const ev = await get('/v1/audit-events', s.b.admin, idpB);
-    expect(j(ev).items).toEqual([]);
+    const items = (j(ev).items as unknown) as { seq: number; objectId?: string | null; action: string }[];
+    expect(items.length).toBeGreaterThan(0);
+    // The endpoint returns newest first; B's chain must still be exactly 1..n with nothing missing.
+    expect([...items.map((e) => e.seq)].sort((a, b) => a - b)).toEqual(items.map((_, i) => i + 1));
+    expect(items.some((e) => e.objectId === s.a.childC1)).toBe(false); // nothing of A's leaked into B's view
+    expect(items.every((e) => e.action.startsWith('authz.row.') || e.action.includes('.'))).toBe(true);
     const v = await get('/v1/audit/verification', s.b.admin, idpB);
     expect(v.statusCode).toBe(200);
-    expect(j(v)).toMatchObject({ ok: true, checked: 0 });
+    expect(j(v)).toMatchObject({ ok: true, checked: items.length });
   });
   it('reports a tampered chain (operator edit) with the first broken sequence', async () => {
     // Use a throwaway tenant so the tamper cannot affect other tests.

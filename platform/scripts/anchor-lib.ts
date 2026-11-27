@@ -21,18 +21,32 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from 'node:path';
 import pg from 'pg';
 
-export const MANIFEST_VERSION = 1 as const;
+/**
+ * v2 (T-1.5, ADR-0013) adds the authorization-state digest per tenant and the schema fingerprint. v1 manifests
+ * remain valid and verifiable — they simply carry no state claim, and the verifier says so instead of guessing.
+ */
+export const MANIFEST_VERSION = 2 as const;
 /** Two missed hourly runs. Beyond this the honest answer is "we do not know", not "fine". */
 export const STALENESS_LIMIT_MS = 2 * 60 * 60 * 1000;
 export const MANIFEST_DIR = 'anchors';
 
-export interface TenantHead { tenantId: string; seq: number; hash: string }
+export interface TenantHead {
+  tenantId: string;
+  seq: number;
+  hash: string;
+  /** v2: sha256 of the tenant's authorization tables at `seq` (ADR-0013). Absent in v1 manifests. */
+  authzDigest?: string;
+  /** v2: how many rows that digest covers. */
+  authzRows?: number;
+}
 export interface ManifestBody {
-  version: typeof MANIFEST_VERSION;
+  version: 1 | typeof MANIFEST_VERSION;
   generatedAt: string;
   keyId: string;
   prevManifestSha256: string | null;
   tenants: TenantHead[];
+  /** v2: the schema the digest was computed against (policies, function bodies, triggers, role grants). */
+  schemaFingerprint?: string;
 }
 export interface RollbackAck {
   /** The heads that were anchored before the loss. */
@@ -74,6 +88,24 @@ export function verifyManifestSignature(manifest: Manifest, publicKeysDir: strin
 }
 
 /** Ed25519 key pair as PEM. Used by the workflow (ephemeral) and by tests; never by a real deployment. */
+/**
+ * Which key ids may sign a rollback acknowledgement (ADR-0013 §5, the T-1.4 follow-up).
+ *
+ * The producer signs "here is where the chain ends, and I verified it". An acknowledgement signs "I accept that
+ * history was lost" — a human decision. If the automated producer could sign it, a compromised producer host could
+ * bless a truncation as routine, so the two are different keys and the verifier enforces it by allow-list.
+ *
+ * Fail closed: no file, or an empty file, authorises nothing.
+ */
+export function readRollbackKeyIds(publicKeysDir: string): string[] {
+  const path = join(publicKeysDir, 'rollback-key-ids.txt');
+  if (!existsSync(path)) return [];
+  return readFileSync(path, 'utf8')
+    .split('\n')
+    .map((l) => l.replace(/#.*$/, '').trim())
+    .filter(Boolean);
+}
+
 export function generateAnchorKeyPair(): { privateKeyPem: string; publicKeyPem: string } {
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');
   return {
@@ -138,6 +170,11 @@ export interface ProduceOptions {
    * hourly one must not, or the cost is O(all audit rows) every hour.
    */
   fullWalk?: boolean;
+  /**
+   * Set false only for a database migrated before 0010 (no authz functions): the manifest is then a v2 manifest
+   * with no state claim, which the verifier reports rather than accepts silently. Production never sets it.
+   */
+  authzState?: boolean;
 }
 export interface ProduceResult {
   ok: boolean;
@@ -146,7 +183,7 @@ export interface ProduceResult {
   heads: TenantHead[];
   verified: { tenantId: string; fromSeq: number; toSeq: number }[];
   failures: string[];
-  timings: { readHeadsMs: number; verifyMs: number; totalMs: number };
+  timings: { readHeadsMs: number; verifyMs: number; authzMs: number; totalMs: number };
 }
 
 /**
@@ -167,6 +204,8 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
   const verified: ProduceResult['verified'] = [];
   let readHeadsMs: number;
   let verifyMs: number;
+  let authzMs = 0;
+  let schemaFingerprint: string | undefined;
   try {
     // The producer is not the API and not a superuser session doing DML: it drops to ios_anchor, which can
     // execute three functions and read nothing else.
@@ -208,13 +247,37 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
       verified.push({ tenantId: head.tenantId, fromSeq, toSeq: head.seq });
     }
     verifyMs = Date.now() - t1;
+
+    // v2 (ADR-0013): file the authorization state each head describes. Computed in one statement per tenant, so the
+    // digest and the seq it is filed under cannot skew, and read through ios_anchor like everything else here.
+    if (opts.authzState !== false) {
+      const t2 = Date.now();
+      for (const head of heads) {
+        const { rows } = await client.query<{ head_seq: string; digest: string; row_count: string }>(
+          'select head_seq::text, digest, row_count::text from app.authz_state_digest($1)', [head.tenantId]);
+        const r = rows[0];
+        if (!r) { failures.push(`authz_digest_unavailable:${head.tenantId}`); continue; }
+        if (Number(r.head_seq) !== head.seq) {
+          // The state digest was taken from a different snapshot than the head: the anchor would file a claim about
+          // one instant under the seq of another. Refuse rather than file a lie.
+          failures.push(`authz_seq_skew:${head.tenantId}:head=${head.seq}:digest=${r.head_seq}`);
+          continue;
+        }
+        head.authzDigest = r.digest;
+        head.authzRows = Number(r.row_count);
+      }
+      const fp = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
+      schemaFingerprint = fp.rows[0]?.fp;
+      if (!schemaFingerprint) failures.push('schema_fingerprint_unavailable');
+      authzMs = Date.now() - t2;
+    }
   } finally {
     await client.query('reset role').catch(() => undefined);
     await client.end();
   }
 
   if (failures.length) {
-    return { ok: false, heads, verified, failures, timings: { readHeadsMs, verifyMs, totalMs: Date.now() - started } };
+    return { ok: false, heads, verified, failures, timings: { readHeadsMs, verifyMs, authzMs, totalMs: Date.now() - started } };
   }
 
   const body: ManifestBody = {
@@ -223,12 +286,13 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
     keyId: opts.keyId,
     prevManifestSha256: previous?.sha256 ?? null,
     tenants: heads,
+    ...(schemaFingerprint ? { schemaFingerprint } : {}),
   };
   const manifest = signManifest(body, opts.privateKeyPem);
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
   const key = `${MANIFEST_DIR}/${now.toISOString().replace(/[:.]/g, '-')}-${sha256Hex(bytes).slice(0, 16)}.json`;
   await opts.store.put(key, bytes);
-  return { ok: true, key, manifest, heads, verified, failures, timings: { readHeadsMs, verifyMs, totalMs: Date.now() - started } };
+  return { ok: true, key, manifest, heads, verified, failures, timings: { readHeadsMs, verifyMs, authzMs, totalMs: Date.now() - started } };
 }
 
 export interface AcknowledgeOptions {
@@ -266,11 +330,25 @@ export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<Ack
   const client = new pg.Client({ connectionString: opts.databaseUrl, connectionTimeoutMillis: 10_000 });
   await client.connect();
   let heads: TenantHead[];
+  let schemaFingerprint: string | undefined;
   try {
     await client.query('set role ios_anchor');
     const { rows } = await client.query<{ tenant_id: string; seq: string; hash: string }>(
       "select tenant_id::text, seq::text, encode(hash, 'hex') as hash from app.audit_heads()");
     heads = rows.map((r) => ({ tenantId: r.tenant_id, seq: Number(r.seq), hash: r.hash }));
+    // The acknowledgement manifest is the latest manifest, so it carries the same v2 state claim as any other:
+    // the state of the RESTORED database, at the restored head.
+    for (const head of heads) {
+      const { rows: d } = await client.query<{ head_seq: string; digest: string; row_count: string }>(
+        'select head_seq::text, digest, row_count::text from app.authz_state_digest($1)', [head.tenantId]);
+      const r = d[0];
+      if (r && Number(r.head_seq) === head.seq) {
+        head.authzDigest = r.digest;
+        head.authzRows = Number(r.row_count);
+      }
+    }
+    const fp = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
+    schemaFingerprint = fp.rows[0]?.fp;
   } finally {
     await client.query('reset role').catch(() => undefined);
     await client.end();
@@ -292,6 +370,7 @@ export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<Ack
     keyId: opts.keyId,
     prevManifestSha256: previous.sha256,
     tenants: heads,
+    ...(schemaFingerprint ? { schemaFingerprint } : {}),
   };
   const manifest = signManifest(body, opts.privateKeyPem, {
     from: previous.manifest.tenants,
@@ -336,10 +415,16 @@ export async function verifyAnchors(opts: VerifyOptions): Promise<VerifyResult> 
 
   // 1 + 2: signature, and the chain between manifests.
   let previousSha: string | null = null;
+  const rollbackKeyIds = readRollbackKeyIds(opts.publicKeysDir);
   for (const m of manifests) {
     const sig = verifyManifestSignature(m.manifest, opts.publicKeysDir);
     if (!sig.ok) failures.push(`${sig.reason}:${m.key}`);
     if ((m.manifest.prevManifestSha256 ?? null) !== previousSha) failures.push(`manifest_chain_broken:${m.key}`);
+    // The producer key must not be able to bless a truncation (ADR-0013 §5). A valid signature is not enough:
+    // the key has to be authorised to make THIS claim, and that list is the offline acknowledgement key only.
+    if (m.manifest.rollback && !rollbackKeyIds.includes(m.manifest.keyId)) {
+      failures.push(`rollback_key_not_authorized:${m.manifest.keyId}:${m.key}`);
+    }
     previousSha = m.sha256;
   }
 
@@ -391,12 +476,35 @@ export async function verifyAnchors(opts: VerifyOptions): Promise<VerifyResult> 
         "select app.verify_audit_chain_from($1, $2, decode($3, 'hex'))::text as broken",
         [anchored.tenantId, anchored.seq, anchored.hash]);
       if (fwd[0]?.broken) failures.push(`chain_broken_after_anchor:${anchored.tenantId}:${fwd[0].broken}`);
+
+      // 3c (v2, ADR-0013): the authorization state at the anchored seq. Replayed from the ledger and compared with
+      // what the manifest filed — NOT with the live tables, which legitimately move after an anchor.
+      if (anchored.authzDigest) {
+        const { rows: rp } = await client.query<{ digest: string }>(
+          'select digest from app.authz_replay_digest($1, $2)', [anchored.tenantId, anchored.seq]);
+        const replay = rp[0]?.digest ?? '';
+        if (replay !== anchored.authzDigest) {
+          failures.push(`authz_state_mismatch:${anchored.tenantId}:${anchored.seq}`);
+        }
+      } else if (latest.manifest.version >= 2) {
+        // A v2 manifest that carries no state claim for a tenant is a gap, not a pass: say so.
+        failures.push(`authz_state_absent:${anchored.tenantId}:${anchored.seq}`);
+      }
       tenants.push({ tenantId: anchored.tenantId, anchoredSeq: anchored.seq, dbSeq, status: failures.some((f) => f.includes(anchored.tenantId)) ? 'failed' : 'ok' });
     }
 
     // 6: a tenant that exists now but has never been anchored is unwitnessed history.
     for (const tenantId of dbHeads.keys()) {
       if (!latest.manifest.tenants.some((t) => t.tenantId === tenantId)) failures.push(`tenant_missing:${tenantId}`);
+    }
+
+    // 7 (v2): the schema the digest was computed against must still be the schema in the database. A superuser who
+    // disables the trigger to make a forged state reconcile changes this fingerprint.
+    if (latest.manifest.schemaFingerprint) {
+      const { rows: fp } = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
+      if (fp[0]?.fp !== latest.manifest.schemaFingerprint) {
+        failures.push(`schema_fingerprint_mismatch:manifest=${latest.manifest.schemaFingerprint.slice(0, 12)}:db=${(fp[0]?.fp ?? '').slice(0, 12)}`);
+      }
     }
   } finally {
     await client.query('reset role').catch(() => undefined);

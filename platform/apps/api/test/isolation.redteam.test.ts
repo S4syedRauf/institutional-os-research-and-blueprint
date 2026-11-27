@@ -60,6 +60,16 @@ async function auditRows(tenantId: string) {
   const { rows } = await owner.query('select seq, action, object_type, object_id, actor_id from audit_event where tenant_id = $1 order by seq', [tenantId]);
   return rows as Array<{ seq: string; action: string; object_type: string; object_id: string; actor_id: string }>;
 }
+/**
+ * Since migration 0010 (T-1.5) every write also produces a row-change event from the trigger. These tests are
+ * about what the APPLICATION records, so the two are separated instead of the totals being adjusted blindly:
+ * a change that wrote two events where one is expected, or a row-change event with no application event, still
+ * fails.
+ */
+async function auditSplit(tenantId: string) {
+  const rows = await auditRows(tenantId);
+  return { app: rows.filter((r) => !r.action.startsWith('authz.row.')), row: rows.filter((r) => r.action.startsWith('authz.row.')) };
+}
 const grantCount = async (tenantId: string) =>
   (await owner.query('select count(*)::int n from role_grant where tenant_id = $1', [tenantId])).rows[0].n as number;
 
@@ -242,13 +252,16 @@ describe('reads: input hygiene (T5-13)', () => {
 
 describe('writes: grants (T5-6, T5-7, T5-9, T5-11, T5-12)', () => {
   it('a group admin grants a role; the grant is visible and exactly one audit row records it', async () => {
-    const before = (await auditRows(s.a.tenantId)).length;
+    const before = await auditSplit(s.a.tenantId);
     const res = await call('POST', '/v1/role-grants', A(s.a.groupAdmin), { accountId: x.target, role: 'auditor', scopePath: 'grp.inst' });
     expect(res.statusCode).toBe(201);
     expect(j(res)).toMatchObject({ accountId: x.target, role: 'auditor', scopePath: 'grp.inst', validTo: null });
-    const rows = await auditRows(s.a.tenantId);
-    expect(rows).toHaveLength(before + 1);
-    expect(rows.at(-1)).toMatchObject({ action: 'authz.grant.create', object_type: 'role_grant', object_id: j(res).id, actor_id: s.a.groupAdmin });
+    const after = await auditSplit(s.a.tenantId);
+    expect(after.app).toHaveLength(before.app.length + 1);
+    expect(after.app.at(-1)).toMatchObject({ action: 'authz.grant.create', object_type: 'role_grant', object_id: j(res).id, actor_id: s.a.groupAdmin });
+    // ... and exactly one row-change event, written by the trigger, for the same row.
+    expect(after.row).toHaveLength(before.row.length + 1);
+    expect(after.row.at(-1)).toMatchObject({ action: 'authz.row.insert', object_type: 'role_grant', object_id: j(res).id });
     const list = await call('GET', '/v1/role-grants', A(s.a.groupAdmin));
     expect((j(list).items as Array<{ id: string }>).some((g) => g.id === j(res).id)).toBe(true);
     const chain = await owner.query('select app.verify_audit_chain($1) as broken', [s.a.tenantId]);
@@ -303,20 +316,22 @@ describe('writes: grants (T5-6, T5-7, T5-9, T5-11, T5-12)', () => {
     const grant = (j(mine).items as Array<{ id: string; role: string }>).find((g) => g.role === 'campus_admin')!;
     const can = await call('POST', '/v1/role-grants', A(x.revokee), { accountId: x.target, role: 'teacher', scopePath: 'grp.inst.c1' });
     expect(can.statusCode).toBe(201);
-    const before = (await auditRows(s.a.tenantId)).length;
+    const before = await auditSplit(s.a.tenantId);
     const rev = await call('POST', `/v1/role-grants/${grant.id}/revoke`, A(s.a.groupAdmin));
     expect(rev.statusCode).toBe(200);
     expect(j(rev).validTo).not.toBeNull();
-    const rows = await auditRows(s.a.tenantId);
-    expect(rows).toHaveLength(before + 1);
-    expect(rows.at(-1)).toMatchObject({ action: 'authz.grant.revoke', object_id: grant.id });
+    const after = await auditSplit(s.a.tenantId);
+    expect(after.app).toHaveLength(before.app.length + 1);
+    expect(after.app.at(-1)).toMatchObject({ action: 'authz.grant.revoke', object_id: grant.id });
+    expect(after.row).toHaveLength(before.row.length + 1);
+    expect(after.row.at(-1)).toMatchObject({ action: 'authz.row.update', object_type: 'role_grant', object_id: grant.id });
     const cannot = await call('POST', '/v1/role-grants', A(x.revokee), { accountId: x.target, role: 'teacher', scopePath: 'grp.inst.c1' });
     expect(cannot.statusCode).toBe(403);
     // Revoking again is a 404: no second audit row and the recorded end date is not rewritten.
     const endedAt = (await owner.query('select valid_to from role_grant where id = $1', [grant.id])).rows[0].valid_to as Date;
     const again = await call('POST', `/v1/role-grants/${grant.id}/revoke`, A(s.a.groupAdmin));
     expect(again.statusCode).toBe(404);
-    expect((await auditRows(s.a.tenantId)).length).toBe(before + 1);
+    expect((await auditSplit(s.a.tenantId)).app.length).toBe(before.app.length + 1);
     expect((await owner.query('select valid_to from role_grant where id = $1', [grant.id])).rows[0].valid_to).toEqual(endedAt);
   });
   it("another tenant's admin, a non-admin and a missing id all get an identical 404 on revoke, and nothing changes", async () => {
@@ -367,13 +382,15 @@ describe('writes: relationships (T5-8, T5-10)', () => {
     }
   });
   it('a group admin records a guardian link: it is audited, and the guardian can then read that child and no other', async () => {
-    const before = (await auditRows(s.a.tenantId)).length;
+    const before = await auditSplit(s.a.tenantId);
     const res = await call('POST', '/v1/relationships', A(s.a.groupAdmin), body());
     expect(res.statusCode).toBe(201);
     expect(j(res)).toMatchObject({ subjectPersonId: s.a.guardianPerson, relation: 'guardian_of', objectPersonId: s.a.otherC1, validTo: null });
-    const rows = await auditRows(s.a.tenantId);
-    expect(rows).toHaveLength(before + 1);
-    expect(rows.at(-1)).toMatchObject({ action: 'authz.relationship.create', object_id: j(res).id });
+    const after = await auditSplit(s.a.tenantId);
+    expect(after.app).toHaveLength(before.app.length + 1);
+    expect(after.app.at(-1)).toMatchObject({ action: 'authz.relationship.create', object_id: j(res).id });
+    expect(after.row).toHaveLength(before.row.length + 1);
+    expect(after.row.at(-1)).toMatchObject({ action: 'authz.row.insert', object_type: 'relationship', object_id: j(res).id });
     expect((await call('GET', `/v1/persons/${s.a.otherC1}`, A(s.a.guardian))).statusCode).toBe(200);
     expect((await call('GET', `/v1/persons/${s.a.childC2}`, A(s.a.guardian))).statusCode).toBe(404);
   });

@@ -16,10 +16,15 @@ describe('audit ledger', () => {
   it('records events with database-assigned tenant, actor, time and sequence', async () => {
     await asAdminA((tx) => tx.query(`select app.audit('person.read_restricted', 'person', $1, 'test', '{"f":"dob"}')`, [s.a.childC1]));
     await asAdminA((tx) => tx.query(`select app.audit('export.created', 'export', 'x1')`));
-    const rows = await asAdminA(async (tx) => (await tx.query('select seq, actor_id, tenant_id, prev_hash, hash from audit_event order by seq')).rows);
-    expect(rows.map((r) => r.seq)).toEqual(['1', '2']);
+    // The ledger also holds one event per scoped row change (migration 0010, T-1.5). This test is about the
+    // APPLICATION's events, so it filters them out rather than pretending the table is empty of anything else.
+    const rows = await asAdminA(async (tx) => (await tx.query(
+      "select seq, actor_id, tenant_id, prev_hash, hash from audit_event where action not like 'authz.row.%' order by seq")).rows);
+    expect(rows).toHaveLength(2);
     expect(rows.every((r) => r.actor_id === s.a.groupAdmin && r.tenant_id === s.a.tenantId)).toBe(true);
     expect(rows[1].prev_hash).toEqual(rows[0].hash);
+    // Consecutive in the chain, whatever sequence the row-change events took in between.
+    expect(Number(rows[1].seq)).toBe(Number(rows[0].seq) + 1);
   });
 
   it('a caller cannot spoof tenant or actor on insert', async () => {

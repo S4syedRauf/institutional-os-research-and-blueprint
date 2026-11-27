@@ -49,7 +49,7 @@ Stated so nobody reads more into a green anchor than it says:
 4. **Loss of the database itself.** An anchor proves a head existed; it does not restore a single row. Availability is the backup drill's job (T-1.3), not this.
 5. **A lie that was true when signed.** If an attacker writes a false event *forward* (append-only, correct hashes), every anchor will sign it happily. Anchoring proves the ledger was not rewritten; it does not prove the events in it are truthful. That is a different control (segregation of duties, review).
 6. **Reads.** Anchoring says nothing about who read what.
-7. **Non-audit tables.** `person`, `account`, `role_grant` are not anchored. An edit there that leaves the ledger untouched is invisible to this control. (The ledger records the *actions* taken through the API; a direct superuser `update` of `person` writes no audit event at all — that is a known gap, recorded in the CHANGELOG and not fixed by anchoring.)
+7. **Non-audit tables.** `person`, `account`, `role_grant` are not anchored by *this* control. An edit there that leaves the ledger untouched is invisible to the anchor. Since T-1.5 (ADR-0013) those six scoped tables write their own row-change events, and the manifest carries a per-tenant digest of the raw rows plus a schema fingerprint, so the gap is now covered by reconciliation and by manifest v2 — but the coverage is a different mechanism, and ADR-0013 §"What is NOT detected" states where it stops.
 
 ## Restore and rollback procedure
 A restore is, from the ledger's point of view, indistinguishable from a truncation attack: the database comes back with a head that is **behind** the last anchor. The verifier must not be taught to accept that quietly, and an operator must not "fix" it by deleting anchors.
@@ -62,6 +62,31 @@ A restore is, from the ledger's point of view, indistinguishable from a truncati
 6. **Rollback of the anchor store itself is not supported.** Manifests are never deleted or rewritten, including during an incident. A wrong manifest is followed by a correcting one, never replaced.
 
 Step 3 is implemented: `scripts/anchor-acknowledge.ts` publishes a **signed** manifest whose tenants are the restored heads and whose `rollback` block records `from` (the heads that were lost), `reason`, `approvedBy` and `acknowledgedAt`. It refuses when nothing actually moved backwards, so an acknowledgement cannot be issued "just in case" and then reused to make a future truncation look routine. The verifier accepts a shorter history only because the acknowledgement manifest **is** the latest manifest; an unacknowledged truncation still reports `head_behind_anchor`, and an acknowledgement naming a head the database does not hold still fails (`anchored_row_missing` / `head_behind_anchor`). Deleting anchors to make a restore pass remains a data-integrity incident in its own right.
+
+### Amendment (2026-11-28, T-1.5 item 0): the acknowledgement is signed by a SEPARATE key role
+As first written, step 3 said "signed by the same key". That was wrong, and T-1.5 item 0 found it. The producer
+key lives on the host that anchors, next to the database it anchors. If that key can also sign a rollback
+acknowledgement, then anyone who can compromise the anchoring host can (a) truncate the ledger, (b) publish an
+acknowledgement saying the truncation was an approved restore, and (c) be believed. The signature would verify
+perfectly — it would just be the wrong signer. A control whose entire purpose is to require a human decision must
+not be executable by the machine being supervised.
+
+The decision, now enforced:
+
+- **A second Ed25519 key pair with a different key id, held offline** ("the rollback key") signs acknowledgement
+  manifests. It is not on the host, not in the repository, not in CI. ADR-0013 §5 restates the rule from the
+  authorization-state side.
+- The verifier reads an **allow-list** of acknowledgement key ids from `rollback-key-ids.txt` in the public-keys
+  directory. Absent or empty means **nothing** is authorised (fail closed). A manifest carrying a `rollback` block
+  whose key id is not listed fails with `rollback_key_not_authorized:<keyId>:<key>` **even though its signature
+  verifies** against a published public key: being able to sign is not the same as being allowed to excuse a
+  rollback.
+- Proven in `db/test/anchor.test.ts`: "an acknowledgement signed with the PRODUCER key is refused although its
+  signature verifies", alongside the same rollback accepted when signed by the offline key — so the check is about
+  the key role, not about refusing acknowledgements.
+- Cost, stated plainly: a legitimate rollback now needs the offline key, so whoever holds it must be reachable
+  during an incident. That is the point. If nobody can produce the key, the correct outcome is a restore that
+  reports `head_behind_anchor` until a human signs — not a system that quietly forgives itself.
 
 ## Metadata in the manifest, and who holds what
 A manifest contains tenant ids and per-tenant sequence numbers. That is activity metadata: it says how much happened in each institution and when. It is acceptable **only** in a private, append-only bucket readable by the operator. If manifests are ever published publicly for transparency, they must carry per-tenant salted ids (or be split per tenant) instead — a decision for that day, recorded here so it is not discovered later.

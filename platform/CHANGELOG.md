@@ -11,13 +11,14 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 |---|---|
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
-| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
-| Next task | **T-1.5 authz-state reconciliation** (separate task, not started): replay the ledger to derive expected `role_grant` / `relationship` / `account` state, compare against the tables, add a per-tenant sha256 digest of those three tables to each manifest, prove that a direct superuser `insert` into `role_grant` makes reconciliation fail, add trust check `authz-state-integrity`, and `tasks/todo.md` HARD GATE 3. Next migration number is **0010** |
-| Then | T6 config versioning (ADR-0007) · T7 classification (restricted `date_of_birth`) · T8 consent · Phase 0d hardening (rate limit, request ids, `@ios/db` exports, SIGTERM closes Fastify then the pool, logged `unhandledRejection`) · Checkpoint C · Gate 1 spec. Token refresh and the BFF cookie move are Gate 2 (ADR-0010) |
+| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
+| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Next migration number is **0011** |
+| Open, from T-1.5 | `app.authz_replay()` is quadratic in **distinct rows** (measured: 3.5 s at 2M events/661 rows; did not finish in 20 min at 110k rows). Recorded in ADR-0013, not tuned — needs the owner's decision on whether the set-based rewrite is T-1.6 or Phase 0f |
+| Then | **Phase 0e** (tenant + first-admin bootstrap, and the write screens — provisioning is audited for free now that the triggers exist) · **Phase 0f** (T6 config versioning per ADR-0007, T7 classification of restricted `date_of_birth`, T8 consent, then Gate 0 exit) · then close the three hard gates once the accounts exist (off-host encrypted backup, append-only anchor store, reconciliation on a real tenant). Token refresh and the BFF cookie move are Gate 2 (ADR-0010) |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **240 tests in 22 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **251 tests in 23 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.0 commit: **251 tests in 23 files** (db + api + scripts). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
 | Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
@@ -37,6 +38,79 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## 0.8.0-hardening-p1-authz — 2026-11-28 — Authorization state that matches its own ledger (T-1.5)
+Owner brief: T-1.5 (rules 1–10). No features were added. ADR written first: `docs/decisions/0013-authz-state-integrity.md`. Method: `test-driven-development`, `security-and-hardening`, `ci-cd-and-automation`.
+
+**The gap this closes.** Until now the ledger proved what the *application* wrote. It said nothing about the tables themselves: a superuser `insert into role_grant`, a table restored from another source, or a migration with a bug could put a grant in the database that no event describes, and every existing check stayed green — `verify_audit_chain` verifies the ledger, the anchor verifies the ledger, the drill compares a restore to its own dump. T-1.5 makes "the tables say what the ledger says" a checkable claim.
+
+**Item 0 found a real defect in ADR-0012, not a documentation gap.** Rollback acknowledgements were signed by the *producer* key — the key that lives on the anchoring host, next to the database. Anyone who could compromise that host could truncate the ledger and then publish a perfectly-signed statement that the truncation was an approved restore. The acknowledgement now requires a **separate offline key**: the verifier reads an allow-list (`rollback-key-ids.txt`, fail-closed) and refuses a rollback block signed by the producer key id even though its signature verifies. ADR-0012 gained an amendment section; the proof is "an acknowledgement signed with the PRODUCER key is refused although its signature verifies".
+
+| Task | What changed | Where |
+|---|---|---|
+| ADR-0013 | Triggers, canonical serialization, digest v1, manifest v2, fingerprint, threat model, what is NOT detected, measured sizing | `docs/decisions/0013-authz-state-integrity.md` |
+| Migration 0010 | `app.authz_row_change()` AFTER INSERT/UPDATE/DELETE on the six scoped tables (SECURITY DEFINER, `ios_definer`), `app.write_source()`, `app.authz_baseline(uuid)` (idempotent, called by the migration), `app.authz_tenants()`, `app.authz_row_line()`, `app.authz_state_digest()`, `app.authz_replay()`, `app.authz_replay_digest()`, `app.authz_state_diff()`, `app.authz_unattributed()`, `app.schema_fingerprint()`; grants to `ios_anchor` only | `db/migrations/0010_authz_state.sql` |
+| Reconciler | `reconcileAuthzState` (one statement per tenant for the live digest + head seq, so the two cannot skew), `verifyAnchoredAuthzDigest`, `liveAuthzState`; CLI with exit 0 / 3 findings / 4 could-not-run | `scripts/authz-state-lib.ts`, `scripts/authz-reconcile.ts` |
+| Manifest v2 | Per-tenant `authzDigest` + `authzRows`, `schemaFingerprint`, canonical sorted-key JSON; producer refuses to sign on `authz_seq_skew`; verifier adds `authz_state_mismatch`, `authz_state_absent`, `schema_fingerprint_mismatch`, `rollback_key_not_authorized` | `scripts/anchor-lib.ts` |
+| Restore drill | Runs reconciliation against the restored database before the probe insert; reports `authz_check:<reason>`; result JSON carries `authz.{ok,digestVersion,schemaFingerprint,tenants,ms}` | `scripts/restore-drill-check.ts` |
+| Anchor workflow | Reconciles **before** producing a manifest, then a negative control (a `role_grant` inserted with the trigger off) that must fail; `authzReconcileMs` recorded | `.github/workflows/audit-anchor.yml` |
+| Sizing | `scripts/authz-bench.ts` — trigger overhead on 100,000 `role_grant` inserts, reconciliation at 2M events; `--skip-reconcile` so the two are measured separately | `scripts/authz-bench.ts` |
+| Trust | New check `authz-state-integrity` covering 33 tests; `proven 12 / failing 0 / unverified 3` | `trust/checks.json` |
+| Hard gate | HARD GATE 3: no real tenant until reconciliation passes in CI **and** in the anchor workflow, the drill reconciles, the fingerprint is checked, and acknowledgements use the offline key | `tasks/todo.md` |
+
+### The ten proofs, and where each one lives
+The review's own T-1.5 list was **not available in this session** (the only review text present states T-1.5 in five sentences and contains no numbered list of ten). The ten below are **derived** from the brief's clauses and are labelled *derived* at the top of the test file. Anyone holding the original list should map it against this table and report a mismatch rather than assume agreement.
+
+| # | Proof | Test | First result |
+|---|---|---|---|
+| 0 | An acknowledgement signed with the **producer** key is refused although its signature verifies; the same rollback signed by the offline key passes | `db/test/anchor.test.ts` → "an acknowledgement signed with the PRODUCER key is refused…" | the check did not exist; written failing first (the verifier accepted any published key) |
+| 1 | A clean database reconciles and the two digests agree | `db/test/authz-state.test.ts` → "proof 1" | failed: `permission denied for table tenant` — `ios_definer` had no `select` on `person`/`org_unit`/`tenant` |
+| 2 | A superuser insert with the trigger ON is recorded **and** reported as `unattributed` (source is not a security control) | "proof 2" | passed once `app.write_source` was read; `seed` is excused, a bare superuser write is not |
+| 3 | A row inserted with the trigger disabled is `missing_event` | "proof 3" | failed before the trigger existed; now detects the row |
+| 4 | A row updated with the trigger disabled is `content_mismatch` | "proof 4" | detects a value change that keeps the row count |
+| 5 | A row deleted with the trigger disabled is `missing_row` | "proof 5" | detects the row the ledger still implies |
+| 6 | A legitimate `ios_app` write is attributed to the actor and reconciles clean | "proof 6" | failed with an RLS refusal until the actor was taken from a `group_admin` grant |
+| 7 | `authz_baseline` accounts for rows that predate the trigger | "proof 7" | detects a pre-existing row only if the baseline ran; proven by disabling the baseline |
+| 8 | The manifest carries the digest, and a manifest with a wrong digest is refused | "proof 8" | verifier says `authz_state_mismatch` |
+| 9 | Disabling the trigger changes the schema fingerprint, and the verifier says so | "proof 9" | `pg_get_triggerdef()` does **not** include enabled state, so the fingerprint was unchanged; fixed by appending `tgenabled::text`, and the test now calls `verifyAnchors` **while the trigger is disabled** |
+
+### What the run printed (this commit)
+```
+npx vitest run db/test/authz-state.test.ts     → 9 passed (9)
+npx vitest run db/test/anchor.test.ts          → 16 passed (16)
+npx vitest run db/test/restore-drill.test.ts   → 8 passed (8)   (was 7: + reconciliation, + a consistent-rollback proof)
+npx vitest run                                 → 251 passed (251) in 23 files
+pnpm typecheck                                 → Done (db, api, web)
+pnpm lint                                      → 0 errors, 4 warnings (vendored Spike debt)
+pnpm trust:report                              → proven 12 / failing 0 / unverified 3; authz-state-integrity 33 covering tests
+```
+Restore drill, happy path (`DRILL CHECK OK`): the restored database reconciles, `authz.ok=true`, `digestVersion=1`, two tenants `status=ok`, 0 diffs, 0 unattributed, and the new proof shows a dump that agrees with its own restore still fails because one `role_grant` has no event behind it (`authz_check:missing_event:`) while **no** `content_digest` check fails — that is the whole point of the task in one line.
+
+### Sizing (item 8) — recorded, not tuned
+| Measurement | Value |
+|---|---|
+| 100,000 `role_grant` inserts, triggers off | 2,907 ms |
+| 100,000 `role_grant` inserts, triggers on | 24,295 ms |
+| Overhead | **+21,388 ms (+8.4×, 214 µs/row)**, one event per row |
+| Reconciliation at 2,000,661 events / 661 rows / 2 tenants | **3.5 s** in the database (4.4 s wall) |
+| Reconciliation at 2,100,000 events / **110,000 distinct rows** | **did not finish in 20 min 40 s** |
+
+The second reconcile number is a real finding, not a flake: `app.authz_replay()` folds the ledger with `jsonb_set` on a growing object, which is linear in events and **quadratic in distinct rows**. It is recorded and not fixed because the brief says "record, do not tune". Recommendation and the decision it needs are in ADR-0013 §Consequences: make the fold set-based (`DISTINCT ON` the last event per row, then one join) before any tenant has more than ~10,000 scoped rows; the owner decides whether that is T-1.6 or part of Phase 0f.
+
+### Claim → command
+| Claim | Command that backs it |
+|---|---|
+| The tables must equal the state the ledger implies | `npx vitest run db/test/authz-state.test.ts` → 9 passed |
+| A row with no event is caught even when dump and restore agree | `npx vitest run db/test/restore-drill.test.ts` → "a role_grant with no event behind it fails the drill…" |
+| A rollback needs the offline key, not the producer key | `npx vitest run db/test/anchor.test.ts` → "an acknowledgement signed with the PRODUCER key is refused…" |
+| The anchor workflow reconciles before it signs | `.github/workflows/audit-anchor.yml` steps "Reconcile authz state" + "Negative control: reconciliation catches a row with no event" |
+| Trigger overhead and reconcile time are measured, not claimed | `npx tsx scripts/authz-bench.ts --database-url … --rows 100000` |
+
+### Not done in T-1.5, stated
+- **The review's ten-proof list was unavailable**, so the ten are derived (table above). No claim is made that they match the reviewer's numbering.
+- **Replay is not set-based** (quadratic in distinct rows, measured above). Recorded, not tuned.
+- **The fingerprint covers what it names** — policies, function bodies, trigger definitions with enabled state, table privileges, role attributes — and not `pg_proc` grants on every function, nor `pg_auth_members` (role membership). A grant of `ios_anchor` to a new role would be invisible; stated in ADR-0013 rather than implied.
+- **Nothing here is witnessed externally yet.** No real store, no real tenant, no second human. The owner's instruction stands: do not use "tamper-evident" in product or sales text until the three hard gates close.
+---
 ## 0.7.0-hardening-p1 — 2026-11-27 — Make the claims true (T-1.0 … T-1.4)
 Owner brief: Phase 1 (`/upload` brief 2; decisions D1–D7 pre-answered). No features were added. Entries are appended per task as each is accepted.
 | Task | What changed | Where |

@@ -66,6 +66,20 @@ export interface DrillResult {
   failures: string[];
   /** Present only when the drill was given an anchor store (--anchor-store/--anchor-keys). */
   anchor?: { checked: boolean; ok: boolean; failures: string[] };
+  /**
+   * T-1.5: the restored tables must equal the state the restored ledger implies. A backup that captured a
+   * row without its event, or an event whose row did not come back, is not a faithful backup even when the
+   * counts and digests agree with the dump — the ledger is the record, and the restore has to reproduce it.
+   */
+  authz?: {
+    checked: boolean;
+    ok: boolean;
+    digestVersion: number;
+    schemaFingerprint: string;
+    tenants: { tenantId: string; headSeq: number; rows: number; status: string; diffs: number; unattributed: number }[];
+    failures: string[];
+    ms: number;
+  };
 }
 
 const arg = (name: string): string | undefined => {
@@ -334,6 +348,30 @@ async function main(): Promise<void> {
 
   let probe: { seq: number; verified: boolean } | undefined;
   const probeTenant = manifest.tenants[0];
+
+  // --- reconciliation (T-1.5) ------------------------------------------------------------------
+  // Runs BEFORE the probe insert: the probe writes an audit event that is not a row change, so it would
+  // not break reconciliation, but a reconciliation that saw it would be judging a state nobody dumped.
+  const authzStart = Date.now();
+  let authz: DrillResult['authz'];
+  try {
+    const { reconcileAuthzState } = await import('./authz-state-lib.js');
+    const r = await reconcileAuthzState({ databaseUrl: scratchUrl });
+    authz = {
+      checked: true,
+      ok: r.ok,
+      digestVersion: r.digestVersion,
+      schemaFingerprint: r.schemaFingerprint,
+      tenants: r.tenants.map((t) => ({ tenantId: t.tenantId, headSeq: t.headSeq, rows: t.rows, status: t.status, diffs: t.diffs.length, unattributed: t.unattributed.length })),
+      failures: r.failures,
+      ms: Date.now() - authzStart,
+    };
+    for (const f of r.failures) failures.push(`authz_check:${f}`);
+  } catch (e) {
+    authz = { checked: true, ok: false, digestVersion: 0, schemaFingerprint: '', tenants: [], failures: [e instanceof Error ? e.message : String(e)], ms: Date.now() - authzStart };
+    failures.push('authz_check_failed:the restored database could not be reconciled');
+  }
+
   if (!appUrl) {
     failures.push('app_url_missing:the drill must prove the API role can still append to the restored ledger');
   } else if (probeTenant && failures.length === 0) {
@@ -365,6 +403,7 @@ async function main(): Promise<void> {
     auditTriggers: restored.triggers,
     chain: Object.fromEntries(Object.entries(restored.chain).map(([k, v]) => [k, { verified: v.brokenAt === null, brokenAt: v.brokenAt }])),
     ...(probe ? { newAuditEvent: { tenantId: probeTenant ?? '', seq: probe.seq, verified: probe.verified } } : {}),
+    ...(authz ? { authz } : {}),
     failures,
   };
 
@@ -388,7 +427,7 @@ async function main(): Promise<void> {
     console.error(`DRILL CHECK FAILED [${failures[0]}]: ${failures.length} check(s) failed; details in ${resultPath}`);
     process.exit(3);
   }
-  console.log(`  checks: ${Object.keys(restored.tables).length} tables with matching content digests, ${manifest.tenants.length} tenants, chain verified, readiness ok (${readiness.schema}), probe seq ${probe?.seq ?? '-'}, ${result.durationMs} ms, dump ${manifest.dump.bytes} bytes`);
+  console.log(`  checks: ${Object.keys(restored.tables).length} tables with matching content digests, ${manifest.tenants.length} tenants, chain verified, readiness ok (${readiness.schema}), authz reconciled in ${authz?.ms ?? 0} ms, probe seq ${probe?.seq ?? '-'}, ${result.durationMs} ms, dump ${manifest.dump.bytes} bytes`);
   console.log('DRILL CHECK OK');
 }
 

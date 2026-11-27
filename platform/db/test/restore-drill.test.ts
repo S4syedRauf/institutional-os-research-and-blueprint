@@ -28,6 +28,16 @@ const ROOT = resolve(import.meta.dirname, '../..');
 const SRC_DB = 'ios_drill_src';
 const TAMPERED_DB = 'ios_drill_tampered';
 const EMPTY_DB = 'ios_drill_empty';
+/**
+ * T-1.5. Two more databases, because the drill now reconciles tables against the ledger:
+ *   ios_drill_authz   the SAME data, plus one role_grant inserted with the authz trigger switched off. The dump
+ *                     and the restore agree with each other (so every content digest matches), and the ledger
+ *                     disagrees with the tables — only reconciliation can see it.
+ *   ios_drill_older   a smaller, internally consistent database: a backup taken BEFORE the last anchor. This is
+ *                     what a real rollback restore looks like (rows and events from the same older moment).
+ */
+const AUTHZ_DB = 'ios_drill_authz';
+const OLDER_DB = 'ios_drill_older';
 const tmp = mkdtempSync(join(tmpdir(), 'ios-drill-test-'));
 
 const dbUrl = (db: string): string => {
@@ -106,6 +116,25 @@ const commonArgs = (db: string): string[] => [
 beforeAll(async () => {
   await buildDatabase(SRC_DB);
   await buildDatabase(TAMPERED_DB);
+  await buildDatabase(AUTHZ_DB);
+  await admin(`drop database if exists ${OLDER_DB} with (force)`);
+  await admin(`create database ${OLDER_DB}`);
+  await migrate(dbUrl(OLDER_DB), resolve(ROOT, 'db/migrations'));
+  await seedDrillData(dbUrl(OLDER_DB), { persons: 120, auditEvents: 5, label: 'older' });
+  // A row that no event describes: exactly what a superuser (or a restored table from another source) can
+  // produce. `app.write_source` cannot excuse it — the trigger is off, so there is no event at all.
+  const a = new pg.Client({ connectionString: dbUrl(AUTHZ_DB) });
+  await a.connect();
+  try {
+    const { rows } = await a.query<{ tenant_id: string; account_id: string }>(
+      'select tenant_id::text, account_id::text from role_grant order by tenant_id, account_id limit 1');
+    await a.query('alter table role_grant disable trigger authz_row_change');
+    await a.query("insert into role_grant (tenant_id, account_id, role, scope_path) values ($1, $2, 'campus_admin', 'grp.c1'::ltree)",
+      [rows[0]!.tenant_id, rows[0]!.account_id]);
+    await a.query('alter table role_grant enable trigger authz_row_change');
+  } finally {
+    await a.end();
+  }
   await admin(`drop database if exists ${EMPTY_DB} with (force)`);
   await admin(`create database ${EMPTY_DB}`);
   // A superuser can always defeat the append-only triggers; what must not survive is the CHAIN. Disable the
@@ -123,7 +152,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  for (const db of [SRC_DB, TAMPERED_DB, EMPTY_DB]) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
+  for (const db of [SRC_DB, TAMPERED_DB, EMPTY_DB, AUTHZ_DB, OLDER_DB]) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
 });
 
 describe('restore drill', () => {
@@ -144,12 +173,33 @@ describe('restore drill', () => {
     expect(res.ok).toBe(true);
     expect(res.failures).toEqual([]);
     expect(res.tables.person).toBe(242); // 220 in tenant A + 22 (a tenth) in tenant B
-    expect(res.tables.audit_event).toBe(40);
+    // Derived, not hardcoded: migration 0010 records one event per scoped row change, so the ledger holds the
+    // 40 seeded events PLUS those. Hardcoding a count here would make every future column look like a failure.
+    const src = new pg.Client({ connectionString: dbUrl(SRC_DB) });
+    await src.connect();
+    let totalEvents: number;
+    let headSeq: number;
+    try {
+      totalEvents = Number((await src.query<{ n: string }>('select count(*)::text as n from audit_event')).rows[0]!.n);
+      headSeq = Number((await src.query<{ n: string }>('select max(seq)::text as n from audit_event where tenant_id = (select id from tenant order by id limit 1)')).rows[0]!.n);
+    } finally {
+      await src.end();
+    }
+    expect(totalEvents).toBeGreaterThan(40); // the row-change events exist, and the restore carried them
+    expect(res.tables.audit_event).toBe(totalEvents);
     expect(Object.values(res.rlsForced).every(Boolean)).toBe(true);
     expect(Object.keys(res.rlsForced)).toHaveLength(8);
     expect(Object.values(res.chain).every((c) => c.verified)).toBe(true);
     expect(res.newAuditEvent.verified).toBe(true);
-    expect(res.newAuditEvent.seq).toBe(21); // 20 seeded events, chain continues at 21
+    expect(res.newAuditEvent.seq).toBe(headSeq + 1); // the chain continues from the restored head
+    // The restored tables equal the state the restored ledger implies (T-1.5), and the schema is unchanged.
+    expect(res.authz?.checked).toBe(true);
+    expect(res.authz?.ok).toBe(true);
+    expect(res.authz?.failures).toEqual([]);
+    expect(res.authz?.digestVersion).toBe(1);
+    expect(res.authz?.schemaFingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(res.authz?.tenants).toHaveLength(2);
+    expect(res.authz?.tenants.every((t) => t.status === 'ok' && t.diffs === 0 && t.unattributed === 0)).toBe(true);
     expect(res.dump.bytes).toBeGreaterThan(10_000);
     expect(res.dump.sha256).toMatch(/^[0-9a-f]{64}$/);
     // Every table came back with the same CONTENT, not merely the same row count.
@@ -249,49 +299,50 @@ describe('restore drill', () => {
     expect((r.result as { tables: Record<string, number> }).tables.role_grant).toBe(2);
   }, 300_000);
 
-  it('a restore of a truncated ledger fails the anchor check until the rollback is acknowledged', async () => {
-    // The disaster scenario the review named: the ledger is shorter than what was anchored. The drill must
-    // say so, and the operator must acknowledge it in the store before the restored database takes traffic.
+  it('a restore from a dump older than the anchor fails the anchor check until the rollback is acknowledged', async () => {
+    // The disaster scenario the review named: the dump predates the last anchor, so the restored head is behind
+    // it. The drill must say so, and the operator must acknowledge the rollback in the store before the restored
+    // database takes traffic. The dump itself is internally consistent (rows and events from the same moment),
+    // so reconciliation passes: a rollback is not a lie about the ledger, it is a shorter history.
     const store = join(tmp, 'drill-anchor-store');
     const keys = join(tmp, 'drill-anchor-keys');
     const pair = generateAnchorKeyPair();
     (await import('node:fs')).mkdirSync(keys, { recursive: true });
     writeFileSync(join(keys, 'drill.pub.pem'), pair.publicKeyPem);
+    // The acknowledgement key is a DIFFERENT key, held offline (ADR-0012 §5): reusing the producer key id would
+    // let the box that produces manifests also excuse a rollback, which is the whole thing the split prevents.
+    const rollback = generateAnchorKeyPair();
+    writeFileSync(join(keys, 'drill-rollback.pub.pem'), rollback.publicKeyPem);
+    writeFileSync(join(keys, 'rollback-key-ids.txt'), 'drill-rollback\n');
     const privateKeyPem = pair.privateKeyPem;
     const produce = (db: string) => produceAnchor({
       databaseUrl: dbUrl(db), store: new LocalDirectoryPublisher(store), privateKeyPem, keyId: 'drill',
     });
-
     expect((await produce(SRC_DB)).ok).toBe(true);
-
-    // Someone (or a bad restore) removes the tail of the ledger. The remaining chain is still self-consistent.
-    const c = new pg.Client({ connectionString: dbUrl(SRC_DB) });
-    await c.connect();
-    try {
-      await c.query('alter table audit_event disable trigger audit_event_no_update');
-      await c.query('delete from audit_event where seq > 5');
-      await c.query('alter table audit_event enable trigger audit_event_no_update');
-    } finally {
-      await c.end();
-    }
-
     const anchorArgs = ['--anchor-store', store, '--anchor-keys', keys];
-    const failed = runDrill([...commonArgs(SRC_DB), ...anchorArgs], join(tmp, 'anchor-before.json'));
+    const failed = runDrill([...commonArgs(OLDER_DB), ...anchorArgs], join(tmp, 'anchor-before.json'));
     expect(failed.status).toBe(3);
     expect(failed.output).toContain('anchor_check:head_behind_anchor');
-
     const ack = await acknowledgeRollback({
-      databaseUrl: dbUrl(SRC_DB), store: new LocalDirectoryPublisher(store), privateKeyPem, keyId: 'drill',
-      reason: 'drill: the tail was removed on purpose', approvedBy: 'test-operator',
+      databaseUrl: dbUrl(OLDER_DB), store: new LocalDirectoryPublisher(store), privateKeyPem: rollback.privateKeyPem,
+      keyId: 'drill-rollback', reason: 'drill: restoring the backup taken before the last anchor', approvedBy: 'test-operator',
     });
     expect(ack.ok).toBe(true);
-
-    const passed = runDrill([...commonArgs(SRC_DB), ...anchorArgs], join(tmp, 'anchor-after.json'));
+    const passed = runDrill([...commonArgs(OLDER_DB), ...anchorArgs], join(tmp, 'anchor-after.json'));
     expect(passed.status).toBe(0);
     expect(passed.output).toContain('DRILL CHECK OK');
     expect((passed.result as { anchor?: { ok: boolean } }).anchor?.ok).toBe(true);
+    expect((passed.result as { authz?: { ok: boolean } }).authz?.ok).toBe(true);
   }, 300_000);
-
+  it('a role_grant with no event behind it fails the drill even though the dump and the restore agree', () => {
+    // The proof that reconciliation is not decoration: the dump is taken AFTER the row was written, so every
+    // count and every content digest matches on both sides. Only replaying the ledger finds the extra row.
+    const r = runDrill(commonArgs(AUTHZ_DB), join(tmp, 'authz-unattributed.json'));
+    expect(r.status).toBe(3);
+    expect(r.output).toContain('authz_check:missing_event:');
+    expect(r.output).not.toContain('check failed: content_digest:');
+    expect((r.result as { authz?: { ok: boolean; failures: string[] } }).authz?.ok).toBe(false);
+  }, 300_000);
   it('an empty dump fails instead of passing vacuously', () => {
     const empty = join(tmp, 'empty.dump');
     expect(runDrill(['--source-url', dbUrl(EMPTY_DB), '--dump-only', empty], join(tmp, 'empty-dump.json')).status).toBe(0);

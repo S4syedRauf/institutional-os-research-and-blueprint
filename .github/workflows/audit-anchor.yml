@@ -92,6 +92,16 @@ jobs:
             --persons "$PERSONS" --audit-events "$AUDIT_EVENTS" --tenants "$TENANTS"
           echo "seedMs=$(( $(date +%s%3N) - start ))" | tee seed-timing.txt
 
+      # T-1.5, item 5: reconcile BEFORE anchoring. Anchoring a database whose tables disagree with its ledger
+      # would publish a signed statement that the wrong state is the right one.
+      - name: "Reconcile authz state (tables vs the state the ledger implies)"
+        run: |
+          set -eu
+          start=$(date +%s%3N)
+          npx tsx scripts/authz-reconcile.ts \
+            --database-url "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" --result authz-reconcile.json
+          echo "authzReconcileMs=$(( $(date +%s%3N) - start ))" | tee authz-timing.txt
+
       - name: "Ephemeral Ed25519 key (this workflow never holds a real signing key)"
         run: |
           set -eu
@@ -144,6 +154,26 @@ jobs:
           fi
           echo "NEGATIVE CONTROL OK: the re-hashed rewrite failed the anchor check"
 
+      # T-1.5: the reconciler must fail when a row exists that no event describes. A superuser disables the
+      # row-change trigger for one statement, inserts a role_grant, and re-enables it; the ledger says nothing
+      # about that row, so replay cannot produce it. Runs AFTER anchoring so the anchor above saw clean state,
+      # and needs no undo: the cleanup step drops the database.
+      - name: "Negative control: reconciliation catches a row with no event"
+        run: |
+          set -eu
+          psql "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" -v ON_ERROR_STOP=1 <<'SQL'
+          alter table role_grant disable trigger authz_row_change;
+          insert into role_grant (tenant_id, account_id, role, scope_path)
+            select tenant_id, account_id, 'campus_admin', 'grp.c1'::ltree
+              from role_grant order by tenant_id, account_id limit 1;
+          alter table role_grant enable trigger authz_row_change;
+          SQL
+          if npx tsx scripts/authz-reconcile.ts \
+               --database-url "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" --result authz-tampered.json; then
+            echo "NEGATIVE CONTROL FAILED: an unattributed role_grant passed reconciliation"; exit 1
+          fi
+          echo "NEGATIVE CONTROL OK: the unattributed role_grant failed reconciliation"
+
       - name: "Evidence (always)"
         if: always()
         run: |
@@ -151,7 +181,7 @@ jobs:
             echo "### Audit anchor smoke test (${{ env.FULL_WALK == 'true' && 'full genesis walk' || 'inclusive walk from the anchored row' }})"
             echo "synthetic data: $PERSONS persons, $AUDIT_EVENTS audit events per tenant, $TENANTS tenants; ephemeral key"
             echo '```'
-            for f in anchor.json verify-ok.json verify-tampered.json seed-timing.txt; do
+            for f in anchor.json verify-ok.json verify-tampered.json authz-reconcile.json authz-tampered.json seed-timing.txt authz-timing.txt; do
               [ -f "$f" ] && { echo "--- $f"; cat "$f"; }
             done
             echo '```'
@@ -161,6 +191,9 @@ jobs:
             echo "persist across two producer processes. **Store:** a local directory; a real append-only store is"
             echo "HARD GATE 2. **Interval window:** hourly in production, unwitnessed inside the open window"
             echo "(ADR-0012 §\"The interval window, stated plainly\")."
+            echo "**Authz state (T-1.5):** reconciliation ran before anchoring and passed; the negative control"
+            echo "inserted a role_grant with the trigger off and reconciliation refused it. HARD GATE 3 requires"
+            echo "this to hold on a real tenant, not only here."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -170,6 +203,9 @@ jobs:
             platform/anchor.json
             platform/verify-ok.json
             platform/verify-tampered.json
+            platform/authz-reconcile.json
+            platform/authz-tampered.json
+            platform/authz-timing.txt
             platform/.anchor-store/anchors/*
           if-no-files-found: warn
           retention-days: 30
@@ -179,4 +215,5 @@ jobs:
           psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=0 -c "drop database if exists $ANCHOR_DB with (force)" || true
           # The keys directory is deleted with the run: the key is ephemeral and nothing outlives this job.
           rm -rf "$ANCHOR_KEYS" || true
-          rm -rf anchor.json verify-ok.json verify-tampered.json seed-timing.txt || true
+          rm -rf anchor.json verify-ok.json verify-tampered.json authz-reconcile.json authz-tampered.json \
+            seed-timing.txt authz-timing.txt || true

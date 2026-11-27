@@ -49,12 +49,17 @@ const TRUNC_DB = 'ios_anchor_trunc';
 const DELETED_DB = 'ios_anchor_deleted';
 /** The ledger outlives two producer processes here, which is the only place cross-run continuity is real. */
 const CHAIN_DB = 'ios_anchor_chain';
+/** T-1.5 item 0: an acknowledgement signed by the PRODUCER key must be refused even though it verifies. */
+const ACKKEY_DB = 'ios_anchor_ackkey';
 const tmp = mkdtempSync(join(tmpdir(), 'ios-anchor-test-'));
 const keysDir = join(tmp, 'keys');
 const privateKeyFile = join(keysDir, 'test.pem');
 const KEY_ID = 'test-key-1';
 const ROTATED_KEY_ID = 'test-key-2';
 const rotatedKeyFile = join(keysDir, 'rotated.pem');
+/** T-1.5 item 0: acknowledgements are signed by a DIFFERENT, offline-held key role than the producer's. */
+const ROLLBACK_KEY_ID = 'rollback-key-1';
+const rollbackKeyFile = join(keysDir, 'rollback.pem');
 
 const dbUrl = (db: string): string => {
   const u = new URL(ADMIN_URL);
@@ -112,14 +117,34 @@ const verify = (db: string, storeDir: string, extra: { now?: Date } = {}) =>
 const tenants = async (db: string): Promise<string[]> =>
   (await query<{ id: string }>(dbUrl(db), 'select id::text from tenant order by id')).map((r) => r.id);
 
-/** Delete audit rows after `keepSeq` with the guard disabled: a tail truncation that leaves a valid chain. */
+/**
+ * Rewind a database to `keepSeq`: a point-in-time restore, not just a ledger truncation.
+ *
+ * Since migration 0010 every row change has an event, so a real restore rewinds the TABLES and the ledger together.
+ * Truncating only the ledger would leave the tables holding changes the ledger no longer records — which the
+ * reconciler correctly calls a mismatch, and which is an attack shape rather than a restore. So the rows created by
+ * the events being dropped are dropped too, in dependency order.
+ */
 async function truncateTail(db: string, keepSeq: number): Promise<void> {
   const c = new pg.Client({ connectionString: dbUrl(db) });
   await c.connect();
+  const tables = ['role_grant', 'relationship', 'account', 'person', 'tenant_idp', 'org_unit'];
   try {
+    const { rows } = await c.query<{ object_type: string; object_id: string; tenant_id: string }>(
+      `select object_type, object_id, tenant_id::text from audit_event
+        where seq > $1 and action = 'authz.row.insert'`, [keepSeq]);
+    for (const t of tables) await c.query(`alter table ${t} disable trigger authz_row_change`);
     await c.query('alter table audit_event disable trigger audit_event_no_update');
+    for (const t of tables) {
+      const ids = rows.filter((r) => r.object_type === t).map((r) => r.object_id);
+      if (!ids.length) continue;
+      // tenant_idp has no surrogate key: its identity is the issuer.
+      const key = t === 'tenant_idp' ? 'issuer' : 'id::text';
+      await c.query(`delete from ${t} where ${key} = any($1::text[])`, [ids]);
+    }
     await c.query('delete from audit_event where seq > $1', [keepSeq]);
     await c.query('alter table audit_event enable trigger audit_event_no_update');
+    for (const t of tables) await c.query(`alter table ${t} enable trigger authz_row_change`);
   } finally {
     await c.end();
   }
@@ -148,11 +173,16 @@ beforeAll(async () => {
   const rotated = generateAnchorKeyPair();
   writeFileSync(rotatedKeyFile, rotated.privateKeyPem);
   writeFileSync(join(keysDir, `${ROTATED_KEY_ID}.pub.pem`), rotated.publicKeyPem);
-  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB, CHAIN_DB]) await buildDatabase(db);
+  const rollback = generateAnchorKeyPair();
+  writeFileSync(rollbackKeyFile, rollback.privateKeyPem);
+  writeFileSync(join(keysDir, `${ROLLBACK_KEY_ID}.pub.pem`), rollback.publicKeyPem);
+  // The allow-list is the control: only this key id may sign "I accept that history was lost".
+  writeFileSync(join(keysDir, 'rollback-key-ids.txt'), `${ROLLBACK_KEY_ID}\n`);
+  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB, CHAIN_DB, ACKKEY_DB]) await buildDatabase(db);
 }, 300_000);
 
 afterAll(async () => {
-  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB, CHAIN_DB]) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
+  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB, CHAIN_DB, ACKKEY_DB]) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
 });
 
 describe('audit anchor: the role boundary', () => {
@@ -383,7 +413,7 @@ describe('audit anchor: truncation and rollback acknowledgements', () => {
   it('rollback proof a: a legitimate rollback WITH an acknowledgement passes', async () => {
     const ack = await acknowledgeRollback({
       databaseUrl: dbUrl(TRUNC_DB), store: new LocalDirectoryPublisher(withAck),
-      privateKeyPem: readFileSync(privateKeyFile, 'utf8'), keyId: KEY_ID,
+      privateKeyPem: readFileSync(rollbackKeyFile, 'utf8'), keyId: ROLLBACK_KEY_ID,
       reason: 'restored from the 03:00 dump after a disk failure', approvedBy: 'test-operator',
     });
     expect(ack.ok).toBe(true);
@@ -422,7 +452,7 @@ describe('audit anchor: truncation and rollback acknowledgements', () => {
       prevManifestSha256: sha256Hex(readFileSync(join(wrongAck, 'anchors', existing.at(-1)!))),
       tenants: previous.tenants.map((t) => (t.tenantId === tenant ? { ...t, seq: t.seq + 5, hash: t.hash } : t)),
     };
-    const forged = signManifest(body, readFileSync(privateKeyFile, 'utf8'), {
+    const forged = signManifest(body, readFileSync(rollbackKeyFile, 'utf8'), {
       from: previous.tenants, reason: 'forged acknowledgement', approvedBy: 'nobody', acknowledgedAt: new Date().toISOString(),
     });
     writeFileSync(join(wrongAck, 'anchors', 'zz-forged-ack.json'), JSON.stringify(forged, null, 2));
@@ -446,6 +476,12 @@ describe('audit anchor: a tenant that disappears', () => {
     const c = new pg.Client({ connectionString: dbUrl(DELETED_DB) });
     await c.connect();
     try {
+      // Migration 0010 records every row change on these tables, including the deletes below — which would append
+      // events for the victim tenant and then block `delete from tenant` on the FK. A tenant that vanishes does so
+      // with its ledger, so the triggers are off here: this is the attack shape, not an API path.
+      for (const table of ['role_grant', 'relationship', 'account', 'person', 'tenant_idp', 'org_unit']) {
+        await c.query(`alter table ${table} disable trigger authz_row_change`);
+      }
       await c.query('alter table audit_event disable trigger audit_event_no_update');
       await c.query('delete from audit_event where tenant_id = $1', [victim]);
       await c.query('alter table audit_event enable trigger audit_event_no_update');
@@ -453,6 +489,9 @@ describe('audit anchor: a tenant that disappears', () => {
         await c.query(`delete from ${table} where tenant_id = $1`, [victim]);
       }
       await c.query('delete from tenant where id = $1', [victim]);
+      for (const table of ['role_grant', 'relationship', 'account', 'person', 'tenant_idp', 'org_unit']) {
+        await c.query(`alter table ${table} enable trigger authz_row_change`);
+      }
     } finally {
       await c.end();
     }
@@ -463,6 +502,45 @@ describe('audit anchor: a tenant that disappears', () => {
     // The tenant that is still there must not be dragged down with it.
     const survivor = result.tenants.find((t) => t.tenantId !== victim);
     expect(survivor?.status).toBe('ok');
+  }, 180_000);
+});
+
+describe('audit anchor: the acknowledgement key is a different role (T-1.5 item 0)', () => {
+  const store = storeFor('ackkey');
+
+  it('an acknowledgement signed with the PRODUCER key is refused although its signature verifies', async () => {
+    // The producer signs "I verified this chain". An acknowledgement signs "I accept that history was lost" — a
+    // human decision. T-1.4 signed both with one key, which means a compromised producer host could bless a
+    // truncation as routine. This is that hole, closed and proven shut.
+    expect((await produce(ACKKEY_DB, store)).ok).toBe(true);
+    await truncateTail(ACKKEY_DB, 4);
+
+    const ack = await acknowledgeRollback({
+      databaseUrl: dbUrl(ACKKEY_DB), store: new LocalDirectoryPublisher(store),
+      privateKeyPem: readFileSync(privateKeyFile, 'utf8'), keyId: KEY_ID, // the producer's key
+      reason: 'signed by the wrong role, on purpose', approvedBy: 'test-operator',
+    });
+    expect(ack.ok).toBe(true); // the producer CAN write it ...
+    expect(ack.manifest?.rollback).toBeDefined();
+    // ... and the signature is genuine ...
+    expect(verifyManifestSignature(ack.manifest!, keysDir)).toEqual({ ok: true });
+
+    // ... and it is still refused, because the key id is not authorised to make that claim.
+    const result = await verify(ACKKEY_DB, store);
+    expect(result.ok).toBe(false);
+    expect(result.failures.join(' ')).toContain(`rollback_key_not_authorized:${KEY_ID}`);
+
+    // The offline acknowledgement key, for the same rollback, is accepted: the check is about the key, not the act.
+    const good = storeFor('ackkey-good');
+    expect((await produce(ACKKEY_DB, good)).ok).toBe(true);
+    await truncateTail(ACKKEY_DB, 2); // a second, deeper restore, so this store has something to acknowledge
+    const ack2 = await acknowledgeRollback({
+      databaseUrl: dbUrl(ACKKEY_DB), store: new LocalDirectoryPublisher(good),
+      privateKeyPem: readFileSync(rollbackKeyFile, 'utf8'), keyId: ROLLBACK_KEY_ID,
+      reason: 'restored, acknowledged by the offline key', approvedBy: 'test-operator',
+    });
+    expect(ack2.ok).toBe(true);
+    expect((await verify(ACKKEY_DB, good)).ok).toBe(true);
   }, 180_000);
 });
 

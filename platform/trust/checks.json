@@ -206,6 +206,22 @@
           "file": "db/test/anchor.test.ts"
         }
       ]
+    },
+    {
+      "id": "authz-state-integrity",
+      "title": "Authorization state integrity",
+      "proof": "Every change to role_grant, relationship, account, tenant_idp, org_unit and person is written to the hash-chained ledger by a SECURITY DEFINER trigger (before/after jsonb, actor, source); reconciliation replays the ledger and compares the RAW tables to it, reporting missing events, missing rows, content and shape mismatches, and unattributed changes; a per-tenant sha256 digest computed with the head seq in one snapshot and a schema fingerprint (policies, function bodies, trigger definitions with their enabled state, table privileges, role attributes) are published in manifest v2 and re-checked by the verifier; a rollback acknowledgement must be signed by the offline rollback key, not the producer key; the restore drill and the anchor workflow both reconcile (T-1.5, ADR-0013)",
+      "covers": [
+        {
+          "file": "db/test/authz-state.test.ts"
+        },
+        {
+          "file": "db/test/anchor.test.ts"
+        },
+        {
+          "file": "db/test/restore-drill.test.ts"
+        }
+      ]
     }
   ]
 }

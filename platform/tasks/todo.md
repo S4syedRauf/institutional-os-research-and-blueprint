@@ -122,3 +122,30 @@ only. It is not an hourly anchoring service and does not claim to be: its synthe
 run, so a store persisted between runs would anchor rows that no longer exist (the producer refuses that, as it
 should). Cross-run manifest continuity is proven in `db/test/anchor.test.ts`, where the ledger does persist across
 two separate producer processes. The hourly schedule is a production decision that waits on this gate.
+
+## HARD GATE 3 — authorization state that matches its own ledger
+The ledger (T-1.3/T-1.4) proves what was *written*. It does not, on its own, prove that the tables still say
+what the ledger says they should: a superuser, a restored table from another source, or a migration with a bug
+can produce a `role_grant` (or a `relationship`, an `account`, a `tenant_idp` row, an `org_unit`, a `person`)
+that no event describes, or an event whose row has since been edited. T-1.5 (ADR-0013) makes that a finding.
+
+No real tenant data enters a database this project runs until ALL of these are true:
+
+1. **Reconciliation passes in CI** — `db/test/authz-state.test.ts` green on the commit being deployed, and the
+   reconciler run against a seeded database with **zero** findings (`missing_event`, `missing_row`,
+   `content_mismatch`, `shape_mismatch`, `unattributed_change` all empty).
+2. **Reconciliation passes in the anchor workflow** — `audit-anchor.yml` reconciles *before* it produces a
+   manifest, so a signed statement can never describe a state the ledger does not imply, and its negative
+   control (a row inserted with the trigger off) fails as it should.
+3. **The restore drill reconciles** — `ops/backup-restore-drill.sh` reports `authz_check` and fails the drill
+   when a restored database's tables and ledger disagree, so a restore that "succeeds" into a lie is rejected.
+4. **The schema fingerprint is checked** — policies, function bodies, trigger definitions (including their
+   enabled state), table privileges and role attributes are published in manifest v2 and compared by the
+   verifier, so disabling a trigger or loosening a grant is visible rather than silent.
+5. **Rollback acknowledgements use the offline key** — a manifest with a `rollback` block signed by the
+   producer key id fails `rollback_key_not_authorized`; only ids listed in the public-keys directory's
+   `rollback-key-ids.txt` are accepted.
+
+Until then: no real tenant. What is *not* detected is stated in ADR-0013 §"What is NOT detected" — notably a
+superuser who disables the triggers, edits the tables **and** rewrites the affected events consistently is out
+of scope for a same-database ledger; that is what the external anchor (HARD GATE 2) is for.
