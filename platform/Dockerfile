@@ -26,7 +26,7 @@ RUN pnpm --filter @ios/db build && pnpm --filter @ios/api build
 # `--legacy`: pnpm >= 10 refuses a plain deploy unless inject-workspace-packages is on. In the repo @ios/db's
 # `main` is src/index.ts (tests and tsx use the source); in the image it must be the compiled dist/index.js.
 RUN pnpm --filter @ios/api --prod deploy --legacy /out \
- && node -e "const fs=require('fs');const f='/out/node_modules/@ios/db/package.json';const p=JSON.parse(fs.readFileSync(f,'utf8'));p.main='dist/index.js';p.types='dist/index.d.ts';fs.writeFileSync(f,JSON.stringify(p,null,2))" \
+ && node -e "const fs=require('fs');const f='/out/node_modules/@ios/db/package.json';const p=JSON.parse(fs.readFileSync(f,'utf8'));p.main='dist/index.js';p.types='dist/index.d.ts';fs.unlinkSync(f);fs.writeFileSync(f,JSON.stringify(p,null,2))" \
  && test -f /out/node_modules/@ios/db/dist/index.js && test -f /out/dist/main.js
 
 # ---- web: Vite build (VITE_* are baked in at build time; they are public by nature) -------------
