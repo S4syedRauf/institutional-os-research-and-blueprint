@@ -8,6 +8,8 @@ Research by Manus AI, November 2026 (evidence checked 24–27 November 2026). Th
 - three generations of blueprint for a new open-source "one platform for all": **v1 OpenCampus One** (04-blueprint), **v2 Acadyne** (10-deep-blueprint, built from a structured analysis of all 40 dossiers) and **v3 The Institutional Operating System** (11-blueprint-v3: executive brief, corrected strategy, 11 new signature features, operator perspectives, gap register, gated execution roadmap, sources and method).
 
 **Start with blueprint v3:** https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/11-blueprint-v3/README.md
+**Platform build (in progress):** code, CHANGELOG and specs: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/README.md · build log and resume point: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/CHANGELOG.md
+
 **Every file in this repository, with its full link:** https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/FILE-INDEX.md
 
 Every link in every document is a full, visible URL.
@@ -111,7 +113,9 @@ institutional-os-research-and-blueprint/
 ├── 09-source-inputs/                  <- the guide supplied at the start of the research
 ├── 10-deep-blueprint/                 <- Acadyne blueprint v2, charts and 40-platform evidence analysis
 ├── 11-blueprint-v3/                   <- Blueprint v3: The Institutional Operating System (latest)
-└── FILE-INDEX.md                      <- every file in the repository with its full link
+├── FILE-INDEX.md                      <- every file in the repository with its full link
+├── platform/                          <- the platform build (code, specs, ADRs, CHANGELOG)
+└── .github/workflows/                 <- CI for platform/
 ```
 
 ## Ranking Method in Brief

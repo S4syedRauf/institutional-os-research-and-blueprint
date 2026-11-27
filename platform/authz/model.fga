@@ -1,0 +1,29 @@
+model
+  schema 1.1
+
+# OpenFGA DSL — the authorisation contract (ADR-0005).
+# Tuples are stored in PostgreSQL (role_grant, relationship) and enforced by RLS.
+
+type account
+
+type person
+  relations
+    define self: [account]
+    define guardian_of: [person]          # tuple: person:<guardian>#guardian_of@person:<child> (stored as relationship rows)
+    define guardian: [account]
+    define teacher: [account]
+    define warden: [account]
+    define designated_lead: [account]
+    define home_unit: [org_unit]
+    define can_read: self or guardian or teacher or warden or designated_lead or reader from home_unit
+    define can_write: writer from home_unit
+    define can_read_restricted: self or guardian or designated_lead or restricted_reader from home_unit
+
+type org_unit
+  relations
+    define parent: [org_unit]
+    define member: [account] or member from parent
+    define admin: [account] or admin from parent
+    define reader: [account] or member or admin or reader from parent
+    define writer: [account] or admin or writer from parent
+    define restricted_reader: [account] or admin or restricted_reader from parent

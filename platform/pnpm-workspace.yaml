@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+
+# Supply-chain policy (agent-skills security-and-hardening): only these
+# reviewed packages may run install scripts (native binaries for the build).
+allowBuilds:
+  "@swc/core": true
+  esbuild: true
