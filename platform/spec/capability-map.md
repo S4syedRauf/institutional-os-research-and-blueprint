@@ -3,7 +3,7 @@
 Source blueprint: `11-blueprint-v3/01-BLUEPRINT.md` (Parts 5 and 6), `11-blueprint-v3/02-FEATURE-CATALOGUE.md` (§2), `11-blueprint-v3/05-EXECUTION-ROADMAP.md` (§1 and §2).
 Method: `addyosmani/agent-skills` → `spec-driven-development` Phase 0 (scope check). The request "build the platform" bundles many independently testable capabilities, so it is decomposed into modules first. Module ids are stable and never renamed.
 
-Codename rule: the product ships as **institution-os** until the naming gate in `01-BLUEPRINT.md` §2.3 clears. No brand string is hard-coded outside `packages/config/brand.ts` (introduced with the web app).
+Codename rule: the product ships as **institution-os** until the naming gate in `01-BLUEPRINT.md` §2.3 clears. Rule: no brand string outside one config file. **Not yet true:** `packages/config/brand.ts` does not exist; the codename currently appears in `apps/web/src/config/theme.config.ts` and `apps/web/index.html` (tracked as a known gap).
 
 ## Modules
 
@@ -11,13 +11,13 @@ Codename rule: the product ships as **institution-os** until the naming gate in 
 |---|---|---|---|
 | `tenancy` | 0 | Group → Institution → Campus → Unit hierarchy, org-path, PostgreSQL RLS, CI negative isolation tests | — |
 | `identity` | 0 | OIDC token verification (Keycloak/ZITADEL/any IdP), accounts, sessions, institution IdP federation, passkeys at the IdP | tenancy |
-| `authz` | 0 | Relationship authorisation (guardian-of, teacher-of, warden-of, member-of, designated-lead-for) + role grants scoped to an org-path; one `check()` used by API, RLS and (later) AI retrieval | tenancy, identity |
+| `authz` | 0 | Relationship authorisation (guardian-of, teacher-of, warden-of, member-of, designated-lead-for) + role grants scoped to an org-path; today enforced only by PostgreSQL RLS and the reach functions (`app.reach()`, `app.admin_reach()`, `app.related_persons()`); no shared `check()` function exists, and `authz/model.fga` is a contract that nothing executes yet (T-2.4 adds a model test) | tenancy, identity |
 | `audit` | 0 | Append-only, hash-chained, tenant-visible audit ledger for restricted reads, exports, support sessions, config changes | tenancy |
 | `config-versioning` | 0 | Typed, effective-dated, non-overlapping configuration (grading schemes, fee rules, forms) inheritable by org-path | tenancy, audit |
 | `consent` | 0 | Purpose-bound consent records, withdrawal propagation, evidence | tenancy, audit, people |
 | `classification` | 0 | Data classes (public / internal / restricted / sealed) enforced at the API boundary | authz, audit |
 | `ops-trust` | 0 | Backup + restore drill script, health and status endpoint | tenancy |
-| `design-system` | 0 | Spike Admin UI System based component layer, accessibility gates. **Started (W1):** core vendored at 9d6b5f2 in `apps/web`, shared blocks in `apps/web/src/components/ios`, conformance tests | — |
+| `design-system` | 0 | Spike Admin UI System based component layer, accessibility gates. **Started (UI1):** core vendored at 9d6b5f2 in `apps/web`, shared blocks in `apps/web/src/components/ios`, conformance tests | — |
 | `people` | 1 | Person, Household, Relationship, ExternalIdentifier (APAAR/PEN/UDISE/UPN) with provenance, custody rules | tenancy, authz, audit |
 | `academic-structure` | 1 | AcademicYear, Term, Programme, Class, Section, Enrolment, rollover with preview | people, config-versioning |
 | `attendance` | 1 | Register, codes, daily/period sessions, offline-first "all present + exceptions" | academic-structure |
@@ -50,5 +50,5 @@ people ─┬─ fees
 
 ## Build order
 
-Gate 0: `tenancy` → `audit` → `identity` → `authz` → `config-versioning` → `classification` → `people` (minimal Person, needed by consent) → `consent` → `ops-trust` → `design-system` (W1 shell done, see CHANGELOG 0.2.0-web-shell).
+Gate 0: `tenancy` → `audit` → `identity` → `authz` → `config-versioning` → `classification` → `people` (minimal Person, needed by consent) → `consent` → `ops-trust` → `design-system` (UI1 shell done, see CHANGELOG 0.2.0-web-shell).
 Gate 1: `people` (full) → `academic-structure` → `attendance` → `web-app` first screens → `cover` → `assessment` → `fees` → `messaging` → `deadlines` → `office-desk` → `documents` → `continuity`.

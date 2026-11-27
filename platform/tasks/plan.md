@@ -42,7 +42,7 @@ Build the trust substrate as thin vertical slices: each slice adds a migration, 
 | App role accidentally owns tables (owners bypass RLS) | High | Tables owned by `ios_owner`; app role `ios_app` granted DML only; `FORCE ROW LEVEL SECURITY` on all tables; test asserts `relforcerowsecurity` for every tenant table |
 | Hash chain races under concurrent inserts | Medium | Per-tenant advisory transaction lock in the insert trigger |
 | No Docker for Keycloak/OpenFGA | Medium | Standards-based interfaces (OIDC, FGA DSL); compose file for local use |
-| Spike UI repo inaccessible | Resolved | Access granted 27 Nov 2026; core vendored at 9d6b5f2 (W1, CHANGELOG 0.2.0-web-shell) |
+| Spike UI repo inaccessible | Resolved | Access granted 27 Nov 2026; core vendored at 9d6b5f2 (UI1, CHANGELOG 0.2.0-web-shell) |
 
 ## Open Questions
 

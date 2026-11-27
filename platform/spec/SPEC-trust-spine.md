@@ -98,7 +98,7 @@ Conventions: named exports; snake_case in SQL, camelCase in TypeScript; validati
 1. `isolation.redteam.test.ts` passes: tenant B reads 0 rows of tenant A in every table holding tenant data, through SQL and through HTTP.
 2. A campus-scoped grant reads only its campus; a group-scoped grant reads all campuses beneath it (test).
 3. A guardian token reads its linked child (200) and gets 404 for another child in the same institution (test).
-4. `UPDATE` and `DELETE` on `audit_event` fail for every role, including the owner role used by the app; `verify_audit_chain(tenant)` detects a tampered row (test, using a superuser to tamper).
+4. `UPDATE` and `DELETE` on `audit_event` match 0 rows for the app role and the owner role (FORCE RLS, no policy) and `TRUNCATE` raises; only a superuser can alter rows, and a re-hashed chain is undetectable until the head is anchored outside the database (T-1.4); `verify_audit_chain(tenant)` detects a tampered row (test, using a superuser to tamper).
 5. Inserting an overlapping effective-dated config version fails; resolving config "as of" a date in year N returns year N's version after year N+1 is added (test).
 6. Withdrawing consent closes the active record, writes an audit event, and `has_consent(person, purpose)` returns false (test).
 7. A `restricted` field is omitted for a caller without the restricted grant, and reading it with the grant writes an audit event (test).

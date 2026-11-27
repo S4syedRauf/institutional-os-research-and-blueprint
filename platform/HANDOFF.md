@@ -1,7 +1,7 @@
 # HANDOFF — continuing the institution-os build
 
 Repository: **S4syedRauf/institutional-os-research-and-blueprint** (private) — https://github.com/S4syedRauf/institutional-os-research-and-blueprint
-Handoff date: 27 Nov 2026 · Updated after W2 (web HTTP adapter, CHANGELOG `0.5.0-web-http-adapter`). Check `gh run list --limit 1` for the current CI state.
+Handoff date: 27 Nov 2026 · Updated after the P0 hardening (CHANGELOG `0.6.0-hardening-p0`). **The governing brief is `platform/tasks/HARDENING-BRIEF.md` (Phases 0–4, no new features).** Check `gh run list --limit 1` for the current CI state.
 
 ---
 
@@ -13,9 +13,9 @@ Handoff date: 27 Nov 2026 · Updated after W2 (web HTTP adapter, CHANGELOG `0.5.
 >
 > **Method:** follow https://github.com/addyosmani/agent-skills: `using-agent-skills`, `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, plus `api-and-interface-design` and `security-and-hardening` for the API, `frontend-ui-engineering` and `accessibility-engineering` for screens, `documentation-and-adrs` and `git-workflow-and-versioning` for every change.
 >
-> **What exists:** Gate 0 tasks T1–T3 (PostgreSQL 17 row-level-security tenancy and a hash-chained audit ledger), T4 (NestJS API: health, OIDC bearer guard, `GET /v1/me`), T5 (org units, persons, relationships, role grants over HTTP; red-team suite), W2 (the web HTTP adapter, audit and account reads, CORS, an end-to-end contract test; root 166 tests) and W1 (a web console on the Spike Admin UI System with six screens, 61 web tests; runs on demo data unless `VITE_API_URL` is set). Details and file locations are in section 3 of `platform/HANDOFF.md`.
+> **What exists:** Gate 0 tasks T1–T3 (PostgreSQL 17 row-level-security tenancy and a hash-chained audit ledger), T4 (NestJS API: health, OIDC bearer guard, `GET /v1/me`), T5 (org units, persons, relationships, role grants over HTTP; red-team suite), UI2 (the web HTTP adapter, audit and account reads, CORS, an end-to-end contract test; root 166 tests) and UI1 (a web console on the Spike Admin UI System with six screens, 61 web tests; runs on demo data unless `VITE_API_URL` is set). Details and file locations are in section 3 of `platform/HANDOFF.md`.
 >
-> **Continue at task W3** in `platform/tasks/todo.md` (design-system docs: `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md`, `apps/web/README.md`). Then T6–T9, Checkpoint C, then Gate 1.
+> **Continue at T-1.1 (browser login)** per `platform/tasks/HARDENING-BRIEF.md`; Phase 0 (T-0.1–T-0.3) is done. UI3 (design-system docs) is deferred. Status is generated: run `pnpm trust:report`; do not trust any number in prose without re-running its command.
 >
 > **Rules that do not bend:** write the test first; never weaken `CONSTRAINTS.md`; tenant data only through `withTenant()`; every screen only from the **Spike Admin UI System** (github.com/ssrauf/spike-admin-ui-system, the Spike Admin group only), never hand-edit vendored files; after each task, add a CHANGELOG entry (what was built, the approach, how it was verified, what is next), update "Resume here", tick `tasks/todo.md`, commit in small conventional commits, push, and confirm CI is green and `git status` is clean.
 
@@ -36,7 +36,7 @@ Handoff date: 27 Nov 2026 · Updated after W2 (web HTTP adapter, CHANGELOG `0.5.
 | Research, rankings, dossiers, blueprints v1–v3 | `01-report/` … `11-blueprint-v3/` | `README.md`, `FILE-INDEX.md` (repo root) |
 | Build rules, quality bar, reading order | `platform/AGENTS.md`, `platform/CONSTRAINTS.md` | same files |
 | Capability map (21 module ids, build order) and Gate 0 spec (9 success criteria) | — | `platform/spec/capability-map.md`, `platform/spec/SPEC-trust-spine.md` |
-| Plan and task list (T1–T9, W1–W3) | — | `platform/tasks/plan.md`, `platform/tasks/todo.md` |
+| Plan and task list (T1–T9, UI1–UI3) | — | `platform/tasks/plan.md`, `platform/tasks/todo.md` |
 | Architecture decisions ADR-0001…0007 | — | `platform/docs/decisions/` (index in its `README.md`) |
 | T1 workspace (pnpm 11, TS strict, Vitest, CI) | `platform/package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `vitest.config.ts`, `.github/workflows/platform-ci.yml` | CHANGELOG `0.1.0-gate0.1` |
 | T2 tenancy, identity, authorisation in PostgreSQL with RLS (`app.reach()`, `app.admin_reach()`, `app.related_persons()`, `app.resolve_account()`) | `platform/db/migrations/0001_*.sql`, `0002_*.sql`, `platform/packages/db/src/{migrate.ts,tenant.ts}`, `platform/authz/model.fga` | CHANGELOG `0.1.0-gate0.1`, ADR-0002, 0004, 0005 |
@@ -45,16 +45,16 @@ Handoff date: 27 Nov 2026 · Updated after W2 (web HTTP adapter, CHANGELOG `0.5.
 | T4 API: bearer guard, `RequestContext`, `TenantDb`, `/health`, `/v1/me`, start-up guards | `platform/apps/api/src/`, `db/migrations/0004_idp_lookup.sql` | `spec/SPEC-api-skeleton.md` (threat model), `apps/api/README.md`, ADR-0003/0004 amendments, CHANGELOG `0.3.0-api-skeleton` |
 | API tests (129: abuse cases, real OIDC discovery, start-up, real entrypoint, HTTP red team, audit, CORS, web-adapter e2e) | `platform/apps/api/test/*.test.ts` | CHANGELOG `0.3.0-api-skeleton`, `0.4.0-authz-http` "Verified" |
 | T5 people/grants/relationships endpoints; migration 0005 (same-tenant FKs, tighter relationship visibility) | `platform/apps/api/src/{people,authz}/`, `db/migrations/0005_*.sql` | `spec/SPEC-authz-http.md` (threat model), CHANGELOG `0.4.0-authz-http` |
-| W1 web console on Spike Admin (Overview, Structure, People, Relationships, Roles & Access, Audit Ledger, Sign-in) | `platform/apps/web/src/modules/ios-*/`, shared blocks `src/components/ios/`, API contract and mock `src/data-access/` | CHANGELOG `0.2.0-web-shell`; `platform/apps/web/SPIKE-PROVENANCE.md` (what was copied, excluded, the 39 adaptations, which Spike pattern each file reuses, upstream debt) |
+| UI1 web console on Spike Admin (Overview, Structure, People, Relationships, Roles & Access, Audit Ledger, Sign-in) | `platform/apps/web/src/modules/ios-*/`, shared blocks `src/components/ios/`, API contract and mock `src/data-access/` | CHANGELOG `0.2.0-web-shell`; `platform/apps/web/SPIKE-PROVENANCE.md` (what was copied, excluded, the 39 adaptations, which Spike pattern each file reuses, upstream debt) |
 | Web tests (38, including 7 Spike conformance tests) | `platform/apps/web/src/**/*.test.ts(x)`, `src/config/conformance.test.ts` | CHANGELOG `0.2.0-web-shell` |
 | Screenshots (light, dark, RTL) | `platform/apps/web/docs/screenshots/`, generator `apps/web/scripts/snap.py` | CHANGELOG `0.2.0-web-shell` |
 
 ## 4. Where to continue (in order)
 
 1. ~~T4 API skeleton~~ done (CHANGELOG `0.3.0-api-skeleton`). Open follow-ups from it: private-address SSRF filter for issuer URLs (before Gate 2), shared-store rate limiting (before Gate 1 exit), ESLint for `apps/api`.
-2. ~~T5 grants, relationships and person access over HTTP~~ done (CHANGELOG `0.4.0-authz-http`; spec `spec/SPEC-authz-http.md`). Next migration is `0007`.
-3. ~~W2 web HTTP adapter~~ done (CHANGELOG `0.5.0-web-http-adapter`; spec `spec/SPEC-web-http-adapter.md`). Follow-ups: browser OIDC sign-in (code + PKCE) and token refresh; audit-scope decision (owner).
-4. **W3 (next)** `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md` (+ ADR index), `apps/web/README.md`.
+2. ~~T5 grants, relationships and person access over HTTP~~ done (CHANGELOG `0.4.0-authz-http`; spec `spec/SPEC-authz-http.md`). Migration `0007` (account lockdown) is applied; next is `0008`.
+3. ~~UI2 web HTTP adapter~~ done (CHANGELOG `0.5.0-web-http-adapter`; spec `spec/SPEC-web-http-adapter.md`). Follow-ups: browser OIDC sign-in (code + PKCE) and token refresh; audit-scope decision (owner).
+4. UI3 (deferred by the hardening brief) `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md` (+ ADR index), `apps/web/README.md`.
 5. **T6** config versioning (ADR-0007), **T7** classification, **T8** consent, **T9** backup/restore drill (`ops/`).
 6. Checkpoint C: all Gate 0 success criteria in `SPEC-trust-spine.md` green → write the Gate 1 spec from `02-FEATURE-CATALOGUE.md` §2 and `capability-map.md` build order (people → academic-structure → attendance → web screens → …).
 

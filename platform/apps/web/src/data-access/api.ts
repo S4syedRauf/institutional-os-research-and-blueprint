@@ -10,7 +10,7 @@
  * PostgreSQL (db/migrations/0002) and is proven by db/test/rls.test.ts.
  * Customise: swap the adapter in <ApiProvider api={…}> (tests inject their own).
  */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { createElement } from 'react';
 import type { AuditEvent, ChainVerification } from './types';
 import { ACCOUNTS, GRANTS, ORG_UNITS, PEOPLE, RELATIONSHIPS, SESSION_ACCOUNT_ID, TENANT } from './fixtures';
@@ -18,27 +18,14 @@ import { ACCOUNTS, GRANTS, ORG_UNITS, PEOPLE, RELATIONSHIPS, SESSION_ACCOUNT_ID,
 export type { PlatformApi, Session } from './platform-api';
 import type { PlatformApi } from './platform-api';
 
-/* ── Hash chain (mirrors the *idea* of 0003_audit.sql; server is authoritative) ── */
-const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
-
-export const canonicalAuditPayload = (e: Omit<AuditEvent, 'hash'>) =>
-  [e.prevHash ?? '', e.seq, e.occurredAt, e.actorId ?? '', e.action, e.objectType, e.objectId ?? '', e.purpose ?? '', JSON.stringify(e.detail)].join('|');
-
-export const hashAuditEvent = async (e: Omit<AuditEvent, 'hash'>) =>
-  hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalAuditPayload(e))));
-
-export const verifyChain = async (events: AuditEvent[]): Promise<ChainVerification> => {
-  let prev: string | null = null;
-  for (const [i, e] of [...events].sort((a, b) => a.seq - b.seq).entries()) {
-    const { hash, ...rest } = e;
-    if (e.seq !== i + 1 || e.prevHash !== prev || (await hashAuditEvent(rest)) !== hash) {
-      return { ok: false, checked: i, brokenAtSeq: e.seq, verifiedAt: new Date().toISOString() };
-    }
-    prev = hash;
-  }
-  return { ok: true, checked: events.length, brokenAtSeq: null, verifiedAt: new Date().toISOString() };
-};
-
+/* ── Hash chain ───────────────────────────────────────────────────────
+ * The rule lives in ./audit-hash.ts and is proven equal to 0003_audit.sql by
+ * db/test/audit-web-parity.test.ts. Over HTTP the server verifies (live events
+ * carry millisecond timestamps and cannot be re-hashed here); see audit-hash.ts. */
+import { verifyChain as verifyEvents } from './audit-hash';
+export { hashAuditEvent } from './audit-hash';
+import { hashAuditEvent } from './audit-hash';
+export const verifyChain = (events: AuditEvent[]): Promise<ChainVerification> => verifyEvents(TENANT.id, events);
 type DraftEvent = Pick<AuditEvent, 'action' | 'objectType' | 'objectId' | 'purpose' | 'detail'> & { actor: number | null; at: string };
 
 const actor = (n: number | null) => (n === null ? null : ACCOUNTS[n - 1].id);
@@ -76,7 +63,7 @@ const buildLedger = async (): Promise<AuditEvent[]> => {
       detail: d.detail,
       prevHash: prev,
     };
-    const hash = await hashAuditEvent(base);
+    const hash = await hashAuditEvent(TENANT.id, base);
     out.push({ ...base, hash });
     prev = hash;
   }
@@ -134,17 +121,17 @@ export interface Resource<T> {
 export const useResource = <T,>(load: (api: PlatformApi) => Promise<T>): Resource<T> => {
   const api = useApi();
   const [state, setState] = useState<Resource<T>>({ data: undefined, error: undefined, loading: true });
+  // `load` is an inline lambda per call site; the resource identity is the api.
+  const run = useEffectEvent((a: PlatformApi) => load(a));
   useEffect(() => {
     let live = true;
-    load(api).then(
+    run(api).then(
       (data) => live && setState({ data, error: undefined, loading: false }),
       (error: unknown) => live && setState({ data: undefined, error: error instanceof Error ? error : new Error(String(error)), loading: false }),
     );
     return () => {
       live = false;
     };
-    // `load` is an inline lambda per call site; the resource identity is the api.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
   return state;
 };

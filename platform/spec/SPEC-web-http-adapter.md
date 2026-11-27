@@ -1,11 +1,11 @@
-# SPEC — W2: HTTP adapter for `PlatformApi`, and the API reads it needs
+# SPEC — UI2: HTTP adapter for `PlatformApi`, and the API reads it needs
 
-Status: accepted for W2 · Builds on `SPEC-authz-http.md` (T5) and the web contract
+Status: accepted for UI2 · Builds on `SPEC-authz-http.md` (T5) and the web contract
 `apps/web/src/data-access/api.ts` (`PlatformApi`).
 
 ## 1. Objective
 
-The web console talks only to `PlatformApi`. Today a mock satisfies it. W2 adds a
+The web console talks only to `PlatformApi`. Today a mock satisfies it. UI2 adds a
 second adapter, `createHttpApi()`, that satisfies the **same** contract against
 `apps/api` with an OIDC bearer token, so pages change nothing. The API gains the few
 reads the contract needs and does not yet serve. No new authorisation logic: row-level
@@ -49,13 +49,13 @@ Content-Type` for a listed origin and `403` otherwise.
 
 | # | Threat | Control | Test |
 |---|---|---|---|
-| W2-1 | Token sent to the wrong host | adapter uses only `baseUrl`; absolute URLs are never built from API data | web `http.test.ts` |
-| W2-2 | Token missing leaks a request | 401 before any fetch | web `http.test.ts` |
-| W2-3 | Non-admin reads the audit ledger or verifies it | RLS + `can_read_audit()` gate | `audit-http.test.ts` |
-| W2-4 | An auditor cannot review the ledger | migration 0006 | `db/test/audit-reader.test.ts` |
-| W2-5 | Any origin reads the API from a browser | exact-match allowlist, default empty | `cors.test.ts` |
-| W2-6 | Tenant B sees tenant A's accounts/audit/relationships | RLS | `audit-http.test.ts` |
-| W2-7 | Pages break when the live API answers | one contract suite run against both adapters; the real adapter is exercised against the real API and database | `web-adapter.e2e.test.ts` |
+| UI2-1 | Token sent to the wrong host | adapter uses only `baseUrl`; absolute URLs are never built from API data | web `http.test.ts` |
+| UI2-2 | Token missing leaks a request | 401 before any fetch | web `http.test.ts` |
+| UI2-3 | Non-admin reads the audit ledger or verifies it | RLS + `can_read_audit()` gate | `audit-http.test.ts` |
+| UI2-4 | An auditor cannot review the ledger | migration 0006 | `db/test/audit-reader.test.ts` |
+| UI2-5 | Any origin reads the API from a browser | exact-match allowlist, default empty | `cors.test.ts` |
+| UI2-6 | Tenant B sees tenant A's accounts/audit/relationships | RLS | `audit-http.test.ts` |
+| UI2-7 | Pages break when the live API answers | one contract suite run against both adapters; the real adapter is exercised against the real API and database | `web-adapter.e2e.test.ts` |
 
 ## 6. Success criteria
 

@@ -1,5 +1,6 @@
 /**
- * api.test.ts — the demo adapter's audit hash chain behaves like 0003_audit.sql.
+ * api.test.ts — the demo adapter's audit chain uses the 0003_audit.sql hash rule
+ * (proven byte-for-byte by db/test/audit-web-parity.test.ts).
  * ----------------------------------------------------------------------------
  * The server is authoritative (db/test/audit.test.ts proves the SQL chain);
  * these tests prove the console's verifier names the exact broken event for
@@ -8,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { createMockApi, hashAuditEvent, verifyChain } from './api';
+import { TENANT } from './fixtures';
 import type { AuditEvent } from './types';
 
 const ledger = async () => [...(await createMockApi().auditEvents())].sort((a, b) => a.seq - b.seq);
@@ -25,7 +27,7 @@ describe('audit hash chain (demo adapter)', () => {
     expect(events[0].prevHash).toBeNull();
     for (let i = 1; i < events.length; i++) expect(events[i].prevHash).toBe(events[i - 1].hash);
     const { hash, ...rest } = events[3];
-    expect(await hashAuditEvent(rest)).toBe(hash);
+    expect(await hashAuditEvent(TENANT.id, rest)).toBe(hash);
   });
 
   it('detects an edited event at its exact sequence number', async () => {
@@ -46,7 +48,7 @@ describe('audit hash chain (demo adapter)', () => {
     const i = events.findIndex((e) => e.seq === 5);
     const { hash: _old, ...rest } = { ...events[i], detail: { account: 'attacker' } };
     void _old;
-    const forged: AuditEvent = { ...rest, hash: await hashAuditEvent(rest) };
+    const forged: AuditEvent = { ...rest, hash: await hashAuditEvent(TENANT.id, rest) };
     const tampered = events.map((e, j) => (j === i ? forged : e));
     expect(await verifyChain(tampered)).toMatchObject({ ok: false, brokenAtSeq: 6 });
   });

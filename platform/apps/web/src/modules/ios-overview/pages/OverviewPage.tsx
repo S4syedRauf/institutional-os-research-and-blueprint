@@ -19,7 +19,7 @@ import ImageSlot from '@/components/shared/ImageSlot';
 import { ErrorState, IconTile, KpiCard, LoadingRows, Ltr, TonePill, type Tone } from '@/components/ios';
 import { ACCOUNT_KIND, formatDateTime } from '@/components/ios/labels';
 import { useApi, useResource } from '@/data-access/api';
-import { TRUST_CHECKS } from '@/data-access/fixtures';
+import { loadTrustReport, summariseTrust, type TrustStatus } from '@/data-access/trust';
 import type { AccountKind, AuditEvent, OrgUnit, PersonRow } from '@/data-access/types';
 
 const CARD_GAP = 20; // Spike dashboards [measured] 001–005
@@ -74,22 +74,28 @@ const PeopleMixCard = ({ people }: { people: PersonRow[] }) => {
   );
 };
 
+const TRUST_ICON: Record<TrustStatus, { icon: `solar:${string}`; tone: 'success' | 'error' | 'secondary' }> = {
+  proven: { icon: 'solar:verified-check-line-duotone', tone: 'success' },
+  failing: { icon: 'solar:close-circle-line-duotone', tone: 'error' },
+  unverified: { icon: 'solar:question-circle-line-duotone', tone: 'secondary' },
+};
 const TrustSpineCard = () => {
-  const passing = TRUST_CHECKS.filter((c) => c.status === 'passing').length;
+  const report = loadTrustReport();
+  const s = summariseTrust(report.checks);
   return (
     <DashboardCard
       title="Trust spine"
-      subtitle="Gate 0 success criteria"
-      action={<TonePill tone={passing === TRUST_CHECKS.length ? 'success' : 'warning'}>{passing}/{TRUST_CHECKS.length} proven</TonePill>}
+      subtitle={report.generatedAt ? `Generated from test output · ${report.generatedAt.slice(0, 10)}${report.commit ? ` · ${report.commit.slice(0, 7)}` : ''}` : 'No test report in this build'}
+      action={<TonePill tone={s.failing > 0 ? 'error' : s.proven === s.total ? 'success' : 'warning'}>{s.proven}/{s.total} proven</TonePill>}
     >
-      <LinearProgress variant="determinate" value={(passing / TRUST_CHECKS.length) * 100} color="success" sx={{ height: 4, mb: 2 }} />
+      <LinearProgress variant="determinate" value={(s.proven / s.total) * 100} color={s.failing > 0 ? 'error' : 'success'} sx={{ height: 4, mb: 2 }} />
       <Stack spacing={1.25}>
-        {TRUST_CHECKS.map((c) => (
+        {report.checks.map((c) => (
           <Stack key={c.id} direction="row" spacing={1.25} alignItems="flex-start">
-            <IconTile icon={c.status === 'passing' ? 'solar:verified-check-line-duotone' : 'solar:clock-circle-line-duotone'} tone={c.status === 'passing' ? 'success' : 'secondary'} size={28} />
+            <IconTile icon={TRUST_ICON[c.status].icon} tone={TRUST_ICON[c.status].tone} size={28} />
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.title}</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35 }}>{c.proof}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.title} · {c.status}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35 }}>{c.status === 'proven' ? c.proof : c.reason}</Typography>
             </Box>
           </Stack>
         ))}
@@ -97,7 +103,6 @@ const TrustSpineCard = () => {
     </DashboardCard>
   );
 };
-
 const RecentAuditCard = ({ events }: { events: AuditEvent[] }) => (
   <DashboardCard
     title="Latest audit events"

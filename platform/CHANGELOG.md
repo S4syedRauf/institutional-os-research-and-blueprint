@@ -10,14 +10,14 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 | Item | State |
 |---|---|
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
-| Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`) |
-| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · W1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **T5 grants, relationships and person access over HTTP** · **W2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) |
-| Next task | **W3 design-system docs** (`tasks/todo.md`): `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md`, `apps/web/README.md`. Next migration number is **0007**. |
+| Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
+| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** |
+| Next task | **T-0.3 follow-through done; next is Phase 1: T-1.1 browser login (OIDC code + PKCE, Keycloak realm under `ops/keycloak/`)**, then T-1.2 deployment, T-1.3 restore drill, T-1.4 audit anchor. Next migration number is **0008** |
 | Then | T6 config versioning (ADR-0007) · T7 classification (restricted `date_of_birth`) · T8 consent · T9 backup/restore drill · Checkpoint C · Gate 1 spec. Browser sign-in (OIDC code + PKCE) and token refresh are a separate follow-up before any real user touches the console |
-| Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
+| Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build`. `pnpm test` runs **db 37 + api 129 = 166 in the root Vitest run, then web 61** (needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then **web 38/38**. Lint (web only): 0 errors, 4 known warnings. `pnpm audit --prod --audit-level high`: clean |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **191 tests in 16 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**64 tests in 10 files**). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
 | Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
@@ -37,9 +37,39 @@ cd platform && pnpm install && pnpm test
 
 ---
 
-## 0.5.0-web-http-adapter — 2026-11-27 — The console can talk to the real API (W2)
+## 0.6.0-hardening-p0 — 2026-11-27 — Stop the bleeding (T-0.1, T-0.2, T-0.3)
+
+Owner brief: `tasks/HARDENING-BRIEF.md` (Phase 0 of 4). No features were added. Method: `test-driven-development` (failing test first), `security-and-hardening`, `ci-cd-and-automation`.
+
+| Task | What changed | Where |
+|---|---|---|
+| T-0.1 | Closed the `account_update` self-relink escalation found by the audit (a campus admin could point its own `account.person_id` at a guardian on another campus and then read that child). `ios_app` now has UPDATE on `account.disabled` only; the policy refuses self-update and targets outside the caller's admin reach. 13 tests, **8 red before the migration, all green after** | `db/migrations/0007_account_update_lockdown.sql`, `db/test/account-update.test.ts` |
+| T-0.2 | The Overview "Trust spine" card no longer reads a constant. `trust/checks.json` names the tests that prove each check; `pnpm trust:report` runs both suites with the JSON reporter and writes `apps/web/src/generated/trust-checks.json` (git-ignored). A check with no covering test, or a selector that matches nothing, renders **unverified**; any failing covering test renders **failing**; with no report, everything is unverified | `trust/checks.json`, `scripts/trust-report.ts` (+ test), `apps/web/src/data-access/trust.ts` (+ test), `OverviewPage.tsx` |
+| T-0.2 | Hash parity implemented, not deleted: the web demo ledger now reproduces `app.audit_canonical()` and `sha256(prev || canonical)` byte for byte (tenant id, microsecond UTC time, jsonb text ordering). Proven against rows the database wrote. **Limit, stated:** HTTP events carry millisecond timestamps, so only the server can verify live data | `apps/web/src/data-access/audit-hash.ts`, `db/test/audit-web-parity.test.ts` |
+| T-0.2 | Doc corrections: duplicate T5 removed; "web 61" vs "38/38" replaced by one command-derived line; sign-in page description corrected (buttons only `navigate('/')`); audit immutability stated precisely (owner/app UPDATE and DELETE match 0 rows, TRUNCATE raises, superuser can edit, re-hash undetectable until T-1.4); capability-map and ADR-0001/0005 no longer claim `brand.ts` or `check()`; `todo.md` migration filename; mis-titled test in `rls.test.ts`; web task IDs W1/W2/W3 renamed **UI1/UI2/UI3** so they no longer collide with blueprint features W1–W11; planned frontend ADR renumbered 0009 (0008 is reserved for PWA-vs-Expo, T-3.2) | see PR table below |
+| T-0.3 | Root `eslint.config.js` covers `apps/api`, `packages/db`, `db/test`, `scripts` with `--max-warnings 0`; `pnpm lint` runs it before the web lint; CI runs `pnpm lint`. All six inline `eslint-disable` comments in institution-os code removed (4 web, 2 api tests): `useResource` now uses `useEffectEvent`, the api test JSON helper is typed, jest-dom and ColumnMeta typings no longer need suppressions, and the one remaining exception (`any` in `DataTable` columns) is a justified entry in `apps/web/eslint.config.js`. One real finding fixed (`migrate.ts` lost the error `cause`) | `eslint.config.js`, `.github/workflows/platform-ci.yml` |
+
+### Claim → command (every status claim in this entry)
+| Claim | Command | Result on this commit |
+|---|---|---|
+| Probe fails before 0007, passes after | `npx vitest run db/test/account-update.test.ts` | before: 8 failed / 5 passed; after: 13 passed |
+| Original audit probe is now rejected | `cp /home/ubuntu/audit/_audit_probe.ts db/test/ && APP_DB_PASSWORD=ios_app_test_only npx tsx db/test/_audit_probe.ts` (audit-session script, not in repo) | `UPDATE rejected: permission denied for table account` |
+| Root suite | `pnpm test:db` | 191 passed, 16 files |
+| Web suite | `pnpm test:web` | 64 passed, 10 files |
+| Trust checklist | `pnpm trust:report` | proven 8 / failing 0 / unverified 5 |
+| No hard-coded status | `grep -rn "status: 'passing'" apps packages db scripts` | no matches outside the guard test |
+| Web hash == DB hash | `npx vitest run db/test/audit-web-parity.test.ts` | 4 passed |
+| Lint fails on a deliberate error | add `export const x: any = 1;` to `apps/api/src/` then `pnpm lint:node` | 3 errors, exit non-zero (also proven in CI, see run linked in the report) |
+| Dependencies | `pnpm audit --prod --audit-level high` | No known vulnerabilities found |
+
+### Not done in this entry (on purpose)
+- `db/migrations/0002_tenancy_identity_authz.sql:53` still says "(see 0005)"; the target is T-2.2 (classification). Editing an applied migration is a STOP-AND-ASK item in the brief, so it is recorded here instead. The `date_of_birth` column is classified `restricted` only by comment today.
+- The audit ledger is still readable tenant-wide by any admin (open owner decision, `0006_audit_reader.sql:70-72`).
+- Residual after 0007: nothing in the application can re-link an account to a person; that needs a reviewed, audited route (not built, deliberately).
+
+## 0.5.0-web-http-adapter — 2026-11-27 — The console can talk to the real API (UI2)
 ### Method
-`addyosmani/agent-skills`: `spec-driven-development` (`spec/SPEC-web-http-adapter.md`, threat rows W2-1..W2-7, written first), `api-and-interface-design` (one `PlatformApi` contract, two adapters), `security-and-hardening` (CORS, token handling, bounded paging), `test-driven-development` (16 adapter tests, then the e2e contract, both written before the code they exercise).
+`addyosmani/agent-skills`: `spec-driven-development` (`spec/SPEC-web-http-adapter.md`, threat rows UI2-1..UI2-7, written first), `api-and-interface-design` (one `PlatformApi` contract, two adapters), `security-and-hardening` (CORS, token handling, bounded paging), `test-driven-development` (16 adapter tests, then the e2e contract, both written before the code they exercise).
 ### Findings (fixed, each with a test)
 1. **Auditors could not read the ledger.** The `audit_read` policy used `admin_reach()`, which excludes the `auditor` role, so the one role that exists to read the ledger could not. Migration `0006_audit_reader.sql` adds `app.can_read_audit()` (SECURITY DEFINER, owned by `ios_definer`; true for a valid admin or auditor grant). Test: `db/test/audit-reader.test.ts`, and the auditor case in the e2e test.
 2. **Chain verification must not count itself.** `GET /v1/audit/verification` counts events first and audits after (`audit.chain_verified`). A mutation that dropped the audit write survived until a test was added for it.
@@ -47,7 +77,7 @@ cd platform && pnpm install && pnpm test
 ### Built
 | Area | Files | What it does |
 |---|---|---|
-| Spec | `spec/SPEC-web-http-adapter.md` | endpoints, adapter rules, CORS, threat rows W2-1..W2-7 |
+| Spec | `spec/SPEC-web-http-adapter.md` | endpoints, adapter rules, CORS, threat rows UI2-1..UI2-7 |
 | Migration | `db/migrations/0006_audit_reader.sql` | `app.can_read_audit()`; new `audit_read` policy |
 | API reads | `src/accounts/accounts.controller.ts`, `src/audit/audit.controller.ts`, `authz.controller.ts` | `GET /v1/accounts`, `GET /v1/audit-events?limit&before`, `GET /v1/audit/verification`, `GET /v1/relationships`; `/v1/me` now returns `displayName` |
 | CORS | `src/http/cors.ts`, `CORS_ORIGINS` | off by default; exact-origin allow-list; never credentials; GET/POST and `Authorization`/`Content-Type` only; `Vary: Origin` |
@@ -67,7 +97,7 @@ cd platform && pnpm install && pnpm test
 - The `0002` comment "classified restricted (see 0005)" is stale; T7 will use migration `0007`.
 - `apps/api/tsconfig.json` now has `allowImportingTsExtensions` so API tests can import the React-free web adapter files.
 ### Next
-W3 design-system docs, then T6 config versioning.
+UI3 design-system docs, then T6 config versioning.
 ---
 ## 0.4.0-authz-http — 2026-11-27 — Grants, relationships and person access over HTTP (T5)
 ### Method
@@ -99,7 +129,7 @@ No new authorisation logic in the API: row-level security decides, the controlle
 - Lists of grants and org units are capped (500 / 1000), not paginated; people are keyset-paginated.
 - Still open from T4: issuer private-address (SSRF) filter before Gate 2; rate limiting before Gate 1 exit; ESLint for `apps/api`.
 ### Next
-**W2** `createHttpApi()` implementing `PlatformApi` against these endpoints (the web types need `orgName`, `kinds` and `email` on directory rows; the API returns `orgPath` only, so W2 either joins org units client-side or the API gains a directory view). Next migration number: **0006**.
+**UI2** `createHttpApi()` implementing `PlatformApi` against these endpoints (the web types need `orgName`, `kinds` and `email` on directory rows; the API returns `orgPath` only, so UI2 either joins org units client-side or the API gains a directory view). Next migration number: **0006**.
 
 ---
 ## 0.3.0-api-skeleton — 2026-11-27 — API skeleton and request identity (T4)
@@ -142,7 +172,7 @@ Mutation check on the finished suite: removing the audience check, the `exp` req
 - `pnpm install` may append `minimumReleaseAgeExclude` to `pnpm-workspace.yaml` for packages younger than a day: revert it and pin the previous version instead.
 - esbuild/tsx does not emit decorator metadata: use explicit `@Inject(Token)` on every Nest constructor parameter.
 ---
-## 0.2.0-web-shell — 2026-11-27 — Web shell on the Spike Admin UI System (W1)
+## 0.2.0-web-shell — 2026-11-27 — Web shell on the Spike Admin UI System (UI1)
 
 ### Method
 Same `addyosmani/agent-skills` lifecycle: `incremental-implementation` (vendor → adapt → shared blocks → one module at a time) with `test-driven-development` for the data rules (filters, grant status, chain verification) and `frontend-ui-engineering` for the screens; each step was checked with typecheck, lint, tests and light/dark/RTL screenshots before the next. The UI source of truth is the owner's **Spike Admin UI System** (https://github.com/ssrauf/spike-admin-ui-system, commit `9d6b5f2c7c1ab5e6d0972e9e7199aa3c38473f6d`), **Spike Admin group only**, following its `AGENT_GUIDE.md` §3 and `docs/CONVENTIONS.md`. Full audit trail: `apps/web/SPIKE-PROVENANCE.md`.
@@ -150,7 +180,7 @@ Same `addyosmani/agent-skills` lifecycle: `incremental-implementation` (vendor �
 ### Approach (why it is built this way)
 1. **Vendor verbatim, adapt by script.** `scripts/sync-spike-core.sh` copies the Spike core (theme, layouts, shared components, icons, i18n, routes, assets registry, tooling) and nothing else. Commit `1664565` holds the 67 upstream files unmodified, so any diff against upstream is visible. All local changes are 39 exact-match, idempotent edits in `scripts/adapt-spike-core.py` (brand, storage keys, logo, header without cart, sign-out route, menu and header data from `src/config/`, module and image registries listing only `ios-*` modules, `ApiProvider` in `App.tsx`, scoped lint override, trimmed `optimizeDeps`). A future Spike update is: sync → adapt (stops at the first drifted anchor) → test.
 2. **Excluded groups:** `src/modules/materialm`, `src/modules/hugeicons-animated`, `src/modules/extras`, `src/components/animated`, `src/lib`, `vendor/`. Spike demo modules are not shipped; their patterns are re-implemented in `src/modules/ios-*` with a `Spike source:` header line in every file. Template raster images are not copied; all art is original SVG behind `<ImageSlot id>`.
-3. **One data contract.** `src/data-access/types.ts` defines `PlatformApi`; `createMockApi()` (`api.ts`, `fixtures.ts`) serves a demo tenant (Sunrise Education Trust: 2 institutions, 3 campuses, 10 org nodes, 26 people, 13 role grants, 15 relationships, 14 audit events) with the **same SHA-256 hash chain rule as migration 0003**, computed with WebCrypto. Pages only call `useApi()`/`useResource()`, so T4/T5 swap in an HTTP adapter without touching screens.
+3. **One data contract.** `src/data-access/types.ts` defines `PlatformApi`; `createMockApi()` (`api.ts`, `fixtures.ts`) serves a demo tenant (Sunrise Education Trust: 2 institutions, 3 campuses, 10 org nodes, 26 people, 13 role grants, 15 relationships, 14 audit events) with the SHA-256 hash rule of migration 0003 (`src/data-access/audit-hash.ts`, computed with WebCrypto; equality with the database is proven by `db/test/audit-web-parity.test.ts`; live HTTP events carry millisecond timestamps and are verified by the server, not re-hashed in the browser). Pages only call `useApi()`/`useResource()`, so T4/T5 swap in an HTTP adapter without touching screens.
 4. **Data rules are pure functions with tests** in each module's `data/` folder: org-path scope (`withinScope`, the ltree descendant rule), people/relationship filters, grant status (active / expiring within 120 days / expired / future), reach counts, audit event families and sensitivity.
 
 ### Built
@@ -165,7 +195,7 @@ Same `addyosmani/agent-skills` lifecycle: `incremental-implementation` (vendor �
 | `ios-people` `/people`, `/relationships` | `src/modules/ios-people/` | directory with search, account-kind and scope filters, restricted date of birth shown as "Restricted"; relationship register (guardian/teacher/…), current vs ended, source |
 | `ios-access` `/access` | `src/modules/ios-access/` | KPIs (live grants, admin grants, time-boxed, accounts without a grant), vendor-support alert (no standing access), grants table with reach and validity status |
 | `ios-audit` `/audit` | `src/modules/ios-audit/` | chain-integrity card with **Verify chain** (re-hashes every event, names the first broken one), event table with family filter, purpose, hash link |
-| `ios-auth` `/auth/sign-in` | `src/modules/ios-auth/` | blank-layout sign-in on the Spike AuthShell pattern: institution SSO (OIDC) button and "Find my institution" email-domain discovery; no passwords are ever handled |
+| `ios-auth` `/auth/sign-in` | `src/modules/ios-auth/` | blank-layout sign-in on the Spike AuthShell pattern: a "Continue with Sunrise SSO (demo)" button and an "Open console" button that only call `navigate('/')` (no OIDC flow, no token, no route guard: real browser sign-in is task T-1.1), plus a "Find my institution" email-domain lookup against demo data. No passwords are handled |
 | Tests | `apps/web/vitest.config.ts`, `src/test/{setup.ts,render.tsx,jest-dom.d.ts,pages.test.tsx}`, `src/data-access/api.test.ts`, `src/modules/ios-people/data/filters.test.ts`, `src/modules/ios-access/data/access.test.ts`, `src/config/navigation.test.ts`, `src/config/conformance.test.ts` | 38 web tests: chain tamper detection (7), scope/filters (8), grant status (4), menu ↔ routes, no demo routes, discovery (8), pages rendered in the real theme (4: search filters to "3 Rows", RTL date isolation, intact chain, tampered chain at event #10), **Spike conformance (7)**: every ImageSlot id registered, own images are existing SVGs, no raster refs, every Solar name bundled, icons only via `@/icons`, no colour literals, header comment in every file |
 | Tooling | `apps/web/scripts/snap.py`, `apps/web/docs/screenshots/*.png` | Playwright screenshots of every route in light, dark and RTL, failing on console errors; 12 curated screenshots committed |
 | Workspace | `platform/package.json`, `pnpm-lock.yaml`, `.github/workflows/platform-ci.yml`, `.gitignore` | `pnpm test` = db + web; `pnpm lint`, `pnpm build`, `pnpm dev:web`; CI now also runs lint and build |
@@ -199,12 +229,12 @@ Deviation recorded: the spec skill asks to stop for human approval after the spe
 | Tenant access helper | `packages/db/src/tenant.ts` | `withTenant(pool, {tenantId, accountId}, fn)`: validates UUIDs, opens a transaction, `set_config(...,true)` (= SET LOCAL), runs `fn`, commits; context cannot leak across pooled connections |
 | Roles (T2) | `db/migrations/0001_roles_extensions.sql` | `ios_owner` (owns tables, still filtered by FORCE RLS), `ios_definer` (BYPASSRLS, owns only reach helpers), `ios_app` (LOGIN, NOBYPASSRLS, owns nothing); `ltree`, `pgcrypto`, `btree_gist` |
 | Tenancy + identity + authz (T2) | `db/migrations/0002_tenancy_identity_authz.sql` | `tenant`, `org_unit` (ltree path group>institution>campus>unit), `tenant_idp` (trusted OIDC issuers), `person` (minimal), `account` (iss+sub), `role_grant` (role @ scope_path, validity window), `relationship` (guardian_of/teacher_of/warden_of/mentor_of/designated_lead_for). Reach computed **in the database** by `app.reach()`, `app.admin_reach()`, `app.related_persons()`; `app.resolve_account(iss, sub)` is the single login-time cross-tenant lookup. Policies on every table; no upward privilege escalation |
-| Audit ledger (T3) | `db/migrations/0003_audit.sql` | `audit_event` per-tenant seq + SHA-256 chain via SECURITY DEFINER trigger with per-tenant advisory lock; tenant/actor/time forced from context; UPDATE/DELETE/TRUNCATE blocked in three layers; `app.verify_audit_chain(tenant)` (own tenant only, unless superuser); `app.audit(...)` helper |
+| Audit ledger (T3) | `db/migrations/0003_audit.sql` | `audit_event` per-tenant seq + SHA-256 chain via SECURITY DEFINER trigger with per-tenant advisory lock; tenant/actor/time forced from context; UPDATE/DELETE as `ios_owner` or `ios_app` match 0 rows (FORCE RLS, no UPDATE/DELETE policy), TRUNCATE raises (statement trigger); a superuser can still change rows and the chain then exposes it *unless the attacker recomputes every later hash* (head anchoring outside the database is task T-1.4, not built); `app.verify_audit_chain(tenant)` (own tenant only, unless superuser); `app.audit(...)` helper |
 | Tests | `db/test/global-setup.ts`, `env.ts`, `seed.ts`, `rls.test.ts`, `audit.test.ts` | fresh DB per run, migrations from zero; two tenants with identical org labels; 19 integration tests |
 
 ### Verified
 `pnpm typecheck` clean; `pnpm test` → **2 files, 19/19 passing** on PostgreSQL 17.7:
-RLS enabled+forced on every `tenant_id` table (guard test) · app role is not superuser/BYPASSRLS and owns 0 tables · no context ⇒ 0 rows · tenant B sees 0 rows of A with identical labels · forged tenant context ⇒ 0 rows · group admin sees all campuses · campus bursar sees own campus only · guardian sees own child + self only · support account with no grant sees nothing · cross-campus insert rejected · upward grant escalation rejected · no context leak across a pooled connection · malformed context rejected · audit actor/tenant/seq unspoofable · audit UPDATE/DELETE/TRUNCATE blocked (app, owner, superuser) · tenant B cannot read A's ledger · app cannot verify another tenant's chain · superuser tampering detected at the exact sequence number.
+RLS enabled+forced on every `tenant_id` table (guard test) · app role is not superuser/BYPASSRLS and owns 0 tables · no context ⇒ 0 rows · tenant B sees 0 rows of A with identical labels · forged tenant context ⇒ 0 rows · group admin sees all campuses · campus bursar sees own campus only · guardian sees own child + self only · support account with no grant sees nothing · cross-campus insert rejected · upward grant escalation rejected · no context leak across a pooled connection · malformed context rejected · audit actor/tenant/seq unspoofable · audit UPDATE/DELETE match 0 rows for the app and owner roles and TRUNCATE raises (`db/test/audit.test.ts`) · tenant B cannot read A's ledger · app cannot verify another tenant's chain · superuser tampering detected at the exact sequence number.
 
 ### Lessons / gotchas (keep)
 - `x = any((select f()))` is parsed as a sub-query comparison → `uuid = uuid[]` error. Use `any((select f())::uuid[])`.

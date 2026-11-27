@@ -10,7 +10,7 @@ Plan: `tasks/plan.md` · Spec: `spec/SPEC-trust-spine.md` · Status legend: [ ] 
 ## [x] T2 Tenancy schema + RLS — done in 0.1.0-gate0.1 (b3cde54)
 - Acceptance: tables `tenant`, `org_unit` (ltree path), `person` (minimal) with RLS forced; app role cannot see rows without context, sees only own tenant with context, and only its subtree when scoped.
 - Verify: `db/test/rls.test.ts` passes.
-- Files: db/migrations/0001_roles_extensions.sql, 0002_tenancy.sql, packages/db/src/*, db/test/rls.test.ts
+- Files: db/migrations/0001_roles_extensions.sql, 0002_tenancy_identity_authz.sql, packages/db/src/*, db/test/rls.test.ts
 
 ## [x] T3 Audit ledger — done in 0.1.0-gate0.1 (b3cde54)
 - Acceptance: append-only; hash chain per tenant; tamper detected by `verify_audit_chain`; RLS applies.
@@ -41,13 +41,28 @@ Plan: `tasks/plan.md` · Spec: `spec/SPEC-trust-spine.md` · Status legend: [ ] 
 ## [ ] T9 Backup/restore drill
 - Acceptance: script restores into scratch DB, counts match, audit chain valid.
 - Verify: `bash ops/backup-restore-drill.sh` exits 0.
-## [x] W1 Web shell on the Spike Admin UI System — done in 0.2.0-web-shell
+## [x] UI1 Web shell on the Spike Admin UI System — done in 0.2.0-web-shell
 - Acceptance: Spike Admin core vendored verbatim and adapted only by script; 6 screens (Overview, Structure, People, Relationships, Roles & Access, Audit Ledger) plus sign-in on a `PlatformApi` mock that uses the migration-0003 hash-chain rule; light, dark and RTL with 0 console errors; Spike conformance tests green.
 - Verify: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`; `python3 apps/web/scripts/snap.py`.
 - Files: apps/web/** (see apps/web/SPIKE-PROVENANCE.md)
-## [x] W2 HTTP adapter for PlatformApi — done in 0.5.0-web-http-adapter
+## [x] UI2 HTTP adapter for PlatformApi — done in 0.5.0-web-http-adapter
 - Acceptance: `createHttpApi()` implements `PlatformApi` against apps/api with the OIDC bearer token; `App.tsx` swaps the mock; page tests run against both adapters.
 - Verify: `apps/web/src/data-access/http.test.ts`, `select.test.ts`, `contract.test.ts` and `apps/api/test/web-adapter.e2e.test.ts` (real adapter, real API, real database).
 - Left for a separate task: browser OIDC sign-in (code + PKCE) and token refresh.
-## [ ] W3 Docs for the design system
-- Files: spec/SPEC-design-system.md, docs/decisions/0008-frontend-spike-admin.md, apps/web/README.md
+## [ ] UI3 Docs for the design system
+- Files: spec/SPEC-design-system.md, docs/decisions/0009-frontend-spike-admin.md, apps/web/README.md
+
+---
+
+## Hardening brief (owner, 27 Nov 2026) — `tasks/HARDENING-BRIEF.md`
+Done = the acceptance command passes and its output is recorded in CHANGELOG. Newest status lives in CHANGELOG "Resume here".
+## [x] T-0.1 Close the account_update escalation — 0.6.0 (migration 0007)
+## [x] T-0.2 Kill the false greens — 0.6.0 (generated trust checklist, hash parity, doc corrections)
+## [x] T-0.3 Lint the API — 0.6.0
+## [ ] T-1.1 Browser login (OIDC code + PKCE, Keycloak realm in ops/keycloak/)
+## [ ] T-1.2 Deployment (Dockerfile, compose, health/ready)
+## [ ] T-1.3 Backup / restore drill
+## [ ] T-1.4 Anchor the audit ledger
+## [ ] T-2.1 Consent · T-2.2 Classification · T-2.3 Config versioning · T-2.4 Relationship coverage + OpenFGA model test · T-2.5 Red-team session + ASVS L2
+## [ ] T-3.1–T-3.4 Specs (sync contract, ADR-0008 PWA vs Expo, performance budgets, Gate 1 spec)
+## [ ] T-4.1–T-4.4 Gate 1 vertical (only after Phases 0–2 pass)

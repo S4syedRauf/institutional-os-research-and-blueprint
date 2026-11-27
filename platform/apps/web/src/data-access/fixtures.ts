@@ -155,22 +155,3 @@ export const RELATIONSHIPS: Relationship[] = [
 /** The signed-in demo account (group admin). */
 export const SESSION_ACCOUNT_ID = uid('a', 1);
 
-/* ── Gate 0 success criteria (spec/SPEC-trust-spine.md) ───────────────── */
-export interface TrustCheck {
-  id: string;
-  title: string;
-  proof: string;
-  status: 'passing' | 'pending';
-}
-
-export const TRUST_CHECKS: TrustCheck[] = [
-  { id: 'sc1', title: 'Tenant isolation', proof: 'Tenant B reads 0 rows of tenant A, even with identical labels', status: 'passing' },
-  { id: 'sc2', title: 'Org-path scoping', proof: 'Campus bursar sees only their campus; group admin sees all', status: 'passing' },
-  { id: 'sc3', title: 'Relationship access', proof: 'Guardian sees only their own children', status: 'passing' },
-  { id: 'sc4', title: 'Forged context rejected', proof: 'Forged tenant or malformed context returns nothing', status: 'passing' },
-  { id: 'sc5', title: 'No privilege escalation', proof: 'Upward grants and cross-campus inserts are rejected', status: 'passing' },
-  { id: 'sc6', title: 'Tamper-evident audit', proof: 'Ledger is append-only; tampering is detected at the exact sequence', status: 'passing' },
-  { id: 'sc7', title: 'OIDC sign-in', proof: 'Bearer token verified against the tenant issuer (T4)', status: 'pending' },
-  { id: 'sc8', title: 'Effective-dated configuration', proof: 'Settings resolve “as of” any date (T6)', status: 'pending' },
-  { id: 'sc9', title: 'Backup restore drill', proof: 'Independent restore in under 4 hours (T9)', status: 'pending' },
-];

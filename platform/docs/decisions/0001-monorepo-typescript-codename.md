@@ -16,4 +16,4 @@ One pnpm workspace under `platform/` in the research repository: `packages/*` (s
 Separate repositories per service: more overhead for a one-team modular monolith; rejected. Nx/Turborepo: unnecessary until build times hurt; pnpm workspaces are enough.
 
 ## Consequences
-Renaming the product later touches docs and `brand.ts` only. Moving `platform/` into its own repository later is a `git filter-repo` away.
+Renaming the product later should touch docs and one brand config file; today it is also in `apps/web/src/config/theme.config.ts` and `apps/web/index.html` (`packages/config/brand.ts` was planned and does not exist). Moving `platform/` into its own repository later is a `git filter-repo` away.

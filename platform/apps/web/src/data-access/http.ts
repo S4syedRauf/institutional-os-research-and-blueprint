@@ -1,5 +1,5 @@
 /**
- * HTTP adapter — `PlatformApi` against apps/api (W2, spec/SPEC-web-http-adapter.md).
+ * HTTP adapter — `PlatformApi` against apps/api (UI2, spec/SPEC-web-http-adapter.md).
  * ----------------------------------------------------------------------------
  * Same method names and shapes as createMockApi(), so no page changes. Rules:
  *   • The bearer token comes from an injected `getToken()` on every request (never

@@ -30,7 +30,9 @@
     "src/config/navigation.ts"
   ],
   "solar:clock-circle-line-duotone": [
-    "src/modules/ios-access/pages/RolesAccessPage.tsx",
+    "src/modules/ios-access/pages/RolesAccessPage.tsx"
+  ],
+  "solar:close-circle-line-duotone": [
     "src/modules/ios-overview/pages/OverviewPage.tsx"
   ],
   "solar:danger-triangle-line-duotone": [
@@ -96,6 +98,9 @@
   ],
   "solar:panel-text-right-linear": [
     "src/layouts/full/shared/customizer/Customizer.tsx"
+  ],
+  "solar:question-circle-line-duotone": [
+    "src/modules/ios-overview/pages/OverviewPage.tsx"
   ],
   "solar:screencast-2-line-duotone": [
     "src/config/navigation.ts",
