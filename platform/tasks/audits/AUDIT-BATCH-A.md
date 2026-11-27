@@ -236,3 +236,9 @@ has an artifact and a pasted proof; the three red-team attempts were all caught.
 failure of a security check's *harness* under parallel load, which has never produced a false pass (it fails loudly,
 never silently) and has not been reproduced in isolation. It is the first thing Batch B should close, because a
 security test that fails one run in three teaches people to re-run instead of read.
+
+**One disclosure about this audit's own evidence.** The audit was generated on `6dbd7c5`, whose CI run
+(`46081270208`) was green first time. The final commit of the batch (`4dc9e95`, docs only) was red on its first CI
+attempt (`46082486088`) because of F-A4-3 — the trust-report step re-runs the whole suite, so the drill got a second
+chance to flake — and green when the failed job was re-run. That is stated here rather than left for someone to find
+in the run history: a batch that closes on a re-run is closing on a known minor, not on a clean sweep.
