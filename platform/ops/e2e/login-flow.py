@@ -14,7 +14,6 @@ Standard library only. Exit 0 = every assertion held.
 import base64
 import hashlib
 import html.parser
-import http.cookiejar
 import json
 import os
 import secrets
@@ -46,18 +45,25 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-jar = http.cookiejar.CookieJar()
-opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
+opener = urllib.request.build_opener(NoRedirect)
+cookies = {}  # handled by hand: http.cookiejar's domain policy is stricter than a browser's for *.localhost
 
 
 def call(url, data=None, headers=None):
     """Return (status, headers, body) without raising on 3xx/4xx/5xx."""
-    req = urllib.request.Request(url, data=data, headers=headers or {})
+    h = dict(headers or {})
+    if cookies and urllib.parse.urlparse(url).hostname == urllib.parse.urlparse(IDP).hostname:
+        h["Cookie"] = "; ".join(f"{k}={v}" for k, v in cookies.items())
+    req = urllib.request.Request(url, data=data, headers=h)
     try:
         with opener.open(req, timeout=20) as r:
-            return r.status, r.headers, r.read().decode()
+            status, hdrs, body = r.status, r.headers, r.read().decode()
     except urllib.error.HTTPError as e:
-        return e.code, e.headers, e.read().decode()
+        status, hdrs, body = e.code, e.headers, e.read().decode()
+    for sc in hdrs.get_all("Set-Cookie") or []:
+        name, _, rest = sc.partition("=")
+        cookies[name.strip()] = rest.split(";", 1)[0]
+    return status, hdrs, body
 
 
 class LoginForm(html.parser.HTMLParser):
@@ -93,8 +99,10 @@ ok("IdP served the login form for the PKCE request")
 
 # 2. submit credentials; Keycloak answers 302 to the redirect_uri with ?code=
 body = urllib.parse.urlencode({"username": USER, "password": PASSWORD, "credentialId": ""}).encode()
-status, headers, _ = call(form.action.replace("&amp;", "&"), data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
+status, headers, resp = call(form.action.replace("&amp;", "&"), data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
 if status != 302:
+    print("cookies sent:", sorted(cookies))
+    print("response body (first 600 chars):", resp[:600])
     fail(f"login POST answered {status}, expected 302")
 loc = headers.get("Location", "")
 if not loc.startswith(REDIRECT):
@@ -123,7 +131,7 @@ if status == 200:
 ok(f"wrong code_verifier refused by the IdP (HTTP {status})")
 
 # ... and the code is single-use, so run a second login for the real exchange.
-jar.clear()
+cookies.clear()
 verifier = b64url(secrets.token_bytes(48))
 challenge = b64url(hashlib.sha256(verifier.encode()).digest())
 state = b64url(secrets.token_bytes(12))
