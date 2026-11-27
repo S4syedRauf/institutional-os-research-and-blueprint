@@ -50,7 +50,10 @@ async function main(): Promise<void> {
     console.error(`ANCHOR REFUSED [${result.failures[0]}]: no manifest was written`);
     process.exit(3);
   }
-  console.log(`  anchored ${result.manifest?.tenants.length ?? 0} tenant(s): ${result.verified.map((v) => `${v.tenantId.slice(0, 8)}=${v.toSeq} (verified ${v.fromSeq + 1}..${v.toSeq})`).join(', ')}`);
+  const progress = result.verified
+    .map((v) => `${v.tenantId.slice(-4)}=${v.toSeq} (${v.toSeq > v.fromSeq ? `verified ${v.fromSeq + 1}..${v.toSeq}` : `nothing new since ${v.fromSeq}`})`)
+    .join(', ');
+  console.log(`  anchored ${result.manifest?.tenants.length ?? 0} tenant(s): ${progress}`);
   console.log(`  manifest: ${result.key}`);
   console.log(`  prev_manifest_sha256: ${result.manifest?.prevManifestSha256 ?? '(first manifest)'}`);
   console.log(`  timings: heads ${result.timings.readHeadsMs} ms, verify ${result.timings.verifyMs} ms, total ${result.timings.totalMs} ms`);
