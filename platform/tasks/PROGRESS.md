@@ -12,7 +12,7 @@ Branch: **batch-a-ledger-safety**. Base: `a4c26a1` (T-1.5 accepted, 251 tests, t
 | Step 0 persist docs | **done** | `a149077` | `git log --oneline -1` | — |
 | A0 `pnpm verify` + `self-audit.sh` | **done** | `b279baf` | `bash scripts/verify-all.sh` → `VERIFY OK: 8 steps, a149077` | — |
 | A1 PII in the ledger | **done** | this commit | `npx vitest run db/test/ledger-pii.test.ts` → `Tests 8 passed (8)`; full suite `24 files / 258 passed` | A2 |
-| A2 set-based replay | not started | — | — | differential test vs the quadratic oracle |
+| A2 set-based replay | **done** | this commit | `authz-replay-bench` → `replayMs 3015` at 110k rows / 1.1M events; `Tests 2 passed (2)` | A3 |
 | A3 fingerprint v2 | not started | — | — | pg_auth_members, role attributes, proacl |
 | A4 ten-proof mapping | not started | — | — | table at the top of db/test/authz-state.test.ts |
 
@@ -25,14 +25,21 @@ Two defects were found by the task's own tests: `record "old" has no field "pii_
 column on all six tables → read it through the jsonb image) and `digest_mismatch` (live digest not projected → §7 of
 0011 projects both sides). Mutation check: unsalted digest fails exactly the salt proof.
 
+## A2 outcome (done)
+Migration `0012_authz_replay_setbased.sql` (fold + partial index), `db/test/sql/authz_replay_oracle.sql` (the old
+quadratic body, test-only), `db/test/authz-replay-differential.test.ts` (5 seeds x 3 tenants x 40 ops, 4 bounds),
+`scripts/authz-replay-bench.ts`, `docs/decisions/0015-set-based-replay.md`, `tasks/audits/AUDIT-A2.md`.
+Numbers: replay 3,015 ms at 110,001 rows / 1,100,001 events; reconcile 11.8 s; restore drill at 123 MB PASS with
+`authz reconciled in 26986 ms`.
+
 ## Next exact steps
-1. **A2** — set-based `app.authz_replay()` in a new migration `0012_authz_replay_setbased.sql`: `DISTINCT ON
-   (object_type, object_id) ... ORDER BY object_type, object_id, seq DESC` over `action like 'authz.row.%'`,
-   drop rows whose last action is `authz.row.delete`, join nothing else. Keep the quadratic version as a
-   test-only oracle (`db/test/sql/authz_replay_oracle.sql`), differential test with fixed seeds, mutation by
-   deliberately breaking the fold. `EXPLAIN (ANALYZE, BUFFERS)` into ADR-0015 (new ADR: replay algorithm +
-   sizing). Size at 110k distinct rows / 1M events, target < 30 s.
-2. A3 fingerprint v2, A4 ten-proof mapping table, then the Level 2 audit `scripts/self-audit.sh A`.
+1. **A3** — `app.schema_fingerprint()` v2: add `pg_auth_members`, role attributes (`rolsuper`, `rolbypassrls`,
+   `rolcanlogin`, `rolinherit`) and `proacl` for the app/anchor schemas. Three failing-first proofs (grant
+   `ios_anchor` to a new role; alter a role attribute; grant EXECUTE on an anchor function to `ios_app`). The
+   verifier must accept v1 manifests as v1 and report the version it used.
+2. **A4** — the owner's ten proofs mapped to test names in a table at the top of `db/test/authz-state.test.ts`
+   (source `tasks/REVIEW-NOTES.md`), adding the missing ones failing-first, and marking derived-vs-owner honestly.
+3. Then the Level 2 audit `bash scripts/self-audit.sh A` + J1–J6, A-a…A-e, red team.
 
 ## Open questions / assumptions
 - `pnpm verify` needs a clean tree, so: commit → gate → push (recorded in AUDIT-A0.md).

@@ -12,13 +12,13 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
-| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Batch A (MASTER-BRIEF) is in progress on `batch-a-ledger-safety`: A0 gate done, **A1 ledger PII done** (0.8.2, migration 0011, ADR-0014), A2 set-based replay / A3 fingerprint v2 / A4 ten-proof map next. Next migration number is **0012** |
+| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Batch A (MASTER-BRIEF) is in progress on `batch-a-ledger-safety`: A0 gate done, **A1 ledger PII done** (0.8.2, migration 0011, ADR-0014), **A2 set-based replay done** (0.8.3, migration 0012, ADR-0015: 3,015 ms at 110k rows / 1.1M events), A3 fingerprint v2 / A4 ten-proof map next. Next migration number is **0013** |
 | Open, from T-1.5 | `app.authz_replay()` is quadratic in **distinct rows** (measured: 3.5 s at 2M events/661 rows; did not finish in 20 min at 110k rows). Recorded in ADR-0013, not tuned — needs the owner's decision on whether the set-based rewrite is T-1.6 or Phase 0f |
 | Then | **Phase 0e** (tenant + first-admin bootstrap, and the write screens — provisioning is audited for free now that the triggers exist) · **Phase 0f** (T6 config versioning per ADR-0007, T7 classification of restricted `date_of_birth`, T8 consent, then Gate 0 exit) · then close the three hard gates once the accounts exist (off-host encrypted backup, append-only anchor store, reconciliation on a real tenant). Token refresh and the BFF cookie move are Gate 2 (ADR-0010) |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **258 tests in 24 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.2 commit: **258 tests in 24 files** (db + api + scripts; 251 before A1). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **261 tests in 25 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.3 commit: **261 tests in 25 files** (db + api + scripts; 251 before Batch A). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
 | Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
@@ -38,6 +38,39 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## 0.8.3-hardening-a2 — 2026-11-28 — Replay the ledger as a fold (A2, ADR-0015)
+MASTER-BRIEF A2. No features were added. ADR first: `docs/decisions/0015-set-based-replay.md`.
+
+**The wall this removes.** `app.authz_replay()` looped over every event and called `jsonb_set()` on a growing object,
+so its cost was events × distinct rows: 3.5 s at 2M events/661 rows, and it did not finish in 20 minutes at 110,000
+distinct rows. The anchor workflow reconciles **before** signing and the restore drill reconciles **after** restoring,
+so that was a wall in front of any real tenant.
+
+**The change.** The state a ledger implies is "the last event per row", which is a fold, and a fold is one statement:
+`DISTINCT ON (object_type, object_id) … ORDER BY object_type, object_id, seq DESC`, then drop rows whose last event is
+a delete. Same signature, same columns, same meaning of `p_to_seq`; the digest, the diff, the manifest and the verifier
+did not change. A partial index `audit_event_authz_fold_idx (tenant_id, object_type, object_id, seq desc) WHERE action
+like 'authz.row.%'` is what makes the fold an index walk instead of a sort.
+
+| Task | What changed | Where |
+|---|---|---|
+| ADR-0015 | The measured problem, the fold, why the index is part of the decision, the differential method, sizing, `EXPLAIN`, consequences, limits | `docs/decisions/0015-set-based-replay.md` |
+| Migration 0012 | Set-based `app.authz_replay()`; the partial fold index | `db/migrations/0012_authz_replay_setbased.sql` |
+| Oracle | The quadratic implementation kept verbatim, test-only, under `app.authz_replay_oracle()` | `db/test/sql/authz_replay_oracle.sql` |
+| Tests | Randomized differential test: 5 fixed seeds × 3 tenants × 40 operations (inserts, updates, deletes, re-inserts), compared at head and three earlier bounds, plus a hand-written delete-then-reinsert case | `db/test/authz-replay-differential.test.ts` |
+| Bench | `scripts/authz-replay-bench.ts` — seeds through the triggers, times the fold, prints the plan, opt-in oracle timing | `scripts/authz-replay-bench.ts` |
+| Audit | Level 1 micro-audit M1–M7, verdict PASS | `tasks/audits/AUDIT-A2.md` |
+
+**Proven, not claimed.** At 110,000 distinct rows and 1,100,001 events: `replayMs 3015`, `replayDigestMs 3023` (target
+30,000). The anchor workflow's pre-signing reconcile at that size: `AUTHZ STATE RECONCILES: 1 tenant(s), 110001 rows,
+0 findings` in 11.8 s. The restore drill at 123 MB / 1,280,017 rows: `DRILL CHECK OK`, `authz reconciled in 26986 ms`.
+Mutation: taking the first event instead of the last fails both tests (`Tests 2 failed (2)`), the randomized one
+printing its seed.
+
+**Recorded limitation.** The fold still reads every `authz.row.*` event of the tenant up to the bound; that is what
+exactness costs. A checkpoint would need its own ADR, because a checkpoint that disagrees with the ledger is exactly
+the failure the reconciler exists to catch.
+---
 ## 0.8.2-hardening-a1 — 2026-11-28 — No personal values in the ledger (A1, ADR-0014)
 MASTER-BRIEF A1. No features were added. ADR written first: `docs/decisions/0014-pii-in-the-ledger.md`.
 
