@@ -40,6 +40,16 @@ jobs:
       - run: pnpm typecheck
       - name: "Lint (api + db + scripts with --max-warnings 0, then web)"
         run: pnpm lint
+      - name: "PostgreSQL 17 client (the restore drill's pg_dump must match the server major)"
+        run: |
+          set -eu
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          pg_dump --version
       - name: "Tests (db - Gate 0 tenant-isolation negative tests; web - data rules, pages, Spike conformance)"
         run: pnpm test
       - name: "Trust checklist (generated from the test reports; a check without a covering test is 'unverified')"
@@ -137,13 +147,27 @@ jobs:
       - name: "Readiness tells the truth when the database goes away (and recovers)"
         run: |
           set -eu
+          # "Recovered" must not mean "the API restarted". With a restart: policy in compose.yaml a crashed
+          # API would come back by itself and this step would still pass, hiding exactly the pool-guard
+          # regression it exists to catch. So pin the container identity: same StartedAt, RestartCount 0.
+          api_id=$(docker compose ps -q api)
+          before=$(docker inspect -f '{{.RestartCount}} {{.State.StartedAt}}' "$api_id")
+          echo "api container before: $before"
+          test "$(echo "$before" | cut -d' ' -f1)" = "0"
+
+          stopped_ms=$(date +%s%3N)
           docker compose stop postgres
           for i in $(seq 1 20); do
             code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/health/ready || true)
             [ "$code" = 503 ] && break; sleep 1
           done
-          echo "readiness with postgres stopped: $code"
+          elapsed_ms=$(( $(date +%s%3N) - stopped_ms ))
+          echo "readiness with postgres stopped: $code after ${elapsed_ms}ms"
           test "$code" = 503
+          # Bounded, not merely correct: DB_CONNECT_TIMEOUT_MS (default 5000) bounds the pool, so a
+          # black-holed database cannot leave readiness hanging. 15s is the stated bound (2x the timeout
+          # plus the wait loop's own granularity).
+          test "$elapsed_ms" -lt 15000
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/health)" = 200   # liveness unaffected
           docker compose logs --no-color api | grep -m1 'database_unreachable'
           docker compose start postgres
@@ -153,6 +177,12 @@ jobs:
           done
           echo "readiness after postgres restarted: $code"
           test "$code" = 200
+
+          after=$(docker inspect -f '{{.RestartCount}} {{.State.StartedAt}}' "$api_id")
+          echo "api container after:  $after"
+          test "$(echo "$after" | cut -d' ' -f1)" = "0"
+          test "$before" = "$after"
+          echo "ASSERT OK: the API never restarted (RestartCount 0, StartedAt unchanged) and 503 arrived in ${elapsed_ms}ms"
       - name: "A failing migration stops the stack loudly (edited history)"
         run: |
           set -eu

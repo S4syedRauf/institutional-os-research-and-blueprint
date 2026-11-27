@@ -9,6 +9,9 @@ const Env = z.object({
   // Must connect as the ios_app role (NOBYPASSRLS, owns nothing); start-up verifies this.
   DATABASE_URL: z.url(),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+  // Bound on acquiring a connection from the pool. pg's default (0) waits forever, which turns an
+  // unreachable database into hung requests instead of a 503 from /health/ready (T-1.2 b).
+  DB_CONNECT_TIMEOUT_MS: z.coerce.number().int().min(100).max(30_000).default(5_000),
   // Only for local development against a plain-http IdP. Never in production.
   // Exact browser origins allowed to call the API (comma-separated). Default: none (no cross-origin access).
   CORS_ORIGINS: z.string().default('')

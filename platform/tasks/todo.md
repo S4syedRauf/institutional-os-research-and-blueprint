@@ -64,6 +64,25 @@ Done = the acceptance command passes and its output is recorded in CHANGELOG. Ne
 ## [x] T-1.2 Deployment (Dockerfile, compose, health/ready) — 0.7.0. `compose-e2e` green in run 46019941553: build 63s, api 375MB / web 77.3MB, cold readiness 29.3s, real Keycloak PKCE sign-in, DB-down 503 + recovery, edited-history 503, teardown OK. Found and fixed two defects: missing `basic` client scope (`sub: null`) and the API dying when an idle pg client was reaped
 ## [ ] T-1.3 Backup / restore drill
 ## [ ] T-1.4 Anchor the audit ledger
+## [ ] Phase 0d carry-overs from the pool crash (crash behaviour was never designed)
+## [ ]   - SIGTERM: close Fastify first, then the pool (today `main.ts` awaits `app.close()` then `pool.end()`; assert in-flight requests finish)
+## [ ]   - a logged `unhandledRejection` handler (and `uncaughtException`): a crash must be a decision, not a default
 ## [ ] T-2.1 Consent · T-2.2 Classification · T-2.3 Config versioning · T-2.4 Relationship coverage + OpenFGA model test · T-2.5 Red-team session + ASVS L2
 ## [ ] T-3.1–T-3.4 Specs (sync contract, ADR-0008 PWA vs Expo, performance budgets, Gate 1 spec)
 ## [ ] T-4.1–T-4.4 Gate 1 vertical (only after Phases 0–2 pass)
+
+## HARD GATE — real student data
+No real student, guardian or staff record enters any database this project runs until BOTH are true:
+
+1. An **off-host, encrypted, versioned backup** exists, with a **write-only credential** that is not the one the
+   application server holds, at a different provider or account than the server, so the two cannot fail together.
+   Client-side encryption (e.g. `age`) with a key held outside the bucket's credential chain, and the drill must
+   prove the **decryption key is retrievable** — a perfect backup with a lost key is a total loss.
+2. **One real drill has passed against that backup**, not against synthetic data: restored into a scratch
+   instance, per-table counts matched, audit chain verified, measured duration recorded.
+
+Until then, drill A (synthetic, weekly, `restore-drill.yml`) is the only drill that exists.
+RPO with a nightly dump: **up to 24 hours**. RTO: **unmeasured** — the synthetic durations are a lower bound, not
+a claim; run `restore-drill.yml` with `persons=1000000` for a sizing basis. PITR (WAL archiving) is a Gate 1
+decision. Drill B's credential decision is to be taken together with D4 (the audit anchor), with separate
+credentials and ideally separate buckets.
