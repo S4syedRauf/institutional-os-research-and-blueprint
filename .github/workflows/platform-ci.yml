@@ -36,6 +36,10 @@ jobs:
           cache-dependency-path: platform/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - name: Tests (includes Gate 0 tenant-isolation negative tests)
+      - name: Lint (web, Spike Admin core + institution-os modules)
+        run: pnpm lint
+      - name: Tests (db: Gate 0 tenant-isolation negative tests; web: data rules, pages, Spike conformance)
         run: pnpm test
+      - name: Build (web)
+        run: pnpm build
       - run: pnpm audit --prod --audit-level high
