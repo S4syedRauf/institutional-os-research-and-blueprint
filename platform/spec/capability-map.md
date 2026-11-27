@@ -17,7 +17,7 @@ Codename rule: the product ships as **institution-os** until the naming gate in 
 | `consent` | 0 | Purpose-bound consent records, withdrawal propagation, evidence | tenancy, audit, people |
 | `classification` | 0 | Data classes (public / internal / restricted / sealed) enforced at the API boundary | authz, audit |
 | `ops-trust` | 0 | Backup + restore drill script, health and status endpoint | tenancy |
-| `design-system` | 0 | Spike Admin UI System based component layer, accessibility gates | — (waits for access to the Spike repo) |
+| `design-system` | 0 | Spike Admin UI System based component layer, accessibility gates. **Started (W1):** core vendored at 9d6b5f2 in `apps/web`, shared blocks in `apps/web/src/components/ios`, conformance tests | — |
 | `people` | 1 | Person, Household, Relationship, ExternalIdentifier (APAAR/PEN/UDISE/UPN) with provenance, custody rules | tenancy, authz, audit |
 | `academic-structure` | 1 | AcademicYear, Term, Programme, Class, Section, Enrolment, rollover with preview | people, config-versioning |
 | `attendance` | 1 | Register, codes, daily/period sessions, offline-first "all present + exceptions" | academic-structure |
@@ -50,5 +50,5 @@ people ─┬─ fees
 
 ## Build order
 
-Gate 0: `tenancy` → `audit` → `identity` → `authz` → `config-versioning` → `classification` → `people` (minimal Person, needed by consent) → `consent` → `ops-trust` → `design-system` (blocked on Spike access).
+Gate 0: `tenancy` → `audit` → `identity` → `authz` → `config-versioning` → `classification` → `people` (minimal Person, needed by consent) → `consent` → `ops-trust` → `design-system` (W1 shell done, see CHANGELOG 0.2.0-web-shell).
 Gate 1: `people` (full) → `academic-structure` → `attendance` → `web-app` first screens → `cover` → `assessment` → `fees` → `messaging` → `deadlines` → `office-desk` → `documents` → `continuity`.

@@ -9,7 +9,7 @@ Read in this order before touching code:
 
 Workflow: addyosmani/agent-skills lifecycle — spec → plan → build in thin vertical slices → test (red/green) → review → commit → update `CHANGELOG.md` → push.
 
-UI rule: every screen is built only from the **Spike Admin UI System** (github.com/ssrauf/spike-admin-ui-system, the Spike Admin group only — not the other component groups in that repository).
+UI rule: every screen is built only from the **Spike Admin UI System** (github.com/ssrauf/spike-admin-ui-system, the Spike Admin group only — not the other component groups in that repository). The core is vendored verbatim in `apps/web` (upstream commit in `apps/web/SPIKE_COMMIT`); read `apps/web/SPIKE-PROVENANCE.md` first. Never hand-edit a vendored file: change `apps/web/scripts/adapt-spike-core.py`. New screens go in `apps/web/src/modules/ios-<id>/` (README.md, routes.tsx, images.ts, pages/) and must pass `src/config/conformance.test.ts` (theme tokens only, icons via `@/icons`, images via `<ImageSlot id>`, header comment) in light, dark and RTL.
 
 Hard rules:
 - Touch tenant data only through `withTenant()` (`packages/db/src/tenant.ts`). Never connect the API as a table owner or a BYPASSRLS role.

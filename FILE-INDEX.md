@@ -1,6 +1,6 @@
 # File Index
 
-Every file in this repository (135 files), grouped by folder, with its full GitHub link.
+Every research and blueprint file in this repository (135 files), grouped by folder, with its full GitHub link. The `platform/` build tree is listed by its entry points in the last section.
 
 Master index: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/README.md
 
@@ -249,3 +249,19 @@ Master index: https://github.com/S4syedRauf/institutional-os-research-and-bluepr
 |---|---|
 | FILE-INDEX.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/FILE-INDEX.md |
 | README.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/README.md |
+## platform (build, entry points)
+| File or folder | Full link |
+|---|---|
+| platform/README.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/README.md |
+| platform/CHANGELOG.md (build log and resume point) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/CHANGELOG.md |
+| platform/AGENTS.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/AGENTS.md |
+| platform/CONSTRAINTS.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/CONSTRAINTS.md |
+| platform/spec/ | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/spec |
+| platform/tasks/ | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/tasks |
+| platform/docs/decisions/ (ADRs) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/docs/decisions |
+| platform/db/migrations/ | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/db/migrations |
+| platform/packages/db/ | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/packages/db |
+| platform/apps/web/ (Spike Admin web console) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/apps/web |
+| platform/apps/web/SPIKE-PROVENANCE.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/web/SPIKE-PROVENANCE.md |
+| platform/apps/web/docs/screenshots/ | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/apps/web/docs/screenshots |
+| .github/workflows/platform-ci.yml | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/.github/workflows/platform-ci.yml |

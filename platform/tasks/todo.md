@@ -2,43 +2,52 @@
 
 Plan: `tasks/plan.md` · Spec: `spec/SPEC-trust-spine.md` · Status legend: [ ] open, [x] done (commit hash in CHANGELOG)
 
-## T1 Workspace scaffold
+## [x] T1 Workspace scaffold — done in 0.1.0-gate0.1 (b3cde54)
 - Acceptance: `pnpm install`, `pnpm -r typecheck` and `pnpm test` succeed on an empty suite; CI workflow exists.
 - Verify: commands exit 0.
 - Files: package.json, pnpm-workspace.yaml, tsconfig.base.json, vitest config, .github/workflows/platform-ci.yml
 
-## T2 Tenancy schema + RLS
+## [x] T2 Tenancy schema + RLS — done in 0.1.0-gate0.1 (b3cde54)
 - Acceptance: tables `tenant`, `org_unit` (ltree path), `person` (minimal) with RLS forced; app role cannot see rows without context, sees only own tenant with context, and only its subtree when scoped.
 - Verify: `db/test/rls.test.ts` passes.
 - Files: db/migrations/0001_roles_extensions.sql, 0002_tenancy.sql, packages/db/src/*, db/test/rls.test.ts
 
-## T3 Audit ledger
+## [x] T3 Audit ledger — done in 0.1.0-gate0.1 (b3cde54)
 - Acceptance: append-only; hash chain per tenant; tamper detected by `verify_audit_chain`; RLS applies.
 - Verify: `db/test/audit.test.ts`.
 - Files: db/migrations/0003_audit.sql, db/test/audit.test.ts
 
-## T4 API skeleton
+## [ ] T4 API skeleton
 - Acceptance: `GET /health` 200; protected routes 401 without a valid OIDC token; context derived only from verified claims.
 - Verify: `apps/api/test/auth.test.ts`.
 - Files: apps/api/src/main.ts, app.module.ts, identity/*, apps/api/test/*
 
-## T5 Grants + relationships + person access
+## [ ] T5 Grants + relationships + person access
 - Acceptance: campus grant reads own campus only; group grant reads all; guardian reads own child only (404 otherwise); red-team suite green.
 - Verify: `apps/api/test/isolation.redteam.test.ts`.
 - Files: db/migrations/0004_authz.sql, apps/api/src/authz/*, people/*
 
-## T6 Config versioning
+## [ ] T6 Config versioning
 - Acceptance: overlap rejected; as-of resolution correct; inherited by org path; change audited.
 - Verify: `db/test/config.test.ts`, `apps/api/test/config.test.ts`.
 
-## T7 Classification
+## [ ] T7 Classification
 - Acceptance: restricted fields omitted without grant; restricted read audited.
 - Verify: `apps/api/test/classification.test.ts`.
 
-## T8 Consent
+## [ ] T8 Consent
 - Acceptance: grant/withdraw; `has_consent` false after withdrawal; audited.
 - Verify: `apps/api/test/consent.test.ts`.
 
-## T9 Backup/restore drill
+## [ ] T9 Backup/restore drill
 - Acceptance: script restores into scratch DB, counts match, audit chain valid.
 - Verify: `bash ops/backup-restore-drill.sh` exits 0.
+## [x] W1 Web shell on the Spike Admin UI System — done in 0.2.0-web-shell
+- Acceptance: Spike Admin core vendored verbatim and adapted only by script; 6 screens (Overview, Structure, People, Relationships, Roles & Access, Audit Ledger) plus sign-in on a `PlatformApi` mock that uses the migration-0003 hash-chain rule; light, dark and RTL with 0 console errors; Spike conformance tests green.
+- Verify: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`; `python3 apps/web/scripts/snap.py`.
+- Files: apps/web/** (see apps/web/SPIKE-PROVENANCE.md)
+## [ ] W2 HTTP adapter for PlatformApi (after T4/T5)
+- Acceptance: `createHttpApi()` implements `PlatformApi` against apps/api with the OIDC bearer token; `App.tsx` swaps the mock; page tests run against both adapters.
+- Verify: `apps/web/src/data-access/http.test.ts`.
+## [ ] W3 Docs for the design system
+- Files: spec/SPEC-design-system.md, docs/decisions/0008-frontend-spike-admin.md, apps/web/README.md
