@@ -233,8 +233,8 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
   let readHeadsMs: number;
   let verifyMs: number;
   let authzMs = 0;
-  let schemaFingerprint: string | undefined;
-  let schemaFingerprintVersionUsed: 1 | 2 = 1;
+  /** The fingerprint and the algorithm that produced it, read once, carried together. */
+  let fingerprintClaim: { fp: string; version: 1 | 2 } | undefined;
   try {
     // The producer is not the API and not a superuser session doing DML: it drops to ios_anchor, which can
     // execute three functions and read nothing else.
@@ -296,9 +296,9 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
         head.authzRows = Number(r.row_count);
       }
       const fp = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
-      schemaFingerprint = fp.rows[0]?.fp;
-      schemaFingerprintVersionUsed = await schemaFingerprintVersion(client);
-      if (!schemaFingerprint) failures.push('schema_fingerprint_unavailable');
+      const fpValue = fp.rows[0]?.fp;
+      if (fpValue) fingerprintClaim = { fp: fpValue, version: await schemaFingerprintVersion(client) };
+      else failures.push('schema_fingerprint_unavailable');
       authzMs = Date.now() - t2;
     }
   } finally {
@@ -316,7 +316,7 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
     keyId: opts.keyId,
     prevManifestSha256: previous?.sha256 ?? null,
     tenants: heads,
-    ...(schemaFingerprint ? { schemaFingerprint, schemaFingerprintVersion: schemaFingerprintVersionUsed } : {}),
+    ...(fingerprintClaim ? { schemaFingerprint: fingerprintClaim.fp, schemaFingerprintVersion: fingerprintClaim.version } : {}),
   };
   const manifest = signManifest(body, opts.privateKeyPem);
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
@@ -360,8 +360,8 @@ export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<Ack
   const client = new pg.Client({ connectionString: opts.databaseUrl, connectionTimeoutMillis: 10_000 });
   await client.connect();
   let heads: TenantHead[];
-  let schemaFingerprint: string | undefined;
-  let schemaFingerprintVersionUsed: 1 | 2 = 1;
+  /** The fingerprint and the algorithm that produced it, read once, carried together. */
+  let fingerprintClaim: { fp: string; version: 1 | 2 } | undefined;
   try {
     await client.query('set role ios_anchor');
     const { rows } = await client.query<{ tenant_id: string; seq: string; hash: string }>(
@@ -379,8 +379,8 @@ export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<Ack
       }
     }
     const fp = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
-    schemaFingerprint = fp.rows[0]?.fp;
-    schemaFingerprintVersionUsed = await schemaFingerprintVersion(client);
+    const fpValue = fp.rows[0]?.fp;
+    if (fpValue) fingerprintClaim = { fp: fpValue, version: await schemaFingerprintVersion(client) };
   } finally {
     await client.query('reset role').catch(() => undefined);
     await client.end();
@@ -402,7 +402,7 @@ export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<Ack
     keyId: opts.keyId,
     prevManifestSha256: previous.sha256,
     tenants: heads,
-    ...(schemaFingerprint ? { schemaFingerprint, schemaFingerprintVersion: schemaFingerprintVersionUsed } : {}),
+    ...(fingerprintClaim ? { schemaFingerprint: fingerprintClaim.fp, schemaFingerprintVersion: fingerprintClaim.version } : {}),
   };
   const manifest = signManifest(body, opts.privateKeyPem, {
     from: previous.manifest.tenants,
