@@ -12,13 +12,13 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
-| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Next migration number is **0011** |
+| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Batch A (MASTER-BRIEF) is in progress on `batch-a-ledger-safety`: A0 gate done, **A1 ledger PII done** (0.8.2, migration 0011, ADR-0014), A2 set-based replay / A3 fingerprint v2 / A4 ten-proof map next. Next migration number is **0012** |
 | Open, from T-1.5 | `app.authz_replay()` is quadratic in **distinct rows** (measured: 3.5 s at 2M events/661 rows; did not finish in 20 min at 110k rows). Recorded in ADR-0013, not tuned — needs the owner's decision on whether the set-based rewrite is T-1.6 or Phase 0f |
 | Then | **Phase 0e** (tenant + first-admin bootstrap, and the write screens — provisioning is audited for free now that the triggers exist) · **Phase 0f** (T6 config versioning per ADR-0007, T7 classification of restricted `date_of_birth`, T8 consent, then Gate 0 exit) · then close the three hard gates once the accounts exist (off-host encrypted backup, append-only anchor store, reconciliation on a real tenant). Token refresh and the BFF cookie move are Gate 2 (ADR-0010) |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **251 tests in 23 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.0 commit: **251 tests in 23 files** (db + api + scripts). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **258 tests in 24 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.2 commit: **258 tests in 24 files** (db + api + scripts; 251 before A1). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
 | Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
@@ -38,6 +38,43 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## 0.8.2-hardening-a1 — 2026-11-28 — No personal values in the ledger (A1, ADR-0014)
+MASTER-BRIEF A1. No features were added. ADR written first: `docs/decisions/0014-pii-in-the-ledger.md`.
+
+**The defect, verified on a real database before it was fixed.** Migration 0010 stored `to_jsonb(NEW)` verbatim, so
+every `person` event carried `given_name`, `family_name` and `date_of_birth` in plaintext, and every `account` event
+carried the OIDC `subject` — inside an append-only, hash-chained table that can never be updated or deleted. Minors'
+data, in a table that cannot honour an erasure request. Pasted from the pre-fix ledger: `"given_name": "A1",
+"family_name": "drill", "date_of_birth": "2010-01-02"`.
+
+**The rule now enforced in the database, not in the application.** The trigger projects an image through
+`app.authz_projection()` before it is written: `person` loses `given_name`, `family_name`, `date_of_birth` and the salt
+and gains `pii`, a salted digest; `account` loses `subject` and gains `subject_sha256`; the six other tables are
+untouched. The salt is 32 random bytes per row in `person.pii_salt` and **never** enters the ledger, which is what
+turns a 30,000-value enumeration of a date of birth into a dead end. Erasure is a supported write: values and salt
+nulled, `pii_erased_at` set, `person_erasure_shape` making a half-erasure unreachable, and a distinct
+`authz.row.erase` action that reconciliation treats as the valid end state.
+
+| Task | What changed | Where |
+|---|---|---|
+| ADR-0014 | Redaction in the DB, per-row salt, erasure protocol, `account.subject` decision + its condition, history not rewritten, threat model, what is NOT protected, alternatives | `docs/decisions/0014-pii-in-the-ledger.md` |
+| Migration 0011 | `person.pii_salt`, `person.pii_erased_at`, `person_erasure_shape`; `app.person_pii_digest()`, `app.authz_projection()`; rewritten `app.authz_row_change()` (projection, `changed` column names, `authz.row.erase`), `app.authz_baseline()`, `app.authz_state_diff()`, `app.authz_state_digest()` | `db/migrations/0011_pii_redaction.sql` |
+| Tests | 8 tests: PII scan of the whole ledger text, changed-column-names proof, account subject proof, reconciliation still passes, erasure end-to-end, explicit erase event, half-erasure refused, and the load-bearing-salt proof | `db/test/ledger-pii.test.ts` |
+| Docs | Level 1 micro-audit M1–M8, verdict PASS | `tasks/audits/AUDIT-A1.md` |
+
+**Proven, not claimed.** Red first: 5 failed / 1 passed before 0011 existed. Mutation: making the digest unsalted
+fails exactly the salt proof (`Tests 1 failed | 7 passed`). Green: `Tests 8 passed (8)`, full suite
+`Test Files 24 passed (24) / Tests 258 passed (258)` (251 + 7).
+
+**Two defects the task's own tests caught before the commit.** (1) `record "old" has no field "pii_salt"` — the
+trigger read a person-only column on all six tables; it now reads the field through the jsonb image. (2)
+`digest_mismatch` — the live digest was still computed over raw rows while the replay digest used projections, so
+every tenant with a person in it disagreed; §7 of 0011 projects both sides.
+
+**Recorded limitation.** History written before 0011 still holds plaintext images. It is synthetic fixture data and
+was not rewritten: rewriting the ledger would break the chain the design rests on. Erasure bounds what is
+recoverable from a ledger dump; it cannot retract a digest that has already left.
+---
 ## 0.8.1-hardening-a0 — 2026-11-28 — The local gate (A0)
 MASTER-BRIEF 0.2/0.10. No product change. Nothing is pushed unless `pnpm verify` exits 0 locally, and the batch gate has a script instead of a promise.
 
