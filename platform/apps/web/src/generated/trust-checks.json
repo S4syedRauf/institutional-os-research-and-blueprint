@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-27T16:14:30.000Z",
-  "commit": "fd61f60ac80a9e7b5116ee812166036a175d91c3",
+  "generatedAt": "2026-11-27T19:32:16.000Z",
+  "commit": "11345b995b4a1d9973af1537507cdb86bee9c21f",
   "totals": {
     "proven": 11,
     "failing": 0,
@@ -187,11 +187,12 @@
       "title": "Backup restore drill",
       "proof": "Dump as superuser, restore into a fresh empty database, per-table counts match, RLS forced, policies and audit triggers intact, ios_app still least-privilege, audit chain verifies per tenant and continues after a new event; a corrupted dump and a pre-dump audit edit both fail the drill (T-1.3)",
       "status": "proven",
-      "matched": 6,
+      "matched": 7,
       "failed": 0,
-      "reason": "6 covering tests passed",
+      "reason": "7 covering tests passed",
       "evidence": [
         "db/test/restore-drill.test.ts > restore drill a corrupted dump whose manifest hash was rewritten still fails at restore (restore_failed) [passed]",
+        "db/test/restore-drill.test.ts > restore drill a restore of a truncated ledger fails the anchor check until the rollback is acknowledged [passed]",
         "db/test/restore-drill.test.ts > restore drill a role_grant row changed after the manifest was recorded fails the content digest [passed]",
         "db/test/restore-drill.test.ts > restore drill an audit row edited by a superuser before the dump fails the chain check [passed]",
         "db/test/restore-drill.test.ts > restore drill an empty dump fails instead of passing vacuously [passed]",
@@ -202,20 +203,27 @@
     {
       "id": "audit-anchor",
       "title": "External audit anchor",
-      "proof": "Signed hourly manifest of per-tenant chain heads published to an append-only store; producer refuses to sign a broken chain; verifier checks signature, manifest chain, anchored row hash, full chain from genesis, staleness and tenant set; a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check (T-1.4, ADR-0012)",
+      "proof": "Signed hourly manifest of per-tenant chain heads published to an append-only store, chained by the previous manifest's sha256; producer walks from the anchored row inclusive (hourly) or from genesis (daily) and refuses to sign a broken chain; verifier checks signature, manifest chain, anchored row hash, full chain, forward chain, staleness, tenant set, and head-behind-anchor; signed rollback acknowledgements make a legitimate restore pass and an unacknowledged truncation fail (T-1.4, ADR-0012)",
       "status": "proven",
-      "matched": 8,
+      "matched": 15,
       "failed": 0,
-      "reason": "8 covering tests passed",
+      "reason": "15 covering tests passed",
       "evidence": [
-        "db/test/anchor.test.ts > audit anchor: an edited row proof 7: an audit row edited with its hash left alone is refused by the producer and caught by the verifier [passed]",
-        "db/test/anchor.test.ts > audit anchor: the central proof proof 8: a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check [passed]",
-        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 2: a manifest is produced and verified, then the next one chains to it [passed]",
-        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 3: a manifest whose body was edited fails its signature [passed]",
-        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 4: deleting a manifest breaks the chain between manifests [passed]",
-        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 5: an anchor older than the staleness bound is a finding, not a pass [passed]",
-        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 6: a tenant that appears after the last anchor is reported, not ignored [passed]",
-        "db/test/anchor.test.ts > audit anchor: the role boundary proof 1: ios_app cannot call app.audit_heads() (only ios_anchor can) [passed]"
+        "db/test/anchor.test.ts > audit anchor: a tenant that disappears proof 4: a tenant deleted while it has anchored heads is reported as vanished [passed]",
+        "db/test/anchor.test.ts > audit anchor: an edited head row an audit row edited with its hash left alone is refused by the producer and caught by the verifier [passed]",
+        "db/test/anchor.test.ts > audit anchor: continuity across runs (T-1.4 close-out, item 3) a second producer PROCESS chains to the first manifest and walks from the anchored row [passed]",
+        "db/test/anchor.test.ts > audit anchor: the central proof proof 2: a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check [passed]",
+        "db/test/anchor.test.ts > audit anchor: the eight proofs proof 1: a clean chain with anchors passes [passed]",
+        "db/test/anchor.test.ts > audit anchor: the eight proofs proof 5a: an edited manifest fails the signature [passed]",
+        "db/test/anchor.test.ts > audit anchor: the eight proofs proof 5b: removing a middle manifest breaks the manifest chain [passed]",
+        "db/test/anchor.test.ts > audit anchor: the eight proofs proof 6: an anchor older than the staleness bound makes the verifier fail [passed]",
+        "db/test/anchor.test.ts > audit anchor: the eight proofs proof 7: tampering after the last anchor is not detected (the documented window) [passed]",
+        "db/test/anchor.test.ts > audit anchor: the eight proofs proof 8: old manifests still verify under their own key id after a rotation [passed]",
+        "db/test/anchor.test.ts > audit anchor: the role boundary ios_app cannot call the anchor read surface (only ios_anchor can) [passed]",
+        "db/test/anchor.test.ts > audit anchor: truncation and rollback acknowledgements proof 3: a tail truncation with a self-consistent chain fails as head_behind_anchor [passed]",
+        "db/test/anchor.test.ts > audit anchor: truncation and rollback acknowledgements rollback proof a: a legitimate rollback WITH an acknowledgement passes [passed]",
+        "db/test/anchor.test.ts > audit anchor: truncation and rollback acknowledgements rollback proof b: the same rollback WITHOUT an acknowledgement fails [passed]",
+        "db/test/anchor.test.ts > audit anchor: truncation and rollback acknowledgements rollback proof c: an acknowledgement for the WRONG seq fails [passed]"
       ]
     }
   ]

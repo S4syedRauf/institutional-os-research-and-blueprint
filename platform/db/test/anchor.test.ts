@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -32,12 +33,13 @@ import { ADMIN_URL, APP_PASSWORD } from './env.js';
  * Beyond the eight: the role boundary, the head-row edit (hash left alone), and the rollback acknowledgements
  * the review asked for (legitimate ack passes; no ack fails; ack for the wrong seq fails).
  *
- * Five private databases, because the destructive proofs must not share state:
+ * Six private databases, because the destructive proofs must not share state:
  *   ios_anchor_src       proofs 1, 5, 6, 8, 7 (in that order; 7 mutates last)
  *   ios_anchor_edit      an audit row edited with its hash left alone
  *   ios_anchor_rehashed  the whole chain rewritten and re-hashed (proof 2)
  *   ios_anchor_trunc     tail truncation, then the three rollback cases (proof 3 + ack proofs)
  *   ios_anchor_deleted   a tenant deleted with anchored heads (proof 4)
+ *   ios_anchor_chain     two producer PROCESSES over one ledger: continuity across runs, not inside one
  */
 const ROOT = resolve(import.meta.dirname, '../..');
 const SRC_DB = 'ios_anchor_src';
@@ -45,6 +47,8 @@ const EDIT_DB = 'ios_anchor_edit';
 const REHASH_DB = 'ios_anchor_rehashed';
 const TRUNC_DB = 'ios_anchor_trunc';
 const DELETED_DB = 'ios_anchor_deleted';
+/** The ledger outlives two producer processes here, which is the only place cross-run continuity is real. */
+const CHAIN_DB = 'ios_anchor_chain';
 const tmp = mkdtempSync(join(tmpdir(), 'ios-anchor-test-'));
 const keysDir = join(tmp, 'keys');
 const privateKeyFile = join(keysDir, 'test.pem');
@@ -121,6 +125,21 @@ async function truncateTail(db: string, keepSeq: number): Promise<void> {
   }
 }
 
+/** Append `n` audit events to one tenant through the trigger, the way real activity arrives. */
+async function appendEvents(db: string, tenant: string, n: number): Promise<void> {
+  const c = new pg.Client({ connectionString: dbUrl(db) });
+  await c.connect();
+  try {
+    await c.query("select set_config('app.tenant_id', $1, false)", [tenant]);
+    await c.query(
+      `insert into audit_event (tenant_id, seq, occurred_at, action, object_type, object_id, detail, hash)
+       select $1, 0, now(), 'chain.append', 'anchor_test', 'append-' || g, jsonb_build_object('g', g), '\\x'
+         from generate_series(1, $2) g`, [tenant, n]);
+  } finally {
+    await c.end();
+  }
+}
+
 beforeAll(async () => {
   mkdirSync(keysDir, { recursive: true });
   const pair = generateAnchorKeyPair();
@@ -129,11 +148,11 @@ beforeAll(async () => {
   const rotated = generateAnchorKeyPair();
   writeFileSync(rotatedKeyFile, rotated.privateKeyPem);
   writeFileSync(join(keysDir, `${ROTATED_KEY_ID}.pub.pem`), rotated.publicKeyPem);
-  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB]) await buildDatabase(db);
+  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB, CHAIN_DB]) await buildDatabase(db);
 }, 300_000);
 
 afterAll(async () => {
-  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB]) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
+  for (const db of [SRC_DB, EDIT_DB, REHASH_DB, TRUNC_DB, DELETED_DB, CHAIN_DB]) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
 });
 
 describe('audit anchor: the role boundary', () => {
@@ -445,4 +464,53 @@ describe('audit anchor: a tenant that disappears', () => {
     const survivor = result.tenants.find((t) => t.tenantId !== victim);
     expect(survivor?.status).toBe('ok');
   }, 180_000);
+});
+
+describe('audit anchor: continuity across runs (T-1.4 close-out, item 3)', () => {
+  const store = storeFor('chain');
+
+  it('a second producer PROCESS chains to the first manifest and walks from the anchored row', async () => {
+    // The workflow cannot prove this: it re-creates its synthetic ledger every run, so a restored manifest
+    // points at rows that no longer exist (and the producer correctly refuses). Here the ledger persists and
+    // each producer is a separate OS process reading the store from disk — the real shape of two hourly runs.
+    const runCli = (resultFile: string): void => {
+      execFileSync(
+        process.execPath,
+        ['--import', 'tsx', 'scripts/anchor-produce.ts',
+          '--database-url', dbUrl(CHAIN_DB), '--store-dir', store, '--key-file', privateKeyFile,
+          '--key-id', KEY_ID, '--result', resultFile],
+        { cwd: ROOT, stdio: 'pipe', timeout: 90_000 },
+      );
+    };
+    const firstFile = join(tmp, 'chain-run-1.json');
+    const secondFile = join(tmp, 'chain-run-2.json');
+
+    runCli(firstFile);
+    const first = JSON.parse(readFileSync(firstFile, 'utf8')) as {
+      ok: boolean; key: string; manifest: Manifest; verified: { tenantId: string; fromSeq: number; toSeq: number }[];
+    };
+    expect(first.ok).toBe(true);
+    expect(first.manifest.prevManifestSha256).toBeNull();
+
+    // New activity arrives between the two runs, in both tenants.
+    for (const tenant of await tenants(CHAIN_DB)) await appendEvents(CHAIN_DB, tenant, 3);
+
+    runCli(secondFile);
+    const second = JSON.parse(readFileSync(secondFile, 'utf8')) as typeof first;
+    expect(second.ok).toBe(true);
+    // 1. The chain crosses the process boundary: the second manifest names the sha256 of the first FILE.
+    expect(second.manifest.prevManifestSha256).toBe(sha256Hex(readFileSync(join(store, first.key))));
+    // 2. It walked from the anchored row, inclusive, not from genesis: fromSeq is the anchored seq.
+    for (const v of second.verified) {
+      const anchored = first.manifest.tenants.find((t) => t.tenantId === v.tenantId);
+      expect(anchored).toBeDefined();
+      expect(v.fromSeq).toBe(anchored!.seq);
+      expect(v.toSeq).toBe(anchored!.seq + 3);
+    }
+    expect(second.verified.every((v) => v.fromSeq !== 0)).toBe(true);
+
+    const result = await verify(CHAIN_DB, store);
+    expect(result.failures).toEqual([]);
+    expect(result.ok).toBe(true);
+  }, 240_000);
 });

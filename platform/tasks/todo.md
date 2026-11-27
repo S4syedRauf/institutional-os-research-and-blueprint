@@ -82,16 +82,27 @@ No real student, guardian or staff record enters any database this project runs 
    instance, per-table counts matched, audit chain verified, measured duration recorded.
 
 Until then, drill A (synthetic, weekly, `restore-drill.yml`) is the only drill that exists.
-RPO with a nightly dump: **up to 24 hours**. RTO: **unmeasured** — the synthetic durations are a lower bound, not
-a claim; run `restore-drill.yml` with `persons=1000000` for a sizing basis. PITR (WAL archiving) is a Gate 1
-decision. Drill B's credential decision is to be taken together with D4 (the audit anchor), with separate
-credentials and ideally separate buckets.
+RPO with a nightly dump: **up to 24 hours**. PITR (WAL archiving) is a Gate 1 decision. Drill B's credential
+decision is to be taken together with D4 (the audit anchor), with separate credentials and ideally separate
+buckets.
 
-**RTO: unmeasured for ledger size.** The 2026-11-27 run (`persons=1000000`, **1,000 audit events**) measured the
-person table, not the ledger: `verify_audit_chain` took 11 ms over 500 events per tenant, and chain verification
-is O(audit rows), so that number says nothing about an institution's real ledger. Only a run with ~1,000,000
-audit events over 3+ tenants, seeded through the trigger, may be quoted as a basis — and even then it is
-"measured at N audit rows on a CI runner", nothing more. No tuning is applied to any sizing run.
+**RTO: measured at 1,000,002 audit rows** (run 46056515810, 2026-11-28; `persons=100000`,
+`audit_events=333334`, `tenants=3`, every audit row seeded through the trigger). Nothing more than that is
+claimed — a CI runner is not the target host, and no tuning was applied to make the number look better.
+
+| Stage | Time |
+|---|---|
+| Seed (1,000,002 audit events + 120,000 persons) | 38,902 ms |
+| `pg_dump` | 11,895 ms |
+| `pg_restore` into a fresh database | 15,057 ms |
+| Per-table content digests | 6,358 ms |
+| `verify_audit_chain` (all tenants) | 5,571 ms |
+| Anchor producer, genesis walk (1,000,002 rows) | 5,682 ms |
+| Anchor producer, incremental walk (0 new rows) | 4 ms |
+| Drill, end to end | 68,158 ms |
+
+The earlier 2026-11-27 run (`persons=1000000`, **1,000 audit events**) is superseded: it sized the person
+table, not the ledger, and chain verification is O(audit rows).
 
 ## HARD GATE 2 — the audit anchor store
 The anchor (T-1.4, ADR-0012) is only as good as where its manifests live. No real tenant data enters a database
@@ -106,4 +117,8 @@ this project runs until ALL of these are true:
 4. The signing key lives outside the repository, outside the database and outside the backup, and a rotation has
    been rehearsed once (ADR-0012 §Key rotation).
 
-Until then the hourly workflow anchors **synthetic data with an ephemeral key** and proves the mechanism only.
+Until then a **daily smoke-test workflow** anchors synthetic data with an ephemeral key and proves the mechanism
+only. It is not an hourly anchoring service and does not claim to be: its synthetic ledger is re-created on every
+run, so a store persisted between runs would anchor rows that no longer exist (the producer refuses that, as it
+should). Cross-run manifest continuity is proven in `db/test/anchor.test.ts`, where the ledger does persist across
+two separate producer processes. The hourly schedule is a production decision that waits on this gate.

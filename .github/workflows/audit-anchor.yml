@@ -1,22 +1,26 @@
 name: audit-anchor
-
 # T-1.4 / ADR-0012: the anchor, on SYNTHETIC data with an EPHEMERAL key.
 #
-# Two schedules, two costs (review, T-1.4 close-out):
-#   hourly  incremental walk: starts AT the anchored row, inclusive, then forward — O(rows since the anchor)
-#   daily   full walk: from genesis for every tenant — O(all rows)
+# Two walks, two costs (T-1.4 close-out, item 2) — both available here, one schedule:
+#   incremental (default): starts AT the anchored row, inclusive, then forward — O(rows since the anchor)
+#   full (input full_walk=true): from genesis for every tenant — O(all rows)
 #
-# The publisher is a local directory, so the store is PERSISTED between runs with actions/cache. Without that,
-# "manifest 2 chains to manifest 1" would only ever prove continuity INSIDE one run, which is not continuity.
-# The job fails if the store is empty while a previous run of this workflow succeeded: a lost store is an
-# incident, not a cold start.
+# THIS IS A DAILY SMOKE TEST, NOT AN HOURLY ANCHORING SERVICE (T-1.4 close-out, item 3).
 #
-# What this still does NOT prove: anything about a real store. No storage credential exists here, and none may
-# until HARD GATE 2 in platform/tasks/todo.md is met.
+# The review asked for either cross-run manifest continuity or an honest relabel. The relabel is correct here:
+# the ledger is synthetic and re-created every run, so a store persisted from the previous run would anchor rows
+# that no longer exist — and the producer, correctly, refuses to anchor a database whose head does not match the
+# anchored hash. Persisting the store without persisting the ledger produces a false chain, not a witness.
+# Cross-run continuity is therefore proven where the ledger genuinely persists: db/test/anchor.test.ts
+# "a second producer PROCESS chains to the first manifest and walks from the anchored row", which runs the
+# producer twice as separate OS processes over one database.
+#
+# What this workflow proves: producer, signature, verifier, the inclusive walk and the negative control all run
+# end to end against a real Postgres. What it does NOT prove: anything about a real store or a real ledger. No
+# storage credential exists here, and none may until HARD GATE 2 in platform/tasks/todo.md is met.
 on:
   schedule:
-    - cron: '0 * * * *' # hourly: incremental
-    - cron: '30 2 * * *' # daily 02:30 UTC: full genesis walk
+    - cron: '30 2 * * *' # daily 02:30 UTC: smoke test of the producer and verifier
   workflow_dispatch:
     inputs:
       persons:
@@ -39,10 +43,6 @@ on:
 
 permissions:
   contents: read
-  # The store-loss guard asks the runs API whether this workflow has ever succeeded. With only
-  # contents:read that call returns "HTTP 403: Resource not accessible by integration", and the guard
-  # cannot tell a cold start from a lost witness.
-  actions: read
 
 jobs:
   anchor:
@@ -69,8 +69,7 @@ jobs:
       PERSONS: ${{ github.event.inputs.persons || '500' }}
       AUDIT_EVENTS: ${{ github.event.inputs.audit_events || '50' }}
       TENANTS: ${{ github.event.inputs.tenants || '2' }}
-      # The daily cron walks from genesis; everything else walks from the anchored row.
-      FULL_WALK: ${{ github.event.schedule == '30 2 * * *' || github.event.inputs.full_walk == 'true' }}
+      FULL_WALK: ${{ github.event.inputs.full_walk || 'false' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -83,44 +82,6 @@ jobs:
           cache-dependency-path: platform/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
 
-      - name: "Restore the append-only store from the previous run"
-        id: store
-        uses: actions/cache/restore@v4
-        with:
-          # The key travels with the store. A manifest restored without the key that signed it cannot be
-          # verified, so persisting only the store would prove nothing about continuity.
-          path: |
-            platform/.anchor-store
-            platform/.anchor-keys
-          key: anchor-store-${{ github.run_id }}
-          restore-keys: anchor-store-
-
-      - name: "Did we lose the store? (a cache miss after successful runs is an incident)"
-        run: |
-          set -eu
-          count=$(ls .anchor-store/anchors 2>/dev/null | wc -l || true)
-          echo "manifests restored: ${count:-0}"
-          echo "count=$count" >> "$GITHUB_OUTPUT"
-          if [ "${count:-0}" -eq 0 ]; then
-            # Bootstrap epoch: run ids increase monotonically, and runs older than the epoch succeeded
-            # before the store was ever persisted, so they cannot have left a cache behind. Counting them
-            # would report every first run after this change as a lost witness. Bump this only when the
-            # store is deliberately rebuilt, and say so in the CHANGELOG — that is a decision, not a repair.
-            STORE_EPOCH=46057148789
-            previous=$(gh run list --workflow=audit-anchor.yml --status success --limit 100 \
-              --json databaseId --jq "[.[] | select(.databaseId > $STORE_EPOCH)] | length")
-            echo "successful runs since the store epoch ($STORE_EPOCH): $previous"
-            if [ "${previous:-0}" -gt 0 ]; then
-              echo "ANCHOR STORE LOST: this workflow has succeeded before, but the store restored empty."
-              echo "The manifests are the witness. Treat a lost witness as an incident, not a cold start."
-              exit 1
-            fi
-            echo "COLD START: no run since the epoch has persisted a store, so this run establishes the first manifest."
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
-        id: continuity
-
       - name: "Synthetic database with a ledger to anchor"
         run: |
           set -eu
@@ -131,27 +92,18 @@ jobs:
             --persons "$PERSONS" --audit-events "$AUDIT_EVENTS" --tenants "$TENANTS"
           echo "seedMs=$(( $(date +%s%3N) - start ))" | tee seed-timing.txt
 
-      - name: "Ephemeral Ed25519 key (generated once, then reused by later runs)"
+      - name: "Ephemeral Ed25519 key (this workflow never holds a real signing key)"
         run: |
           set -eu
           mkdir -p "$ANCHOR_KEYS" "$ANCHOR_STORE"
-          # Reused while the store lives: a new key per run would leave every restored manifest signed by a
-          # key id this run does not hold, and the verifier would (correctly) refuse it. Rotation is proof 8
-          # in db/test/anchor.test.ts; this step is not a rotation test.
-          if [ -f "$ANCHOR_KEYS/ephemeral.pem" ]; then
-            echo "reusing the key restored with the store"
-          else
-            node -e '
-              const { generateKeyPairSync } = require("node:crypto");
-              const fs = require("node:fs");
-              const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-              fs.writeFileSync(process.env.ANCHOR_KEYS + "/ephemeral.pem", privateKey.export({ type: "pkcs8", format: "pem" }));
-              fs.writeFileSync(process.env.ANCHOR_KEYS + "/ci-ephemeral.pub.pem", publicKey.export({ type: "spki", format: "pem" }));
-            '
-            chmod 600 "$ANCHOR_KEYS/ephemeral.pem"
-            echo "generated a fresh key (cold start)"
-          fi
-          ls -1 "$ANCHOR_KEYS"
+          node -e '
+            const { generateKeyPairSync } = require("node:crypto");
+            const fs = require("node:fs");
+            const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+            fs.writeFileSync(process.env.ANCHOR_KEYS + "/ephemeral.pem", privateKey.export({ type: "pkcs8", format: "pem" }));
+            fs.writeFileSync(process.env.ANCHOR_KEYS + "/ci-ephemeral.pub.pem", publicKey.export({ type: "spki", format: "pem" }));
+          '
+          chmod 600 "$ANCHOR_KEYS/ephemeral.pem"
 
       - name: "Anchor (walk: ${{ env.FULL_WALK == 'true' && 'genesis' || 'from the anchored row' }})"
         run: |
@@ -159,29 +111,6 @@ jobs:
           args="--database-url ${TEST_ADMIN_URL%/*}/$ANCHOR_DB --store-dir $ANCHOR_STORE --key-file $ANCHOR_KEYS/ephemeral.pem --key-id ci-ephemeral --result anchor.json"
           [ "$FULL_WALK" = "true" ] && args="$args --full-walk"
           npx tsx scripts/anchor-produce.ts $args
-
-      - name: "Continuity across runs: the new manifest must chain to the restored one"
-        run: |
-          set -eu
-          node -e '
-            const fs = require("node:fs");
-            const result = require("./anchor.json");
-            const dir = process.env.ANCHOR_STORE + "/anchors";
-            const keys = fs.readdirSync(dir).sort();
-            const produced = keys.find((k) => k === result.key.split("/").pop());
-            const previous = keys.filter((k) => k !== produced).at(-1);
-            if (!previous) {
-              if (process.env.COLD_START === "true") { console.log("COLD START: nothing to chain to yet"); process.exit(0); }
-              console.error("CONTINUITY FAILED: the store holds no previous manifest"); process.exit(1);
-            }
-            const prevSha = require("node:crypto").createHash("sha256").update(fs.readFileSync(dir + "/" + previous)).digest("hex");
-            if (result.manifest.prevManifestSha256 !== prevSha) {
-              console.error("CONTINUITY FAILED: prev_manifest_sha256 does not match the previous manifest file"); process.exit(1);
-            }
-            console.log("CONTINUITY OK: this run chains to " + previous);
-          '
-        env:
-          COLD_START: ${{ steps.continuity.outputs.count == '0' }}
 
       - name: "Verify independently, then prove the check has teeth"
         run: |
@@ -215,29 +144,23 @@ jobs:
           fi
           echo "NEGATIVE CONTROL OK: the re-hashed rewrite failed the anchor check"
 
-      - name: "Persist the store for the next run"
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            platform/.anchor-store
-            platform/.anchor-keys
-          key: anchor-store-${{ github.run_id }}
-
       - name: "Evidence (always)"
         if: always()
         run: |
           {
-            echo "### Audit anchor (${{ env.FULL_WALK == 'true' && 'daily, full genesis walk' || 'hourly, incremental walk' }})"
+            echo "### Audit anchor smoke test (${{ env.FULL_WALK == 'true' && 'full genesis walk' || 'inclusive walk from the anchored row' }})"
             echo "synthetic data: $PERSONS persons, $AUDIT_EVENTS audit events per tenant, $TENANTS tenants; ephemeral key"
             echo '```'
             for f in anchor.json verify-ok.json verify-tampered.json seed-timing.txt; do
               [ -f "$f" ] && { echo "--- $f"; cat "$f"; }
             done
             echo '```'
-            echo "**Interval window:** hourly. History inside the open window is not externally witnessed"
-            echo "(ADR-0012 §\"The interval window, stated plainly\"). **Store:** local directory persisted by"
-            echo "actions/cache; a real append-only store is HARD GATE 2."
+            echo "**This is a daily smoke test, not an hourly anchoring service** (T-1.4 close-out, item 3): the"
+            echo "synthetic ledger is re-created every run, so a persisted store would anchor rows that no longer"
+            echo "exist. Cross-run manifest continuity is proven in db/test/anchor.test.ts, where the ledger does"
+            echo "persist across two producer processes. **Store:** a local directory; a real append-only store is"
+            echo "HARD GATE 2. **Interval window:** hourly in production, unwitnessed inside the open window"
+            echo "(ADR-0012 §\"The interval window, stated plainly\")."
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -254,6 +177,6 @@ jobs:
         if: always()
         run: |
           psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=0 -c "drop database if exists $ANCHOR_DB with (force)" || true
-          # The keys directory is NOT deleted: it is saved by the cache step above and is needed to verify
-          # the manifests already in the store on the next run.
+          # The keys directory is deleted with the run: the key is ephemeral and nothing outlives this job.
+          rm -rf "$ANCHOR_KEYS" || true
           rm -rf anchor.json verify-ok.json verify-tampered.json seed-timing.txt || true
