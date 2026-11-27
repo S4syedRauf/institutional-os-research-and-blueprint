@@ -102,14 +102,20 @@ jobs:
           echo "manifests restored: ${count:-0}"
           echo "count=$count" >> "$GITHUB_OUTPUT"
           if [ "${count:-0}" -eq 0 ]; then
-            previous=$(gh run list --workflow=audit-anchor.yml --status success --limit 2 --json databaseId --jq 'length')
-            echo "previous successful runs of this workflow: $previous"
+            # Bootstrap epoch: run ids increase monotonically, and runs older than the epoch succeeded
+            # before the store was ever persisted, so they cannot have left a cache behind. Counting them
+            # would report every first run after this change as a lost witness. Bump this only when the
+            # store is deliberately rebuilt, and say so in the CHANGELOG — that is a decision, not a repair.
+            STORE_EPOCH=46057148789
+            previous=$(gh run list --workflow=audit-anchor.yml --status success --limit 100 \
+              --json databaseId --jq "[.[] | select(.databaseId > $STORE_EPOCH)] | length")
+            echo "successful runs since the store epoch ($STORE_EPOCH): $previous"
             if [ "${previous:-0}" -gt 0 ]; then
               echo "ANCHOR STORE LOST: this workflow has succeeded before, but the store restored empty."
               echo "The manifests are the witness. Treat a lost witness as an incident, not a cold start."
               exit 1
             fi
-            echo "COLD START: no previous run, so this run establishes the first manifest."
+            echo "COLD START: no run since the epoch has persisted a store, so this run establishes the first manifest."
           fi
         env:
           GH_TOKEN: ${{ github.token }}
