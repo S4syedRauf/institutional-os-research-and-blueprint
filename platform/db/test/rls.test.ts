@@ -82,7 +82,7 @@ describe('tenancy RLS (Gate 0 isolation, SQL level)', () => {
     )).rejects.toThrow(/row-level security/);
   });
 
-  it('a campus admin cannot grant themself a group-level role (no upward escalation)', async () => {
+  it('a campus bursar cannot grant themself a group-level role (no upward escalation)', async () => {
     await expect(withTenant(app, { tenantId: s.a.tenantId, accountId: s.a.bursarC1 }, (tx) =>
       tx.query(`insert into role_grant (tenant_id, account_id, role, scope_path) values ($1,$2,'group_admin','grp')`,
         [s.a.tenantId, s.a.bursarC1]),
