@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- United Kingdom (round). Replace freely; keep a square viewBox. -->
+  <defs><clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath>
+  <clipPath id="t"><path d="M32 32h48v32zM32 32v32H-16zM32 32H-16V0zM32 32V0h48z"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect x="-16" width="96" height="64" fill="#012169"/>
+    <path d="M-16 0L80 64M80 0L-16 64" stroke="#FFFFFF" stroke-width="12.8"/>
+    <path d="M-16 0L80 64M80 0L-16 64" stroke="#C8102E" stroke-width="8.5" clip-path="url(#t)"/>
+    <path d="M32 0v64M-16 32h96" stroke="#FFFFFF" stroke-width="21.3"/>
+    <path d="M32 0v64M-16 32h96" stroke="#C8102E" stroke-width="12.8"/>
+  </g>
+</svg>

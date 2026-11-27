@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- China (round). -->
+  <defs><clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath>
+  <path id="s" d="M0-1L.588.809-.951-.309H.951L-.588.809z" fill="#FFDE00"/></defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#EE1C25"/>
+    <use href="#s" transform="translate(20 24) scale(9.6)"/>
+    <use href="#s" transform="translate(32 13) rotate(23) scale(3.2)"/>
+    <use href="#s" transform="translate(37 19) rotate(46) scale(3.2)"/>
+    <use href="#s" transform="translate(37 27) rotate(70) scale(3.2)"/>
+    <use href="#s" transform="translate(32 33) rotate(21) scale(3.2)"/>
+  </g>
+</svg>

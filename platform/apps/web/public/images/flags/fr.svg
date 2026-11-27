@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- France (round). -->
+  <defs><clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="21.34" height="64" fill="#002395"/>
+    <rect x="21.33" width="21.34" height="64" fill="#FFFFFF"/>
+    <rect x="42.66" width="21.34" height="64" fill="#ED2939"/>
+  </g>
+</svg>

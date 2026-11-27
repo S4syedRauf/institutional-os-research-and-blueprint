@@ -1,0 +1,28 @@
+/** عربي (Arabic). Missing keys fall back to English. Toggle RTL in the customizer. */
+const ar: Record<string, string> = {
+  Home: 'الرئيسية', Apps: 'التطبيقات', Pages: 'الصفحات', Forms: 'النماذج', Tables: 'الجداول',
+  'Mui Charts': 'مخططات MUI', 'Mui Trees': 'أشجار MUI', Ui: 'الواجهة', Charts: 'المخططات', Auth: 'المصادقة',
+  Other: 'أخرى',
+  'Dashboard 1': 'لوحة التحكم 1', 'Dashboard 2': 'لوحة التحكم 2', 'Frontend Pages': 'الصفحات الأمامية',
+  Contacts: 'جهات الاتصال', Blog: 'المدونة', Ecommerce: 'التجارة الإلكترونية', Chats: 'المحادثات',
+  Users: 'المستخدمون', 'Users v2': 'المستخدمون 2', Notes: 'الملاحظات', Calendar: 'التقويم', Email: 'البريد',
+  Tickets: 'التذاكر', Kanban: 'كانبان', Invoice: 'الفواتير', 'Roll Base Access': 'الوصول حسب الدور',
+  Pricing: 'الأسعار', 'Account Setting': 'إعدادات الحساب', FAQ: 'الأسئلة الشائعة', Landingpage: 'الصفحة المقصودة',
+  Widgets: 'الأدوات', 'Form Elements': 'عناصر النموذج', 'Form Layout': 'تخطيط النموذج',
+  'Form Horizontal': 'نموذج أفقي', 'Form Vertical': 'نموذج عمودي', 'Form Custom': 'نموذج مخصص',
+  'Form Wizard': 'معالج النموذج', 'Form Validation': 'التحقق من النموذج', 'Tiptap Editor': 'محرر Tiptap',
+  Basic: 'أساسي', Collapsible: 'قابل للطي', Enhanced: 'محسّن', 'Fixed Header': 'رأس ثابت', Pagination: 'ترقيم الصفحات',
+  Search: 'بحث', 'React Table': 'جدول React', 'Bar Charts': 'مخططات شريطية', 'Line Charts': 'مخططات خطية',
+  'Pie Charts': 'مخططات دائرية', 'Scatter Charts': 'مخططات مبعثرة', 'Sparkline Charts': 'مخططات مصغرة',
+  'Gauge Charts': 'مخططات المقياس', TreeView: 'عرض الشجرة', 'Ui Components': 'مكونات الواجهة', Line: 'خطي',
+  Gradient: 'متدرج', Area: 'مساحة', Candlestick: 'الشموع', Column: 'أعمدة', 'Doughtnut & Pie': 'حلقي ودائري',
+  'RadialBar & Radar': 'شعاعي ورادار', Login: 'تسجيل الدخول', Register: 'التسجيل', 'Forgot Password': 'نسيت كلمة المرور',
+  'Two Steps': 'خطوتان', Error: 'خطأ', Maintenance: 'الصيانة', 'Menu Level': 'مستويات القائمة', Disabled: 'معطّل',
+  SubCaption: 'عنوان فرعي', Chip: 'شارة', Outlined: 'محدد', 'External Link': 'رابط خارجي',
+  'Try to searching': 'حاول البحث', 'Search here': 'ابحث هنا', 'Quick Page Links': 'روابط سريعة',
+  Notifications: 'الإشعارات', new: 'جديد', 'See all Notifications': 'عرض كل الإشعارات', 'User Profile': 'ملف المستخدم',
+  'My Profile': 'ملفي', 'Account Settings': 'إعدادات الحساب', 'My Inbox': 'صندوق الوارد', 'Messages & Emails': 'الرسائل والبريد',
+  'My Tasks': 'مهامي', 'To-do and Daily Tasks': 'المهام اليومية', 'Log out': 'تسجيل الخروج', 'Shopping Cart': 'سلة التسوق',
+  'Cart is Empty': 'السلة فارغة', 'Go back to Shopping': 'العودة للتسوق', Settings: 'الإعدادات',
+};
+export default ar;
