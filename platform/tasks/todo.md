@@ -61,7 +61,7 @@ Done = the acceptance command passes and its output is recorded in CHANGELOG. Ne
 ## [x] T-0.3 Lint the API — 0.6.0
 ## [x] T-1.0 Trust-report freshness — 0.7.0 (committed, git-verified, diffed in CI)
 ## [x] T-1.1 Browser login (OIDC code + PKCE, Keycloak realm in ops/keycloak/) — 0.7.0, ADR-0010/0011
-## [ ] T-1.2 Deployment (Dockerfile, compose, health/ready)
+## [x] T-1.2 Deployment (Dockerfile, compose, health/ready) — 0.7.0. `compose-e2e` green in run 46019941553: build 63s, api 375MB / web 77.3MB, cold readiness 29.3s, real Keycloak PKCE sign-in, DB-down 503 + recovery, edited-history 503, teardown OK. Found and fixed two defects: missing `basic` client scope (`sub: null`) and the API dying when an idle pg client was reaped
 ## [ ] T-1.3 Backup / restore drill
 ## [ ] T-1.4 Anchor the audit ledger
 ## [ ] T-2.1 Consent · T-2.2 Classification · T-2.3 Config versioning · T-2.4 Relationship coverage + OpenFGA model test · T-2.5 Red-team session + ASVS L2
