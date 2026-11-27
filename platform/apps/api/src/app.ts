@@ -32,6 +32,7 @@ const SECURITY_HEADERS: Record<string, string> = {
  * so the tests exercise exactly what runs in production.
  */
 export async function createApp(opts: AppOptions): Promise<NestFastifyApplication> {
+  guardPoolAgainstIdleClientErrors(opts.pool);
   await assertLeastPrivilege(opts.pool);
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.register({ pool: opts.pool, jwks: opts.jwks, ...(opts.expectedMigrations ? { expectedMigrations: opts.expectedMigrations } : {}) }),
@@ -44,4 +45,26 @@ export async function createApp(opts: AppOptions): Promise<NestFastifyApplicatio
     return payload;
   });
   return app;
+}
+
+const GUARDED_POOLS = new WeakSet<pg.Pool>();
+
+/**
+ * An idle client can be killed by the server at any moment: a database restart, a failover, a
+ * `pg_terminate_backend`, a proxy timeout. `pg` reports that as an 'error' event on the POOL, and an
+ * EventEmitter 'error' with no listener is an uncaught exception: the whole API process dies and every
+ * tenant loses service because one idle socket closed. compose-e2e (T-1.2b) caught exactly that: with
+ * postgres stopped, readiness answered 000 (port gone) instead of 503.
+ *
+ * So: absorb it and keep serving. Liveness stays up; readiness reports the truth (`database_unreachable`)
+ * because the next ping fails. The pool discards the dead client and dials a new one on demand.
+ * Idempotent, because createApp may be called more than once with the same pool (tests) and listeners must not stack.
+ */
+export function guardPoolAgainstIdleClientErrors(pool: pg.Pool): void {
+  if (GUARDED_POOLS.has(pool)) return;
+  GUARDED_POOLS.add(pool);
+  pool.on('error', (err: Error) => {
+    // Message only: a connection string never appears here.
+    console.warn(`db: idle client error (${err.message}); readiness will report the database state`);
+  });
 }
