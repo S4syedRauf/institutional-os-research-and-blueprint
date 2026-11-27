@@ -39,6 +39,10 @@ on:
 
 permissions:
   contents: read
+  # The store-loss guard asks the runs API whether this workflow has ever succeeded. With only
+  # contents:read that call returns "HTTP 403: Resource not accessible by integration", and the guard
+  # cannot tell a cold start from a lost witness.
+  actions: read
 
 jobs:
   anchor:
@@ -83,7 +87,11 @@ jobs:
         id: store
         uses: actions/cache/restore@v4
         with:
-          path: platform/.anchor-store
+          # The key travels with the store. A manifest restored without the key that signed it cannot be
+          # verified, so persisting only the store would prove nothing about continuity.
+          path: |
+            platform/.anchor-store
+            platform/.anchor-keys
           key: anchor-store-${{ github.run_id }}
           restore-keys: anchor-store-
 
@@ -117,18 +125,27 @@ jobs:
             --persons "$PERSONS" --audit-events "$AUDIT_EVENTS" --tenants "$TENANTS"
           echo "seedMs=$(( $(date +%s%3N) - start ))" | tee seed-timing.txt
 
-      - name: "Ephemeral Ed25519 key (this workflow never holds a real signing key)"
+      - name: "Ephemeral Ed25519 key (generated once, then reused by later runs)"
         run: |
           set -eu
           mkdir -p "$ANCHOR_KEYS" "$ANCHOR_STORE"
-          node -e '
-            const { generateKeyPairSync } = require("node:crypto");
-            const fs = require("node:fs");
-            const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-            fs.writeFileSync(process.env.ANCHOR_KEYS + "/ephemeral.pem", privateKey.export({ type: "pkcs8", format: "pem" }));
-            fs.writeFileSync(process.env.ANCHOR_KEYS + "/ci-ephemeral.pub.pem", publicKey.export({ type: "spki", format: "pem" }));
-          '
-          chmod 600 "$ANCHOR_KEYS/ephemeral.pem"
+          # Reused while the store lives: a new key per run would leave every restored manifest signed by a
+          # key id this run does not hold, and the verifier would (correctly) refuse it. Rotation is proof 8
+          # in db/test/anchor.test.ts; this step is not a rotation test.
+          if [ -f "$ANCHOR_KEYS/ephemeral.pem" ]; then
+            echo "reusing the key restored with the store"
+          else
+            node -e '
+              const { generateKeyPairSync } = require("node:crypto");
+              const fs = require("node:fs");
+              const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+              fs.writeFileSync(process.env.ANCHOR_KEYS + "/ephemeral.pem", privateKey.export({ type: "pkcs8", format: "pem" }));
+              fs.writeFileSync(process.env.ANCHOR_KEYS + "/ci-ephemeral.pub.pem", publicKey.export({ type: "spki", format: "pem" }));
+            '
+            chmod 600 "$ANCHOR_KEYS/ephemeral.pem"
+            echo "generated a fresh key (cold start)"
+          fi
+          ls -1 "$ANCHOR_KEYS"
 
       - name: "Anchor (walk: ${{ env.FULL_WALK == 'true' && 'genesis' || 'from the anchored row' }})"
         run: |
@@ -196,7 +213,9 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: platform/.anchor-store
+          path: |
+            platform/.anchor-store
+            platform/.anchor-keys
           key: anchor-store-${{ github.run_id }}
 
       - name: "Evidence (always)"
@@ -229,4 +248,6 @@ jobs:
         if: always()
         run: |
           psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=0 -c "drop database if exists $ANCHOR_DB with (force)" || true
-          rm -rf "$ANCHOR_KEYS" anchor.json verify-ok.json verify-tampered.json seed-timing.txt || true
+          # The keys directory is NOT deleted: it is saved by the cache step above and is needed to verify
+          # the manifests already in the store on the next run.
+          rm -rf anchor.json verify-ok.json verify-tampered.json seed-timing.txt || true
