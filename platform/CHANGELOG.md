@@ -85,11 +85,13 @@ Owner brief: Phase 1 (`/upload` brief 2; decisions D1–D7 pre-answered). No fea
 | Roles restored | `drill: app role connection: ios_app @ ios_drill_…` then `assertLeastPrivilege` passes |
 | RLS + policies + triggers survived | `rlsForced` all `true` for the 8 tables; `auditTriggers` lists `audit_event_chain`, `audit_event_no_update`, `audit_event_no_truncate`; policy counts compared with the source |
 | Trust checklist | `pnpm trust:report` → `proven 10 / failing 0 / unverified 3` (restore-drill: 4 covering tests) |
+| The weekly workflow really runs it (CI) | run 46029005154: `seeded 5500 persons, 1000 audit events, tenants 2` → `drill: dump size: 287493 bytes`, `drill: scratch database is empty (0 tables)`, `drill: restore completed`, `checks: 9 tables, 2 tenants, chain verified, probe seq 501, 6171 ms, dump 287493 bytes`, `DRILL CHECK OK` |
+| No API restart while the database was down (CI) | run 46028977734, compose-e2e: `api container before: 0 2026-11-27T15:55:44.185485151Z`, `readiness with postgres stopped: 503 after 687ms`, `readiness after postgres restarted: 200`, `api container after:  0 2026-11-27T15:55:44.185485151Z`, `ASSERT OK: the API never restarted (RestartCount 0, StartedAt unchanged) and 503 arrived in 687ms` |
 
 ### Claim → command (T-1.2 b follow-up, T-1.3)
 | Claim | Command that backs it |
 |---|---|
-| The pool has a bounded connect timeout | `npx vitest run apps/api/test/pool-timeout.test.ts` → 3 passed (including a TEST-NET-1 black hole settling in ~400 ms) |
+| The pool has a bounded connect timeout | `npx vitest run apps/api/test/pool-timeout.test.ts` → 3 passed (including a TEST-NET-1 black hole settling in ~400 ms); in CI the 503 arrived 687 ms after `docker compose stop postgres` (run 46028977734) |
 | The API never restarted while the database was down | compose-e2e, `Readiness tells the truth…` → `ASSERT OK: the API never restarted (RestartCount 0, StartedAt unchanged) and 503 arrived in <n>ms` |
 | The drill passes on a good dump | `bash ops/backup-restore-drill.sh --source-url … --admin-url … --app-password …` → `DRILL CHECK OK` |
 | The drill fails on both required corruptions | `npx vitest run db/test/restore-drill.test.ts` → 4 passed (2 of them assert non-zero exits) |
