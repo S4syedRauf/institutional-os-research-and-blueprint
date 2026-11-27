@@ -39,7 +39,7 @@
         "post.logout.redirect.uris": "http://localhost:8080/auth/sign-in##http://localhost:5173/auth/sign-in",
         "access.token.lifespan": "300"
       },
-      "defaultClientScopes": ["profile", "roles", "web-origins"],
+      "defaultClientScopes": ["basic", "profile", "roles", "web-origins"],
       "optionalClientScopes": [],
       "protocolMappers": [
         {

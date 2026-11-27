@@ -161,7 +161,13 @@ if "institution-os" not in aud:
 if claims.get("iss") != IDP:
     fail(f"access token issuer is {claims.get('iss')!r}, expected {IDP!r}")
 if claims.get("sub") != SUBJECT:
-    print("claims:", json.dumps({k: claims.get(k) for k in ("iss", "sub", "aud", "azp", "preferred_username")}))
+    print("claims:", json.dumps({k: claims.get(k) for k in ("iss", "sub", "aud", "azp", "preferred_username", "scope")}))
+    if not claims.get("sub"):
+        # Regression guard (T-1.2b). Keycloak >= 25 puts `sub` in the token through the oidc-sub-mapper that lives
+        # in the built-in `basic` client scope. Without `basic` in defaultClientScopes the claim is null,
+        # app.resolve_account(iss, sub) resolves nothing, and every authenticated request becomes a 401.
+        fail('token missing sub: check the "basic" client scope in ops/keycloak/realm-export.json '
+             '(see ops/keycloak/README.md); the API cannot resolve an account without it')
     fail(f"access token subject is {claims.get('sub')!r}, not the fixture user {SUBJECT!r}")
 ok("code + correct verifier redeemed; access token has iss, sub and aud=institution-os")
 
