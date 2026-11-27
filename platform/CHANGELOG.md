@@ -60,6 +60,13 @@ Owner brief: Phase 1 (`/upload` brief 2; decisions D1–D7 pre-answered). No fea
 - **Residual risk (T-1.1), stated:** a script running in the page (XSS) can use the in-memory token while the tab is open. BFF cookie is the Gate 2 upgrade; a pilot with real children's data needs it or a signed DPDP risk acceptance (ADR-0010).
 - **Known gap, still open:** any admin/auditor grant reads the tenant-wide audit ledger (ADR-0011 decides the fix; code in T-2.6).
 - Evidence limit: the e2e test mocks the IdP (as the brief allows). A live Keycloak round trip is exercised by the T-1.2 compose job.
+### T-1.4 close-out evidence — 2026-11-28
+| Run | Result | What it proves |
+|---|---|---|
+| [platform-ci 46058525741](https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46058525741) | green (`test`, `compose-e2e`) | 240 tests in 22 files, typecheck, lint, trust-report diff, and the compose path, on commit `e457a63` |
+| [restore-drill 46056515810](https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46056515810) | green | the sizing basis: 1,000,002 audit rows, `ok: true`, anchor check inside the drill `ok: true` |
+| [audit-anchor 46059063547](https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46059063547) | green | `anchored 2 tenant(s): d11a=50 (verified 1..50), d11b=50`, `walk: from the anchored row, inclusive`, `verify_audit_chain says: intact`, `NEGATIVE CONTROL OK: the re-hashed rewrite failed the anchor check` |
+| [audit-anchor 46057532816](https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46057532816) | **red, on purpose** | the persisted store anchored a row the re-created ledger no longer had: `ANCHOR REFUSED [audit_chain_broken:…d11a:50]`. This is the run that decided the relabel |
 ### compose-e2e evidence (T-1.2 b) — run 46019941553, both jobs green
 | Acceptance criterion | Log line |
 |---|---|
