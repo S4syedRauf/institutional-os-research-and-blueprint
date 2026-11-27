@@ -121,8 +121,11 @@ jobs:
           cat /tmp/ready.json; echo
           test "$code" = 200
           grep -q '"status":"ok"' /tmp/ready.json
-          grep -q '"schema":"0007_account_update_lockdown.sql"' /tmp/ready.json
-          echo "ASSERT OK: /health/ready = 200, schema at 0007"
+          # Assert the NEWEST shipped migration, not a hardcoded one: a hardcoded name turns every new
+          # migration into a CI failure and teaches people to edit the assertion instead of reading it.
+          expected=$(ls db/migrations | sort | tail -1)
+          grep -q "\"schema\":\"$expected\"" /tmp/ready.json
+          echo "ASSERT OK: /health/ready = 200, schema at $expected"
       - name: "Migrations are idempotent (second run is a no-op)"
         run: |
           set -eu
