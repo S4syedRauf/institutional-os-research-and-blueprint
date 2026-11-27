@@ -1,0 +1,37 @@
+# @ios/api — institution-os HTTP API
+
+NestJS 12 on Fastify (ADR-0003). Spec: `../../spec/SPEC-api-skeleton.md`. Decisions: ADR-0003, ADR-0004.
+
+## Run
+```bash
+# 1. a migrated database and the ios_app role (see ../../CHANGELOG.md "Local environment recipe")
+export APP_DB_PASSWORD=...           # used by `pnpm db:migrate` to set the ios_app password
+pnpm db:migrate                      # needs a superuser DATABASE_URL, run from platform/
+# 2. start the API as ios_app (never as a superuser or table owner)
+cp apps/api/.env.example apps/api/.env   # then edit; load it however you run services
+DATABASE_URL=postgres://ios_app:...@localhost:5432/ios pnpm --filter @ios/api start
+curl localhost:3000/health           # {"status":"ok"}
+```
+Configuration is validated at start-up (`src/config.ts`); the API refuses to start if the database role could bypass row-level security (`assertLeastPrivilege`).
+
+## Endpoints
+| Route | Auth | Purpose |
+|---|---|---|
+| `GET /health` | public | liveness |
+| `GET /health/ready` | public | readiness (database answers) |
+| `GET /v1/me` | bearer | caller's tenant, account and valid role grants, read under RLS |
+
+Errors always have the shape `{ "error": { "code", "message", "details"? } }`. Every authentication failure is the same `401 UNAUTHENTICATED`.
+
+## How identity works
+`src/identity/identity.service.ts` is the only place a `RequestContext` is created: token → registered issuer (`app.idp_audience`) → signature, `iss`, `aud`, `exp`, `nbf` verified against that issuer's JWKS (asymmetric algorithms only) → `(iss, sub)` resolved to tenant and account by `app.resolve_account`. No claim can set the tenant or account.
+
+## Rules for adding a route
+1. Write the failing test first (`test/`).
+2. Protected by default. Use `@Public()` only for health-style routes.
+3. Take `@Ctx() ctx: RequestContext` and read data only through `TenantDb.run(ctx, fn)`. The raw pool is private to `DatabaseModule` on purpose.
+4. Validate request input with zod at the controller; return the standard error shape.
+5. Constructor parameters use explicit `@Inject(...)`: the app runs under `tsx`, which does not emit decorator metadata.
+
+## Tests
+`pnpm test` from `platform/` (needs PostgreSQL 17, see CHANGELOG). Files: `test/auth.test.ts` (threat-model abuse cases), `test/jwks-remote.test.ts` (real discovery over HTTP), `test/startup.test.ts` (start-up guards, config, the real entrypoint).
