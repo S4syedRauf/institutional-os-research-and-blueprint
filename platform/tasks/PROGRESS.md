@@ -8,7 +8,7 @@ Rules 1–10 of the CI-fix brief still apply; where the master brief and an olde
 
 | Task | Status | Commit | Last command run | Next step |
 |---|---|---|---|---|
-| A0 `pnpm verify` | in progress | — | `pnpm verify` | prove it fails on a lint error, then green |
+| A0 `pnpm verify` | **done** | this commit | `bash scripts/verify-all.sh` → `VERIFY OK: 8 steps, a149077` | A1: ADR-0014 then migration 0011 |
 | A1 PII in the ledger | not started | — | — | ADR-0014, then migration 0011 |
 | A2 set-based replay | not started | — | — | differential test vs the quadratic oracle |
 | A3 fingerprint v2 | not started | — | — | pg_auth_members, role attributes, proacl |

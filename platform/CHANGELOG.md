@@ -38,6 +38,20 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## 0.8.1-hardening-a0 — 2026-11-28 — The local gate (A0)
+MASTER-BRIEF 0.2/0.10. No product change. Nothing is pushed unless `pnpm verify` exits 0 locally, and the batch gate has a script instead of a promise.
+
+| Task | What changed | Where |
+|---|---|---|
+| A0 | `scripts/verify-all.sh` + `pnpm verify`: install (only when the lockfile moved), typecheck, lint `--max-warnings 0`, tests (root + web), trust report **and** `git diff --exit-code` on it, web build, `pnpm audit --prod --audit-level high`, then `git status --porcelain` must be empty | `scripts/verify-all.sh`, `package.json` |
+| A0 | `scripts/self-audit.sh <batch>`: G1 sync, G2 clean-room clone + verify, G3 CI on the exact SHA, G4 migration immutability + upgrade-in-place, G5 test integrity, G6 trust report, G7 security invariants (SQL), G8 no new deps/secrets, G9 fresh-vs-upgraded schema fingerprint; writes `tasks/audits/AUDIT-BATCH-<x>.md` and exits non-zero on any FAIL | `scripts/self-audit.sh` |
+| Docs | The master brief (with the self-audit addendum), the Trust-First Builder doctrine, the ten proofs, `tasks/PROGRESS.md`, `tasks/audits/` | `tasks/` |
+| Docs | `AGENTS.md`: "Read tasks/SKILL.md before every task." | `AGENTS.md` |
+
+**Proven, not claimed.** Red run: a deliberate unused variable stops the gate at step 2 (`VERIFY FAILED at step 2: lint`). Second red run: the gate's own first execution stopped at step 8 on a dirty tree. Green run on the committed tree: `VERIFY OK: 8 steps, a149077`. Micro-audit M1–M8: `tasks/audits/AUDIT-A0.md`, verdict PASS.
+
+**Recorded limitation.** Step 8 demands a clean tree, which cannot hold before a task's first commit, so the order is: commit the task, run the gate, then push; a red gate is fixed in a follow-up commit that records the finding, never by pushing anyway.
+---
 ## 0.8.0-hardening-p1-authz — 2026-11-28 — Authorization state that matches its own ledger (T-1.5)
 Owner brief: T-1.5 (rules 1–10). No features were added. ADR written first: `docs/decisions/0013-authz-state-integrity.md`. Method: `test-driven-development`, `security-and-hardening`, `ci-cd-and-automation`.
 
