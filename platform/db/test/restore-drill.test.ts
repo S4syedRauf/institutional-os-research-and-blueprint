@@ -329,7 +329,8 @@ describe('restore drill', () => {
     });
     expect(ack.ok).toBe(true);
     const passed = runDrill([...commonArgs(OLDER_DB), ...anchorArgs], join(tmp, 'anchor-after.json'));
-    expect(passed.status).toBe(0);
+    // The message carries the drill's own output: a bare "expected 3 to be 0" is a failure nobody can act on.
+    expect(passed.status, passed.output).toBe(0);
     expect(passed.output).toContain('DRILL CHECK OK');
     expect((passed.result as { anchor?: { ok: boolean } }).anchor?.ok).toBe(true);
     expect((passed.result as { authz?: { ok: boolean } }).authz?.ok).toBe(true);
