@@ -12,13 +12,13 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
-| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Batch A (MASTER-BRIEF) is in progress on `batch-a-ledger-safety`: A0 gate done, **A1 ledger PII done** (0.8.2, migration 0011, ADR-0014), **A2 set-based replay done** (0.8.3, migration 0012, ADR-0015: 3,015 ms at 110k rows / 1.1M events), A3 fingerprint v2 / A4 ten-proof map next. Next migration number is **0013** |
+| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Batch A (MASTER-BRIEF) is in progress on `batch-a-ledger-safety`: A0 gate done, **A1 ledger PII done** (0.8.2, migration 0011, ADR-0014), **A2 set-based replay done** (0.8.3, migration 0012, ADR-0015: 3,015 ms at 110k rows / 1.1M events), **A3 fingerprint v2 done** (0.8.4, migration 0013), A4 ten-proof map next. Next migration number is **0014** |
 | Open, from T-1.5 | `app.authz_replay()` is quadratic in **distinct rows** (measured: 3.5 s at 2M events/661 rows; did not finish in 20 min at 110k rows). Recorded in ADR-0013, not tuned — needs the owner's decision on whether the set-based rewrite is T-1.6 or Phase 0f |
 | Then | **Phase 0e** (tenant + first-admin bootstrap, and the write screens — provisioning is audited for free now that the triggers exist) · **Phase 0f** (T6 config versioning per ADR-0007, T7 classification of restricted `date_of_birth`, T8 consent, then Gate 0 exit) · then close the three hard gates once the accounts exist (off-host encrypted backup, append-only anchor store, reconciliation on a real tenant). Token refresh and the BFF cookie move are Gate 2 (ADR-0010) |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **261 tests in 25 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.3 commit: **261 tests in 25 files** (db + api + scripts; 251 before Batch A). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **266 tests in 26 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.4 commit: **266 tests in 26 files** (db + api + scripts; 251 before Batch A). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
 | Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
@@ -38,6 +38,39 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## 0.8.4-hardening-a3 — 2026-11-28 — Schema fingerprint v2 (A3)
+MASTER-BRIEF A3. No features were added.
+
+**What v1 could not see.** The fingerprint hashed policies, function bodies, trigger definitions, table privileges
+and `ios_*` role attributes — but not function ACLs, and not memberships whose other side is not named `ios_*`. So
+`grant execute on app.authz_state_digest to ios_app` (a second, unlogged read path over a whole tenant) and
+`grant ios_anchor to a_new_role` both left it unchanged.
+
+**v2.** Every v1 input, plus `pg_auth_members` for all memberships touching an `ios_*` role in both directions
+(with `admin_option`), the four role attributes on their own line, and `proacl` for every function in `public`/`app`
+(`NULL` printed as `<default>`). The digest stays 64 hex characters; the algorithm is reported by
+`app.schema_fingerprint_version()` and carried in the manifest as `schemaFingerprintVersion`. A manifest without
+that field is a v1 manifest, verified with the v1 algorithm, and the verifier reports which version it used.
+
+| Task | What changed | Where |
+|---|---|---|
+| Migration 0013 | `app.schema_fingerprint_v1()` (the old body, preserved), `app.schema_fingerprint()` (v2), `app.schema_fingerprint_version()` | `db/migrations/0013_schema_fingerprint_v2.sql` |
+| Producer / verifier | `schemaFingerprintVersion` in the manifest; `schemaFingerprintFor()` computes with the claimed algorithm; `VerifyResult.fingerprintVersion` reports it; same for `verifyAnchoredAuthzDigest` | `scripts/anchor-lib.ts`, `scripts/authz-state-lib.ts` |
+| Tests | 5 proofs: stable + version reported; `grant ios_anchor` to a non-`ios_*` role moves it; a role attribute moves it; EXECUTE to `ios_app` moves it; a v1 manifest verifies as v1 and says so | `db/test/schema-fingerprint-v2.test.ts` |
+| ADR | Amendment section on v2, what it adds, how the version travels, and the cluster-global property | `docs/decisions/0013-authz-state-integrity.md` |
+| Audit | Level 1 micro-audit M1–M7, verdict PASS | `tasks/audits/AUDIT-A3.md` |
+
+**Proven, not claimed.** Red run (v2 function made to return the v1 digest): `Tests 3 failed | 2 passed (5)` — the
+membership proof, the ACL proof and the version proof fail, while the role-attribute proof passes because v1 already
+covered it (stated honestly rather than counted as new). Green: `Tests 5 passed (5)`, full suite `26 files / 266
+passed`.
+
+**A finding CI produced, and the fix.** CI run `46074064927` failed the restore drill with
+`anchor_check:schema_fingerprint_mismatch`. The check was right and the test was wrong: the membership proof granted
+`ios_anchor` to a new role outside a transaction, and a role membership is cluster-global, so for a moment every
+database on the cluster had a different fingerprint. The proofs now run inside `begin … rollback`. The check was not
+relaxed and the membership was not removed from the fingerprint.
+---
 ## 0.8.3-hardening-a2 — 2026-11-28 — Replay the ledger as a fold (A2, ADR-0015)
 MASTER-BRIEF A2. No features were added. ADR first: `docs/decisions/0015-set-based-replay.md`.
 

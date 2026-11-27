@@ -13,7 +13,7 @@ Branch: **batch-a-ledger-safety**. Base: `a4c26a1` (T-1.5 accepted, 251 tests, t
 | A0 `pnpm verify` + `self-audit.sh` | **done** | `b279baf` | `bash scripts/verify-all.sh` → `VERIFY OK: 8 steps, a149077` | — |
 | A1 PII in the ledger | **done** | this commit | `npx vitest run db/test/ledger-pii.test.ts` → `Tests 8 passed (8)`; full suite `24 files / 258 passed` | A2 |
 | A2 set-based replay | **done** | this commit | `authz-replay-bench` → `replayMs 3015` at 110k rows / 1.1M events; `Tests 2 passed (2)` | A3 |
-| A3 fingerprint v2 | not started | — | — | pg_auth_members, role attributes, proacl |
+| A3 fingerprint v2 | **done** | this commit | `npx vitest run db/test/schema-fingerprint-v2.test.ts` → `Tests 5 passed (5)`; full suite 26 files / 266 | A4 |
 | A4 ten-proof mapping | not started | — | — | table at the top of db/test/authz-state.test.ts |
 
 ## A1 outcome (done)
@@ -31,6 +31,12 @@ quadratic body, test-only), `db/test/authz-replay-differential.test.ts` (5 seeds
 `scripts/authz-replay-bench.ts`, `docs/decisions/0015-set-based-replay.md`, `tasks/audits/AUDIT-A2.md`.
 Numbers: replay 3,015 ms at 110,001 rows / 1,100,001 events; reconcile 11.8 s; restore drill at 123 MB PASS with
 `authz reconciled in 26986 ms`.
+
+## A3 outcome (done)
+Migration `0013_schema_fingerprint_v2.sql`, `db/test/schema-fingerprint-v2.test.ts` (5 proofs), version-aware
+producer/verifier in `scripts/anchor-lib.ts` and `scripts/authz-state-lib.ts`, ADR-0013 amendment,
+`tasks/audits/AUDIT-A3.md`. Red run: 3 failed / 2 passed. Finding F-A3-1 (cluster-global role state mutated outside a
+transaction by a test → drill false positive) fixed by making those proofs transactional.
 
 ## Next exact steps
 1. **A3** — `app.schema_fingerprint()` v2: add `pg_auth_members`, role attributes (`rolsuper`, `rolbypassrls`,

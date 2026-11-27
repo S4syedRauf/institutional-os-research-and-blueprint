@@ -13,6 +13,7 @@
  * silently absorb a grant that is currently outside its validity window.
  */
 import pg from 'pg';
+import { schemaFingerprintFor } from './anchor-lib.js';
 
 /** Bumped only when the canonical form changes. Stored in every result and every manifest. */
 export const AUTHZ_DIGEST_VERSION = 1 as const;
@@ -152,6 +153,8 @@ export interface VerifyDigestOptions {
   /** The digest the manifest claims. */
   digest: string;
   expectedFingerprint?: string;
+  /** The algorithm the manifest's fingerprint was produced with. Absent means 1 (a pre-0013 manifest). */
+  expectedFingerprintVersion?: 1 | 2;
 }
 
 /**
@@ -160,15 +163,18 @@ export interface VerifyDigestOptions {
  * describes the state at the anchored seq and nothing else.
  */
 export async function verifyAnchoredAuthzDigest(opts: VerifyDigestOptions): Promise<{ ok: boolean; failures: string[]; replayDigest: string }> {
+  const version: 1 | 2 = opts.expectedFingerprintVersion ?? 1;
   const { digest, fingerprint } = await withAnchor(opts.databaseUrl, async (c) => {
     const d = (await c.query<{ digest: string }>('select digest from app.authz_replay_digest($1, $2)', [opts.tenantId, opts.seq])).rows[0]!.digest;
-    const f = (await c.query<{ fp: string }>('select app.schema_fingerprint() as fp')).rows[0]!.fp;
-    return { digest: d, fingerprint: f };
+    // The fingerprint is computed with the algorithm the manifest claims, not whichever one this database prefers:
+    // otherwise every pre-0013 manifest would report a mismatch that means nothing.
+    const f = await schemaFingerprintFor(c, version);
+    return { digest: d, fingerprint: f ?? '' };
   });
   const failures: string[] = [];
   if (digest !== opts.digest) failures.push(`authz_state_mismatch:${opts.tenantId}:${opts.seq}`);
   if (opts.expectedFingerprint && opts.expectedFingerprint !== fingerprint) {
-    failures.push(`schema_fingerprint_mismatch:manifest=${opts.expectedFingerprint.slice(0, 12)}:db=${fingerprint.slice(0, 12)}`);
+    failures.push(`schema_fingerprint_mismatch:v${version}:manifest=${opts.expectedFingerprint.slice(0, 12)}:db=${fingerprint.slice(0, 12)}`);
   }
   return { ok: failures.length === 0, failures, replayDigest: digest };
 }

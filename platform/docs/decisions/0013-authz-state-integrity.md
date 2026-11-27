@@ -200,3 +200,32 @@ Two honest conclusions, neither of them a tuning change:
   chances to disagree; SQL is the single definition, and a parity test pins it.
 - **Logical replication / CDC instead of triggers.** Rejected for Phase 0c: a new dependency and a new moving part
   for a property that triggers already give, and it would not record the actor.
+
+
+---
+
+## Amendment — schema fingerprint v2 (Batch A / A3, migration 0013)
+
+**What v1 missed.** v1 hashed policies, function bodies, trigger definitions (with `tgenabled`), table privileges
+and the attributes and memberships of `ios_*` roles. Three ways to widen power stayed invisible:
+
+1. **A membership whose other side is not named `ios_*`.** v1 listed the roles an `ios_*` role is a member OF;
+   `grant ios_anchor to a_new_role` is the other direction, and it changes who can execute the reconciliation
+   functions.
+2. **Function ACLs.** `proacl` was never read, so `grant execute on app.authz_state_digest to ios_app` — a second,
+   unlogged read path over a whole tenant's authorization state — changed nothing that was hashed.
+3. **Role attributes beyond the four v1 printed**, and no explicit `pg_auth_members` row.
+
+**What v2 adds.** Every v1 input, plus `pg_auth_members` for all memberships touching an `ios_*` role (both
+directions, with `admin_option`), the four attributes as their own line, and `proacl` for every function in
+`public`/`app` (`NULL` printed as `<default>`, because revoking a default grant is a change too).
+
+**Versioning.** The digest stays 64 hex characters; the algorithm is reported by
+`app.schema_fingerprint_version()` and recorded in the manifest as `schemaFingerprintVersion`. A manifest without
+that field is a v1 manifest: the verifier computes the fingerprint with the algorithm the manifest claims
+(`schemaFingerprintFor`) and reports which one it used. v1's body is preserved as `app.schema_fingerprint_v1()`.
+
+**A property worth stating.** Role attributes and memberships are cluster-global, so changing them changes the
+fingerprint of every database on the cluster. That is correct — the power they grant is cluster-wide — but it means
+a manifest's fingerprint is only stable while no operator changes roles, and it means any test that grants a role
+must do so inside a transaction that is rolled back. A CI run learned that the hard way (AUDIT-A3 §M5).

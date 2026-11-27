@@ -47,7 +47,35 @@ export interface ManifestBody {
   tenants: TenantHead[];
   /** v2: the schema the digest was computed against (policies, function bodies, triggers, role grants). */
   schemaFingerprint?: string;
+  /**
+   * Which algorithm produced `schemaFingerprint`. Absent means 1: a manifest written before migration 0013 is a v1
+   * manifest and must be verified with the v1 algorithm, not silently compared against a v2 digest.
+   */
+  schemaFingerprintVersion?: 1 | 2;
 }
+/** Which fingerprint algorithm this database implements. A pre-0013 database is v1. */
+export async function schemaFingerprintVersion(client: pg.Client): Promise<1 | 2> {
+  try {
+    const { rows } = await client.query<{ v: number }>('select app.schema_fingerprint_version() as v');
+    return rows[0]?.v === 2 ? 2 : 1;
+  } catch {
+    return 1;
+  }
+}
+/** The fingerprint computed with the algorithm the manifest claims, so a v1 manifest is checked as v1. */
+export async function schemaFingerprintFor(client: pg.Client, version: 1 | 2): Promise<string | undefined> {
+  const sql = version === 1 ? 'select app.schema_fingerprint_v1() as fp' : 'select app.schema_fingerprint() as fp';
+  try {
+    const { rows } = await client.query<{ fp: string }>(sql);
+    return rows[0]?.fp;
+  } catch {
+    // A database that predates 0013 has no v1 function: there, app.schema_fingerprint() IS the v1 algorithm.
+    if (version !== 1) return undefined;
+    const { rows } = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
+    return rows[0]?.fp;
+  }
+}
+
 export interface RollbackAck {
   /** The heads that were anchored before the loss. */
   from: TenantHead[];
@@ -206,6 +234,7 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
   let verifyMs: number;
   let authzMs = 0;
   let schemaFingerprint: string | undefined;
+  let schemaFingerprintVersionUsed: 1 | 2 = 1;
   try {
     // The producer is not the API and not a superuser session doing DML: it drops to ios_anchor, which can
     // execute three functions and read nothing else.
@@ -268,6 +297,7 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
       }
       const fp = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
       schemaFingerprint = fp.rows[0]?.fp;
+      schemaFingerprintVersionUsed = await schemaFingerprintVersion(client);
       if (!schemaFingerprint) failures.push('schema_fingerprint_unavailable');
       authzMs = Date.now() - t2;
     }
@@ -286,7 +316,7 @@ export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult
     keyId: opts.keyId,
     prevManifestSha256: previous?.sha256 ?? null,
     tenants: heads,
-    ...(schemaFingerprint ? { schemaFingerprint } : {}),
+    ...(schemaFingerprint ? { schemaFingerprint, schemaFingerprintVersion: schemaFingerprintVersionUsed } : {}),
   };
   const manifest = signManifest(body, opts.privateKeyPem);
   const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
@@ -331,6 +361,7 @@ export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<Ack
   await client.connect();
   let heads: TenantHead[];
   let schemaFingerprint: string | undefined;
+  let schemaFingerprintVersionUsed: 1 | 2 = 1;
   try {
     await client.query('set role ios_anchor');
     const { rows } = await client.query<{ tenant_id: string; seq: string; hash: string }>(
@@ -349,6 +380,7 @@ export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<Ack
     }
     const fp = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
     schemaFingerprint = fp.rows[0]?.fp;
+    schemaFingerprintVersionUsed = await schemaFingerprintVersion(client);
   } finally {
     await client.query('reset role').catch(() => undefined);
     await client.end();
@@ -370,7 +402,7 @@ export async function acknowledgeRollback(opts: AcknowledgeOptions): Promise<Ack
     keyId: opts.keyId,
     prevManifestSha256: previous.sha256,
     tenants: heads,
-    ...(schemaFingerprint ? { schemaFingerprint } : {}),
+    ...(schemaFingerprint ? { schemaFingerprint, schemaFingerprintVersion: schemaFingerprintVersionUsed } : {}),
   };
   const manifest = signManifest(body, opts.privateKeyPem, {
     from: previous.manifest.tenants,
@@ -397,6 +429,8 @@ export interface VerifyResult {
   latest?: { key: string; generatedAt: string; ageMs: number };
   tenants: { tenantId: string; anchoredSeq: number; dbSeq: number | null; status: string }[];
   failures: string[];
+  /** Which fingerprint algorithm the latest manifest was verified with (1 or 2), so "verified" is never ambiguous. */
+  fingerprintVersion?: 1 | 2;
 }
 
 /**
@@ -408,6 +442,7 @@ export async function verifyAnchors(opts: VerifyOptions): Promise<VerifyResult> 
   const now = opts.now ?? new Date();
   const limit = opts.stalenessLimitMs ?? STALENESS_LIMIT_MS;
   const failures: string[] = [];
+  let fingerprintVersionUsed: 1 | 2 | undefined;
   const manifests = await readManifests(opts.store);
   if (!manifests.length) {
     return { ok: false, manifests: 0, tenants: [], failures: ['no_anchor:the store holds no manifest'] };
@@ -501,9 +536,15 @@ export async function verifyAnchors(opts: VerifyOptions): Promise<VerifyResult> 
     // 7 (v2): the schema the digest was computed against must still be the schema in the database. A superuser who
     // disables the trigger to make a forged state reconcile changes this fingerprint.
     if (latest.manifest.schemaFingerprint) {
-      const { rows: fp } = await client.query<{ fp: string }>('select app.schema_fingerprint() as fp');
-      if (fp[0]?.fp !== latest.manifest.schemaFingerprint) {
-        failures.push(`schema_fingerprint_mismatch:manifest=${latest.manifest.schemaFingerprint.slice(0, 12)}:db=${(fp[0]?.fp ?? '').slice(0, 12)}`);
+      // A manifest written before 0013 carries no version field: it is a v1 manifest, and comparing it against the
+      // v2 digest would be a false alarm. Verify it with the algorithm that produced it, and say which one that was.
+      const version: 1 | 2 = latest.manifest.schemaFingerprintVersion ?? 1;
+      fingerprintVersionUsed = version;
+      const dbFp = await schemaFingerprintFor(client, version);
+      if (dbFp === undefined) {
+        failures.push(`schema_fingerprint_unavailable:v${version}`);
+      } else if (dbFp !== latest.manifest.schemaFingerprint) {
+        failures.push(`schema_fingerprint_mismatch:v${version}:manifest=${latest.manifest.schemaFingerprint.slice(0, 12)}:db=${dbFp.slice(0, 12)}`);
       }
     }
   } finally {
@@ -517,5 +558,6 @@ export async function verifyAnchors(opts: VerifyOptions): Promise<VerifyResult> 
     latest: { key: latest.key, generatedAt: latest.manifest.generatedAt, ageMs },
     tenants,
     failures,
+    ...(fingerprintVersionUsed ? { fingerprintVersion: fingerprintVersionUsed } : {}),
   };
 }
