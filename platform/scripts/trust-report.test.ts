@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { buildReport, collectTests, evaluate, type Manifest, type TestRecord } from './trust-report.js';
+import { execSync } from 'node:child_process';
+import { buildReport, metaMatchesGit, collectTests, evaluate, stabilise, type Manifest, type TestRecord } from './trust-report.js';
 
 const t = (file: string, fullName: string, status = 'passed'): TestRecord => ({ file, fullName, status });
 const manifest: Manifest = {
@@ -41,5 +42,29 @@ describe('trust checklist generator', () => {
     for (const c of real.checks) for (const s of c.covers) {
       expect(() => readFileSync(resolve(import.meta.dirname, '..', s.file)), `${c.id}: ${s.file}`).not.toThrow();
     }
+  });
+  it('keeps the previous file when the verdict is unchanged, replaces it when it changes', () => {
+    const a = buildReport(manifest, [t('x.test.ts', 'alpha'), t('y.test.ts', 'any')], 'sha1', new Date('2026-01-01'));
+    const same = buildReport(manifest, [t('x.test.ts', 'alpha'), t('y.test.ts', 'any')], 'sha2', new Date('2026-02-02'));
+    const changed = buildReport(manifest, [t('x.test.ts', 'alpha', 'failed'), t('y.test.ts', 'any')], 'sha3', new Date('2026-03-03'));
+    expect(stabilise(a, same)).toBe(a);
+    expect(stabilise(a, changed)).toBe(changed);
+    expect(stabilise(null, a)).toBe(a);
+    expect(stabilise(a, same, () => false)).toBe(same); // hand-edited metadata is replaced, not preserved
+  });
+  it('lists the matched tests as evidence', () => {
+    const r = evaluate(manifest, [t('x.test.ts', 'alpha one'), t('y.test.ts', 'any')]);
+    expect(r[0].evidence).toEqual(['x.test.ts > alpha one [passed]', 'y.test.ts > any [passed]']);
+  });
+  it('metadata is checked against git: a real commit with its true date passes; a forged date or SHA does not', () => {
+    const root = resolve(import.meta.dirname, '..');
+    const sha = execSync('git rev-parse HEAD', { cwd: root }).toString().trim();
+    const date = new Date(execSync('git show -s --format=%cI HEAD', { cwd: root }).toString().trim()).toISOString();
+    const ok = metaMatchesGit(root);
+    const base = buildReport(manifest, [], sha, new Date(date));
+    expect(ok(base)).toBe(true);
+    expect(ok({ ...base, generatedAt: '2030-01-01T00:00:00.000Z' })).toBe(false);
+    expect(ok({ ...base, commit: 'f'.repeat(40) })).toBe(false);
+    expect(ok({ ...base, commit: null })).toBe(false);
   });
 });

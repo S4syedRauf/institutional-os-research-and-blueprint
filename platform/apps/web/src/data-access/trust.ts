@@ -8,7 +8,7 @@
  * never show a green tick that no test produced.
  */
 export type TrustStatus = 'proven' | 'failing' | 'unverified';
-export interface TrustCheck { id: string; title: string; proof: string; status: TrustStatus; reason: string }
+export interface TrustCheck { id: string; title: string; proof: string; status: TrustStatus; reason: string; evidence?: string[] }
 export interface TrustReport { generatedAt: string | null; commit: string | null; checks: TrustCheck[] }
 
 const generated = import.meta.glob<TrustReport>('../generated/trust-checks.json', { eager: true, import: 'default' });

@@ -1,0 +1,191 @@
+{
+  "generatedAt": "2026-11-27T13:31:32.000Z",
+  "commit": "71ede309c9e52fe552f2c39becd555ea3adc69b3",
+  "totals": {
+    "proven": 8,
+    "failing": 0,
+    "unverified": 5
+  },
+  "checks": [
+    {
+      "id": "tenant-isolation",
+      "title": "Tenant isolation",
+      "proof": "Tenant B reads 0 rows of tenant A, even with identical labels; references cannot cross tenants",
+      "status": "proven",
+      "matched": 7,
+      "failed": 0,
+      "reason": "7 covering tests passed",
+      "evidence": [
+        "db/test/crosstenant.test.ts > references cannot cross tenants a tenant-A account cannot be linked to a tenant-B person [passed]",
+        "db/test/crosstenant.test.ts > references cannot cross tenants a tenant-A grant cannot point at a tenant-B account [passed]",
+        "db/test/crosstenant.test.ts > references cannot cross tenants a tenant-A relationship cannot use a tenant-B person as the object [passed]",
+        "db/test/crosstenant.test.ts > references cannot cross tenants a tenant-A relationship cannot use a tenant-B person as the subject [passed]",
+        "db/test/crosstenant.test.ts > references cannot cross tenants same-tenant references still work [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) every table holding tenant data has RLS enabled AND forced [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) tenant B admin reads zero rows of tenant A, even with identical org labels [passed]"
+      ]
+    },
+    {
+      "id": "org-scope",
+      "title": "Org-path scoping",
+      "proof": "Campus bursar sees only their campus; group admin sees all campuses",
+      "status": "proven",
+      "matched": 3,
+      "failed": 0,
+      "reason": "3 covering tests passed",
+      "evidence": [
+        "apps/api/test/isolation.redteam.test.ts > reads: campus, group and teacher reach (T5-1, T5-2) a campus bursar lists only their own campus [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) a campus bursar reads only their campus [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) a group admin reads across all campuses of the group [passed]"
+      ]
+    },
+    {
+      "id": "relationship-access",
+      "title": "Relationship access",
+      "proof": "A guardian reads only their own children, over SQL and over HTTP",
+      "status": "proven",
+      "matched": 6,
+      "failed": 0,
+      "reason": "6 covering tests passed",
+      "evidence": [
+        "apps/api/test/isolation.redteam.test.ts > reads: guardian and relationship access (T5-3) a guardian gets 404 for a classmate and for a child on another campus [passed]",
+        "db/test/relationship-visibility.test.ts > relationship visibility a guardian sees only their own link to their child, not the other guardian [passed]",
+        "db/test/relationship-visibility.test.ts > relationship visibility campus staff with the child in reach see every link [passed]",
+        "db/test/relationship-visibility.test.ts > relationship visibility staff of another campus see none [passed]",
+        "db/test/relationship-visibility.test.ts > relationship visibility the other guardian likewise sees only their own link [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) a guardian reads their own child and themself, nobody else [passed]"
+      ]
+    },
+    {
+      "id": "forged-context",
+      "title": "Forged context rejected",
+      "proof": "A forged tenant or malformed context returns nothing",
+      "status": "proven",
+      "matched": 3,
+      "failed": 0,
+      "reason": "3 covering tests passed",
+      "evidence": [
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) a forged tenant context (account of A, tenant id of B) sees nothing [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) with no context the app role sees nothing [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) withTenant rejects malformed context values [passed]"
+      ]
+    },
+    {
+      "id": "no-escalation",
+      "title": "No privilege escalation (grants, accounts)",
+      "proof": "Upward grants, cross-campus inserts and account self-relink are rejected",
+      "status": "proven",
+      "matched": 3,
+      "failed": 0,
+      "reason": "3 covering tests passed",
+      "evidence": [
+        "db/test/account-update.test.ts > account updates (T-0.1, audit finding F1) a campus admin cannot relink their own account to a person on another campus [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) a bursar cannot create a person on another campus [passed]",
+        "db/test/rls.test.ts > tenancy RLS (Gate 0 isolation, SQL level) a campus bursar cannot grant themself a group-level role (no upward escalation) [passed]"
+      ]
+    },
+    {
+      "id": "audit-tamper",
+      "title": "Tamper-evident audit",
+      "proof": "Ledger is append-only for UPDATE/DELETE/TRUNCATE; tampering without re-hashing is detected at the exact sequence",
+      "status": "proven",
+      "matched": 3,
+      "failed": 0,
+      "reason": "3 covering tests passed",
+      "evidence": [
+        "db/test/audit-web-parity.test.ts > web hash rule === database hash rule (0003_audit.sql) reproduces the stored hash of every row the database wrote [passed]",
+        "db/test/audit.test.ts > audit ledger UPDATE and DELETE are blocked, even for the table owner [passed]",
+        "db/test/audit.test.ts > audit ledger verify_audit_chain is intact, then detects superuser tampering [passed]"
+      ]
+    },
+    {
+      "id": "bearer-auth",
+      "title": "Bearer-token verification (API)",
+      "proof": "Unsigned, confused-algorithm, wrong-key, wrong-audience and unknown-issuer tokens are refused",
+      "status": "proven",
+      "matched": 9,
+      "failed": 0,
+      "reason": "9 covering tests passed",
+      "evidence": [
+        "apps/api/test/auth.test.ts > bearer authentication (every protected route is default-deny) HS256 token signed with the public key as the secret (algorithm confusion) -> 401 [passed]",
+        "apps/api/test/auth.test.ts > bearer authentication (every protected route is default-deny) alg \"none\" (unsigned) token -> 401 [passed]",
+        "apps/api/test/auth.test.ts > bearer authentication (every protected route is default-deny) wrong audience -> 401 [passed]",
+        "apps/api/test/jwks-remote.test.ts > RemoteJwksProvider (real OIDC discovery over HTTP) caches discovery: a second request does not refetch while the entry is fresh [passed]",
+        "apps/api/test/jwks-remote.test.ts > RemoteJwksProvider (real OIDC discovery over HTTP) does not follow redirects from the discovery endpoint (SSRF hardening) [passed]",
+        "apps/api/test/jwks-remote.test.ts > RemoteJwksProvider (real OIDC discovery over HTTP) fails closed (401, not 500) when the IdP is unreachable [passed]",
+        "apps/api/test/jwks-remote.test.ts > RemoteJwksProvider (real OIDC discovery over HTTP) refuses http issuers unless insecure mode is explicitly allowed [passed]",
+        "apps/api/test/jwks-remote.test.ts > RemoteJwksProvider (real OIDC discovery over HTTP) rejects a discovery document that names a different issuer [passed]",
+        "apps/api/test/jwks-remote.test.ts > RemoteJwksProvider (real OIDC discovery over HTTP) verifies a token against keys found through discovery [passed]"
+      ]
+    },
+    {
+      "id": "default-deny",
+      "title": "Default-deny routes",
+      "proof": "Every route returns 401 without a token",
+      "status": "proven",
+      "matched": 8,
+      "failed": 0,
+      "reason": "8 covering tests passed",
+      "evidence": [
+        "apps/api/test/isolation.redteam.test.ts > default deny GET /v1/org-units without a token is 401 [passed]",
+        "apps/api/test/isolation.redteam.test.ts > default deny GET /v1/persons without a token is 401 [passed]",
+        "apps/api/test/isolation.redteam.test.ts > default deny GET /v1/persons/00000000-0000-4000-8000-000000000000 without a token is 401 [passed]",
+        "apps/api/test/isolation.redteam.test.ts > default deny GET /v1/persons/00000000-0000-4000-8000-000000000000/relationships without a token is 401 [passed]",
+        "apps/api/test/isolation.redteam.test.ts > default deny GET /v1/role-grants without a token is 401 [passed]",
+        "apps/api/test/isolation.redteam.test.ts > default deny POST /v1/relationships without a token is 401 [passed]",
+        "apps/api/test/isolation.redteam.test.ts > default deny POST /v1/role-grants without a token is 401 [passed]",
+        "apps/api/test/isolation.redteam.test.ts > default deny POST /v1/role-grants/00000000-0000-4000-8000-000000000000/revoke without a token is 401 [passed]"
+      ]
+    },
+    {
+      "id": "browser-signin",
+      "title": "Browser sign-in (OIDC code + PKCE)",
+      "proof": "Unauthenticated user is redirected to login (T-1.1)",
+      "status": "unverified",
+      "matched": 0,
+      "failed": 0,
+      "reason": "no covering test exists",
+      "evidence": []
+    },
+    {
+      "id": "config-versioning",
+      "title": "Effective-dated configuration",
+      "proof": "Settings resolve \"as of\" any date (T-2.3)",
+      "status": "unverified",
+      "matched": 0,
+      "failed": 0,
+      "reason": "no covering test exists",
+      "evidence": []
+    },
+    {
+      "id": "consent",
+      "title": "Consent records",
+      "proof": "Purpose-bound, versioned consent with withdrawal (T-2.1)",
+      "status": "unverified",
+      "matched": 0,
+      "failed": 0,
+      "reason": "no covering test exists",
+      "evidence": []
+    },
+    {
+      "id": "classification",
+      "title": "Data classification",
+      "proof": "Every response field carries a class (T-2.2)",
+      "status": "unverified",
+      "matched": 0,
+      "failed": 0,
+      "reason": "no covering test exists",
+      "evidence": []
+    },
+    {
+      "id": "restore-drill",
+      "title": "Backup restore drill",
+      "proof": "Dump, restore to scratch, row counts match, audit chain verifies (T-1.3)",
+      "status": "unverified",
+      "matched": 0,
+      "failed": 0,
+      "reason": "no covering test exists",
+      "evidence": []
+    }
+  ]
+}
