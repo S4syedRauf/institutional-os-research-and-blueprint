@@ -5,6 +5,7 @@ import type pg from 'pg';
 import { AppModule } from './app.module.js';
 import { assertLeastPrivilege } from './db/database.module.js';
 import { registerCors } from './http/cors.js';
+import type { ExpectedMigration } from './health/health.controller.js';
 import type { JwksProvider } from './identity/jwks.js';
 
 export interface AppOptions {
@@ -13,6 +14,8 @@ export interface AppOptions {
   logger?: LoggerService | LogLevel[];
   /** Exact origins allowed to call the API from a browser. Default: none. */
   corsOrigins?: readonly string[];
+  /** The migrations this build was released with; /health/ready fails until the database has them all. */
+  expectedMigrations?: readonly ExpectedMigration[];
 }
 
 /** Baseline response headers for a JSON API (OWASP Secure Headers Project). */
@@ -31,7 +34,7 @@ const SECURITY_HEADERS: Record<string, string> = {
 export async function createApp(opts: AppOptions): Promise<NestFastifyApplication> {
   await assertLeastPrivilege(opts.pool);
   const app = await NestFactory.create<NestFastifyApplication>(
-    AppModule.register({ pool: opts.pool, jwks: opts.jwks }),
+    AppModule.register({ pool: opts.pool, jwks: opts.jwks, ...(opts.expectedMigrations ? { expectedMigrations: opts.expectedMigrations } : {}) }),
     new FastifyAdapter({ bodyLimit: 1_048_576, routerOptions: { maxParamLength: 200 } }),
     { logger: opts.logger ?? ['log', 'warn', 'error'], abortOnError: false },
   );

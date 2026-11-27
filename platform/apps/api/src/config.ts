@@ -16,6 +16,9 @@ const Env = z.object({
     .refine((list) => list.every((o) => /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/.test(o)), {
       message: 'must be exact origins like https://console.example (no wildcard, path or trailing slash)',
     }),
+  // Directory of the SQL migrations this build was released with (the image ships /app/db/migrations).
+  // Default: the repository's db/migrations. /health/ready fails until the database has every one of them.
+  MIGRATIONS_DIR: z.string().min(1).optional(),
   OIDC_ALLOW_INSECURE_HTTP: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
 });
 

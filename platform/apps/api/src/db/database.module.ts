@@ -45,6 +45,11 @@ export class PreAuthDb {
   async ping(): Promise<void> {
     await this.pool.query('select 1');
   }
+  /** The migration ledger (name + checksum). ios_app may read it, never write it (see migrate.ts). */
+  async appliedMigrations(): Promise<Array<{ name: string; checksum: string | null }>> {
+    const { rows } = await this.pool.query<{ name: string; checksum: string | null }>('select name, checksum from schema_migrations order by name');
+    return rows;
+  }
 }
 
 /**
