@@ -14,7 +14,7 @@ Branch: **batch-a-ledger-safety**. Base: `a4c26a1` (T-1.5 accepted, 251 tests, t
 | A1 PII in the ledger | **done** | this commit | `npx vitest run db/test/ledger-pii.test.ts` → `Tests 8 passed (8)`; full suite `24 files / 258 passed` | A2 |
 | A2 set-based replay | **done** | this commit | `authz-replay-bench` → `replayMs 3015` at 110k rows / 1.1M events; `Tests 2 passed (2)` | A3 |
 | A3 fingerprint v2 | **done** | this commit | `npx vitest run db/test/schema-fingerprint-v2.test.ts` → `Tests 5 passed (5)`; full suite 26 files / 266 | A4 |
-| A4 ten-proof mapping | not started | — | — | table at the top of db/test/authz-state.test.ts |
+| A4 ten-proof mapping | **done** | this commit | `npx vitest run db/test/authz-state.test.ts` → `Tests 13 passed (13)` | Level 2 batch audit (`scripts/self-audit.sh A`) |
 
 ## A1 outcome (done)
 `db/migrations/0011_pii_redaction.sql` + `docs/decisions/0014-pii-in-the-ledger.md` + `db/test/ledger-pii.test.ts`
@@ -38,14 +38,19 @@ producer/verifier in `scripts/anchor-lib.ts` and `scripts/authz-state-lib.ts`, A
 `tasks/audits/AUDIT-A3.md`. Red run: 3 failed / 2 passed. Finding F-A3-1 (cluster-global role state mutated outside a
 transaction by a test → drill false positive) fixed by making those proofs transactional.
 
+## A4 outcome (done)
+`db/test/authz-state.test.ts`: the header is now the owner's ten-proof map (source `tasks/REVIEW-NOTES.md`), 9 → 13
+tests. Four new proofs: rogue `tenant_idp`, reparented `org_unit`, altered SECURITY DEFINER function body, altered RLS
+policy — each killed by its own mutation (drop `tenant_idp` from the baseline union; `''` instead of `pr.prosrc`;
+`policyname` instead of `qual|with_check|roles`). Two map entries are honestly not one-to-one (proof 6 = two tests;
+brief 2/3 = file 3/2). Finding F-A4-1: the new reparent proof selected rows with a predicate the seed never satisfies,
+so it proved nothing — fixed by asserting the precondition (`rowCount === 1`), not by relaxing the assertion.
+
 ## Next exact steps
-1. **A3** — `app.schema_fingerprint()` v2: add `pg_auth_members`, role attributes (`rolsuper`, `rolbypassrls`,
-   `rolcanlogin`, `rolinherit`) and `proacl` for the app/anchor schemas. Three failing-first proofs (grant
-   `ios_anchor` to a new role; alter a role attribute; grant EXECUTE on an anchor function to `ios_app`). The
-   verifier must accept v1 manifests as v1 and report the version it used.
-2. **A4** — the owner's ten proofs mapped to test names in a table at the top of `db/test/authz-state.test.ts`
-   (source `tasks/REVIEW-NOTES.md`), adding the missing ones failing-first, and marking derived-vs-owner honestly.
-3. Then the Level 2 audit `bash scripts/self-audit.sh A` + J1–J6, A-a…A-e, red team.
+1. Level 2 batch audit: `bash scripts/self-audit.sh A` (G1–G9), write `tasks/audits/AUDIT-BATCH-A.md` (J1–J6,
+   additions A-a…A-e, three red-team attempts, findings F-A1-1, F-A1-2, F-A3-1, F-A4-1), verdict.
+2. If PASS: fast-forward `main`, tag `batch-a-done`, confirm CI green on `main`, send the consolidated Batch A report
+   and **stop**. Do not start Batch B until the owner has seen the report.
 
 ## Open questions / assumptions
 - `pnpm verify` needs a clean tree, so: commit → gate → push (recorded in AUDIT-A0.md).

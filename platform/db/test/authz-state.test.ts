@@ -12,27 +12,34 @@ import {
 import { ADMIN_URL, APP_PASSWORD } from './env.js';
 
 /**
- * T-1.5 authorization-state integrity (ADR-0013).
+ * T-1.5 / A4 authorization-state integrity (ADR-0013, ADR-0015).
  *
- * PROOF MAP — the brief for T-1.5 refers to "the ten proofs in the review". That list was NOT in this session (the
- * review text available here states the T-1.5 requirement in five sentences, without a numbered proof list), so
- * these ten are DERIVED from the brief's own clauses, one per clause, and labelled as derived rather than presented
- * as the reviewer's numbering. Each title quotes the clause it comes from.
+ * MAP OF THE OWNER'S TEN PROOFS (MASTER-BRIEF §6, verbatim in tasks/REVIEW-NOTES.md) TO TESTS.
  *
- * | # | Proof (derived from the brief)                                                       | Test |
- * |---|--------------------------------------------------------------------------------------|------|
- * | 0 | "an acknowledgement signed with the producer key id is rejected" (item 0)             | anchor.test.ts `an acknowledgement signed with the PRODUCER key is refused …` |
- * | 1 | "replay events -> expected state; compare to live tables" on a clean database         | `proof 1: a clean database reconciles …` |
- * | 2 | "report … unattributed changes" — a direct superuser insert with the trigger on       | `proof 2: a superuser insert … is reported as unattributed` |
- * | 3 | "any difference means a change with no event" — insert with the trigger disabled      | `proof 3: a row inserted with the trigger disabled …` |
- * | 4 | same, for an UPDATE (the case the review called out for `person`)                     | `proof 4: a row updated with the trigger disabled …` |
- * | 5 | same, for a DELETE                                                                   | `proof 5: a row deleted with the trigger disabled …` |
- * | 6 | the check must not fire on legitimate application writes                              | `proof 6: a legitimate ios_app write …` |
- * | 7 | rows that predate the trigger are accounted for by the baseline                       | `proof 7: the baseline accounts for rows that predate the trigger` |
- * | 8 | "a per-tenant sha256 digest … in each anchored manifest" + verifier replay check       | `proof 8: the manifest carries … and a manifest with a wrong digest is refused` |
- * | 9 | "schema fingerprint (policies, function bodies, trigger defs, role grants)"           | `proof 9: disabling the trigger changes the schema fingerprint …` |
+ * | # | The owner's proof (section 6)                                              | Test that proves it | Where |
+ * |---|---------------------------------------------------------------------------|---------------------|-------|
+ * | 1 | A clean ledger reconciles.                                                 | `proof 1: a clean database reconciles, and the two digests agree` | this file |
+ * | 2 | Superuser inserts a role_grant with triggers disabled → fails.             | `proof 3: a row inserted with the trigger disabled is a missing_event` | this file |
+ * | 3 | Same with triggers enabled but no actor → recorded, flagged unattributed.  | `proof 2: a superuser insert with the trigger ON is recorded but reported as unattributed` | this file |
+ * | 4 | Superuser registers a rogue tenant_idp row → fails.                        | `owner proof 4: a rogue tenant_idp row registered behind the trigger's back fails reconciliation` | this file |
+ * | 5 | Superuser reparents an org_unit → fails.                                   | `owner proof 5: reparenting an org_unit behind the trigger's back fails reconciliation` | this file |
+ * | 6 | Alter the chain to hide a change AND re-hash → verify_audit_chain passes, the digest at the anchored seq fails. | `proof 2: a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check` (the anchored ROW hash fails; see the note below) + `proof 8: the manifest carries the digest, and a manifest with a wrong digest is refused` (the anchored DIGEST fails) | anchor.test.ts + this file |
+ * | 7 | Fingerprint changes when a SECURITY DEFINER function body or a policy is altered. | `owner proof 7: altering a SECURITY DEFINER function body ...`, `owner proof 7b: altering a row-level-security policy ...`, plus `proof 9: disabling the trigger changes the schema fingerprint ...` | this file |
+ * | 8 | Documented limit: change + matching forged event inside the open anchor window is not detected. | `proof 7: tampering after the last anchor is not detected (the documented window)` | anchor.test.ts |
+ * | 9 | The restore drill runs reconciliation after restore.                       | `happy path: dump, restore into an empty database, every check holds` (asserts `authz.ok`) and `a role_grant with no event behind it fails the drill even though the dump and the restore agree` | restore-drill.test.ts |
+ * | 10 | The verifier rejects a rollback acknowledgement signed with the producer key id. | `an acknowledgement signed with the PRODUCER key is refused although its signature verifies` | anchor.test.ts |
  *
- * Six private databases: the attacks mutate state that must not leak between proofs.
+ * TWO HONEST DIFFERENCES, stated rather than papered over:
+ *   - Proof 6 as written asks for "the digest at the anchored seq fails". The anchor test that re-hashes the whole
+ *     chain asserts `anchored_row_mismatch` (the anchored ROW's hash), because that rewrite targets an arbitrary
+ *     event. The DIGEST half of proof 6 is proven separately: a manifest whose `authzDigest` is false is refused with
+ *     `authz_state_mismatch` (proof 8 here), which is the same comparison the verifier runs at the anchored seq.
+ *     Both halves exist; they are two tests, not one, and neither is relabelled.
+ *   - Proof 2 and the file's own `proof 3` are numbered differently on purpose: the derived tests were written
+ *     before the owner's list arrived and are kept under their original names so past audit evidence stays valid.
+ *
+ * The nine "derived" tests below predate the owner's list and check the same properties from the brief's clauses;
+ * the four `owner proof …` tests were added in A4 for the clauses that had no test of their own.
  */
 const ROOT = resolve(import.meta.dirname, '../..');
 const CLEAN_DB = 'ios_authz_clean';
@@ -42,7 +49,12 @@ const UPD_DB = 'ios_authz_missing_update';
 const DEL_DB = 'ios_authz_missing_delete';
 const BASE_DB = 'ios_authz_baseline';
 const FP_DB = 'ios_authz_fingerprint';
-const ALL_DBS = [CLEAN_DB, UNATTR_DB, INS_DB, UPD_DB, DEL_DB, BASE_DB, FP_DB];
+/** A4: the owner's proofs that had no test of their own. */
+const IDP_DB = 'ios_authz_rogue_idp';
+const ORG_DB = 'ios_authz_reparent';
+const FN_DB = 'ios_authz_fn_body';
+const POL_DB = 'ios_authz_policy';
+const ALL_DBS = [CLEAN_DB, UNATTR_DB, INS_DB, UPD_DB, DEL_DB, BASE_DB, FP_DB, IDP_DB, ORG_DB, FN_DB, POL_DB];
 
 const tmp = mkdtempSync(join(tmpdir(), 'ios-authz-test-'));
 const keysDir = join(tmp, 'keys');
@@ -121,7 +133,7 @@ afterAll(async () => {
   for (const db of ALL_DBS) await admin(`drop database if exists ${db} with (force)`).catch(() => undefined);
 });
 
-describe('authz state: the ten derived proofs', () => {
+describe('authz state: the nine derived proofs', () => {
   it('proof 1: a clean database reconciles, and the two digests agree', async () => {
     const [tenant] = await tenants(CLEAN_DB);
     const result = await reconcile(CLEAN_DB);
@@ -353,5 +365,117 @@ describe('authz state: the ten derived proofs', () => {
     // Re-enabling the trigger restores the fingerprint: the check tracks the schema, not the incident.
     const restored = await query<{ fp: string }>(dbUrl(FP_DB), 'select app.schema_fingerprint() as fp');
     expect(restored[0]!.fp).toBe(anchoredFp);
+  }, 180_000);
+});
+
+/**
+ * A4: the owner's ten proofs, the three that had no test of their own.
+ *
+ * Each is the same shape as the derived proofs — mutate the tables behind the trigger's back, then ask the
+ * reconciler — but on the table the owner named, because "reconciliation catches a direct write" is a claim about
+ * all six scoped tables, not about role_grant.
+ */
+describe('authz state: the owner\'s proofs 4, 5 and 7', () => {
+  it("owner proof 4: a rogue tenant_idp row registered behind the trigger's back fails reconciliation", async () => {
+    const [tenant] = await tenants(IDP_DB);
+    const clean = await reconcile(IDP_DB, tenant);
+    expect(clean.ok).toBe(true); // the control: the database reconciles before the attack
+    await withoutTriggers(IDP_DB, ['tenant_idp'], async (c) => {
+      // tenant_idp has no surrogate key: its identity is the issuer, which is why the ledger keys on that.
+      await c.query(
+        "insert into tenant_idp (tenant_id, issuer, audience) values ($1, 'https://rogue.invalid/realms/x', 'institution-os')",
+        [tenant]);
+    });
+    const result = await reconcile(IDP_DB, tenant);
+    expect(result.ok).toBe(false);
+    expect(result.failures.join(' ')).toContain(`missing_event:${tenant}`);
+    const d = result.tenants[0]!.diffs[0]!;
+    expect(d.kind).toBe('missing_event');
+    expect(d.tbl).toBe('tenant_idp');
+    // A rogue issuer is an authentication bypass, so it must be a finding, not a warning.
+    expect(result.tenants[0]!.digest).not.toBe(result.tenants[0]!.replayDigest);
+  }, 120_000);
+
+  it("owner proof 5: reparenting an org_unit behind the trigger's back fails reconciliation", async () => {
+    const [tenant] = await tenants(ORG_DB);
+    expect((await reconcile(ORG_DB, tenant)).ok).toBe(true);
+    await withoutTriggers(ORG_DB, ['org_unit'], async (c) => {
+      // Move a campus under a different parent: the row keeps its id, so only a content comparison sees it.
+      const { rows } = await c.query<{ child: string; other: string; n: string }>(
+        `select (select id from org_unit where tenant_id = $1 order by id limit 1) as child,
+                (select id from org_unit where tenant_id = $1 order by id desc limit 1) as other,
+                (select count(*)::text from org_unit where tenant_id = $1) as n`,
+        [tenant]);
+      // The proof must be able to fail: if the seed has fewer than two org units there is nothing to reparent.
+      expect(Number(rows[0]!.n)).toBeGreaterThanOrEqual(2);
+      const upd = await c.query('update org_unit set parent_id = $2 where id = $1', [rows[0]!.child, rows[0]!.other]);
+      expect(upd.rowCount, 'the reparent must have changed a row').toBe(1);
+    });
+    const result = await reconcile(ORG_DB, tenant);
+    expect(result.ok).toBe(false);
+    expect(result.failures.join(' ')).toContain(`content_mismatch:${tenant}`);
+    expect(result.tenants[0]!.diffs[0]?.tbl).toBe('org_unit');
+  }, 120_000);
+
+  it("owner proof 7: altering a SECURITY DEFINER function body changes the fingerprint and the verifier says so", async () => {
+    const store = storeFor('owner-proof-7-fn');
+    const produced = await produceAnchor({
+      databaseUrl: dbUrl(FN_DB), store: new LocalDirectoryPublisher(store),
+      privateKeyPem: readFileSync(keyFile, 'utf8'), keyId: KEY_ID,
+    });
+    expect(produced.ok).toBe(true);
+    const before = await query<{ fp: string }>(dbUrl(FN_DB), 'select app.schema_fingerprint() as fp');
+    const c = new pg.Client({ connectionString: dbUrl(FN_DB) });
+    await c.connect();
+    let after: string;
+    let result: Awaited<ReturnType<typeof verifyAnchors>>;
+    try {
+      // A SECURITY DEFINER function is the place a quiet privilege lives: its body is what runs with ios_definer's
+      // rights. `authz_state_diff` is used by the drill, not by the verifier, so changing it proves the fingerprint
+      // without also breaking the run it is measured in.
+      await c.query(`create or replace function app.authz_state_diff(p_tenant uuid)
+        returns table (kind text, tbl text, row_id text, expected jsonb, actual jsonb)
+        language sql stable security definer set search_path = public, app as
+        $$ select 'tampered'::text, ''::text, ''::text, null::jsonb, null::jsonb where false $$`);
+      after = (await c.query<{ fp: string }>('select app.schema_fingerprint() as fp')).rows[0]!.fp;
+      result = await verifyAnchors({
+        databaseUrl: dbUrl(FN_DB), store: new LocalDirectoryPublisher(store), publicKeysDir: keysDir,
+      });
+    } finally {
+      await c.end();
+    }
+    expect(after).not.toBe(before[0]!.fp);
+    expect(result.ok).toBe(false);
+    expect(result.failures.join(' ')).toContain('schema_fingerprint_mismatch');
+  }, 180_000);
+
+  it("owner proof 7b: altering a row-level-security policy changes the fingerprint and the verifier says so", async () => {
+    const store = storeFor('owner-proof-7-policy');
+    const produced = await produceAnchor({
+      databaseUrl: dbUrl(POL_DB), store: new LocalDirectoryPublisher(store),
+      privateKeyPem: readFileSync(keyFile, 'utf8'), keyId: KEY_ID,
+    });
+    expect(produced.ok).toBe(true);
+    const before = await query<{ fp: string }>(dbUrl(POL_DB), 'select app.schema_fingerprint() as fp');
+    const c = new pg.Client({ connectionString: dbUrl(POL_DB) });
+    await c.connect();
+    let after: string;
+    let result: Awaited<ReturnType<typeof verifyAnchors>>;
+    try {
+      // The policy that keeps one tenant out of another's rows: widening it is the quietest possible escalation.
+      const { rows } = await c.query<{ schemaname: string; tablename: string; policyname: string; qual: string }>(
+        "select schemaname, tablename, policyname, coalesce(qual, '') as qual from pg_policies where schemaname = 'public' order by tablename limit 1");
+      const pol = rows[0]!;
+      await c.query(`alter policy "${pol.policyname}" on ${pol.schemaname}.${pol.tablename} using (true)`);
+      after = (await c.query<{ fp: string }>('select app.schema_fingerprint() as fp')).rows[0]!.fp;
+      result = await verifyAnchors({
+        databaseUrl: dbUrl(POL_DB), store: new LocalDirectoryPublisher(store), publicKeysDir: keysDir,
+      });
+    } finally {
+      await c.end();
+    }
+    expect(after).not.toBe(before[0]!.fp);
+    expect(result.ok).toBe(false);
+    expect(result.failures.join(' ')).toContain('schema_fingerprint_mismatch');
   }, 180_000);
 });

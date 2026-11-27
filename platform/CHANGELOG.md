@@ -12,13 +12,13 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
-| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Batch A (MASTER-BRIEF) is in progress on `batch-a-ledger-safety`: A0 gate done, **A1 ledger PII done** (0.8.2, migration 0011, ADR-0014), **A2 set-based replay done** (0.8.3, migration 0012, ADR-0015: 3,015 ms at 110k rows / 1.1M events), **A3 fingerprint v2 done** (0.8.4, migration 0013), A4 ten-proof map next. Next migration number is **0014** |
+| Next task | **Phase 0d hardening** (the owner's sequence, next after T-1.5): rate limiting, request ids and structured logs, `SIGTERM` closes Fastify then the pool, a logged `unhandledRejection`, the `@ios/db` exports fix, and the doc drift listed in `tasks/HARDENING-BRIEF.md`. Then **Phase 0e** (tenant + first-admin bootstrap and the write screens — "once triggers exist, provisioning is audited for free"), then **Phase 0f** (T6–T8, Gate 0 exit). Batch A (MASTER-BRIEF) is in progress on `batch-a-ledger-safety`: A0 gate done, **A1 ledger PII done** (0.8.2, migration 0011, ADR-0014), **A2 set-based replay done** (0.8.3, migration 0012, ADR-0015: 3,015 ms at 110k rows / 1.1M events), **A3 fingerprint v2 done** (0.8.4, migration 0013), **A4 ten-proof map done** (0.8.5: 4 new proofs, 13 tests in that file). Batch A Level 2 audit next. Next migration number is **0014** |
 | Open, from T-1.5 | `app.authz_replay()` is quadratic in **distinct rows** (measured: 3.5 s at 2M events/661 rows; did not finish in 20 min at 110k rows). Recorded in ADR-0013, not tuned — needs the owner's decision on whether the set-based rewrite is T-1.6 or Phase 0f |
 | Then | **Phase 0e** (tenant + first-admin bootstrap, and the write screens — provisioning is audited for free now that the triggers exist) · **Phase 0f** (T6 config versioning per ADR-0007, T7 classification of restricted `date_of_birth`, T8 consent, then Gate 0 exit) · then close the three hard gates once the accounts exist (off-host encrypted backup, append-only anchor store, reconciliation on a real tenant). Token refresh and the BFF cookie move are Gate 2 (ADR-0010) |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **266 tests in 26 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.4 commit: **266 tests in 26 files** (db + api + scripts; 251 before Batch A). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm trust:report && pnpm build`. `pnpm test` = `pnpm test:db` (root Vitest: **266 tests in 26 files** = db + api + scripts; needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then `pnpm test:web` (**77 tests in 12 files**). Current counts on the 0.8.5 commit: **270 tests in 26 files** (db + api + scripts; 251 before Batch A). `pnpm lint`: api/db/scripts with `--max-warnings 0`, then web: 0 errors, 4 warnings (vendored Spike upstream debt, listed in `apps/web/eslint.config.js`). Counts are what these commands print on the commit in the heading, not a promise: re-run them. `pnpm audit --prod --audit-level high`: clean |
 | Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
@@ -37,6 +37,29 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## 0.8.5-hardening-a4 — 2026-11-28 — The owner's ten proofs, mapped (A4)
+
+**What.** `db/test/authz-state.test.ts` now opens with a table mapping each of the ten proofs in
+`tasks/REVIEW-NOTES.md` (MASTER-BRIEF §6) to the test that proves it and the file it lives in. Four tests were added
+under `describe("authz state: the owner's proofs 4, 5 and 7")`: a rogue `tenant_idp` row, a reparented `org_unit`, an
+altered SECURITY DEFINER function body, and an altered RLS policy. The file goes 9 → 13 tests.
+
+**How.** No product code changed. Each new test disables the relevant trigger with `withoutTriggers(...)` (or does a
+`create or replace` / `alter policy` inside `begin … rollback`), performs the change as superuser, and asserts both the
+reconciler's finding code (`missing_event`, `content_mismatch`) and, for the fingerprint proofs, that
+`app.schema_fingerprint()` moved **and** the verifier now answers `schema_fingerprint_mismatch`.
+
+**Verified.** Three mutations, each reverted: dropping `tenant_idp` from the baseline union, printing `''` instead of
+`pr.prosrc`, and printing only `policyname` instead of `qual | with_check | roles`. Each killed exactly its own proof
+(`Tests 1 failed | 12 skipped (13)`), pasted in `tasks/audits/AUDIT-A4.md` §M3. Green: `Tests 13 passed (13)`.
+
+**Honest note.** Two map entries are not one-to-one and the file says so: proof 6 is proven by two tests (anchored row
+hash, and anchored digest) rather than one, and brief-proofs 2/3 are file-tests 3/2 because the derived tests predate
+the owner's list and keep their names so older evidence still resolves.
+
+**Next.** Batch A Level 2 audit (`scripts/self-audit.sh A`), then `AUDIT-BATCH-A.md`, merge to `main`, tag
+`batch-a-done`, report and stop. Next migration number stays **0014**.
 
 ## 0.8.4-hardening-a3 — 2026-11-28 — Schema fingerprint v2 (A3)
 MASTER-BRIEF A3. No features were added.
