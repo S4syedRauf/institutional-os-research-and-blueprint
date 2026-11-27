@@ -252,7 +252,14 @@ export async function probeNewAuditEvent(appUrl: string, tenantId: string, accou
     await client.query('commit');
     const verified = v[0]?.broken === null;
     if (!verified) throw new Error(`chain broke at ${v[0]?.broken} after the probe insert`);
-    if (seq !== expectedSeq + 1) throw new Error(`probe seq ${seq}, expected ${expectedSeq + 1}: the chain did not continue`);
+    if (seq !== expectedSeq + 1) {
+      // A bare "probe seq 99, expected 233" cannot be acted on: report the tenant, the head the check compared
+      // against and the rows that actually exist, so the next occurrence is a diagnosis instead of a mystery.
+      const { rows: heads } = await client.query<{ n: string; max: string }>(
+        'select count(*)::text as n, coalesce(max(seq), 0)::text as max from audit_event where tenant_id = $1', [tenantId]);
+      throw new Error(`probe seq ${seq}, expected ${expectedSeq + 1}: the chain did not continue`
+        + ` (tenant ${tenantId}: ${heads[0]?.n} rows, max seq ${heads[0]?.max}, expectedSeq came from the restored head)`);
+    }
     return { seq, verified };
   } finally {
     client.release();
