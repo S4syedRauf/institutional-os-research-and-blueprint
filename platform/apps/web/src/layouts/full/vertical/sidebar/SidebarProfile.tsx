@@ -9,8 +9,11 @@ import { Link } from 'react-router';
 import { SolarIcon } from '@/icons';
 import { BRAND } from '@/config/theme.config';
 import ImageSlot from '@/components/shared/ImageSlot';
+import { useAuth } from '@/auth/AuthContext';
 
-const SidebarProfile = () => (
+const SidebarProfile = () => {
+  const auth = useAuth();
+  return (
   <Box
     sx={{
       mx: '24px',
@@ -35,11 +38,18 @@ const SidebarProfile = () => (
       </Typography>
     </Box>
     <Tooltip title="Logout" placement="top">
-      <IconButton component={Link} to="/auth/auth1/login" aria-label="logout" sx={{ color: 'primary.main' }}>
-        <SolarIcon icon="solar:logout-line-duotone" size={22} />
-      </IconButton>
+      {auth.status === 'demo' ? (
+        <IconButton component={Link} to="/auth/sign-in" aria-label="logout" sx={{ color: 'primary.main' }}>
+          <SolarIcon icon="solar:logout-line-duotone" size={22} />
+        </IconButton>
+      ) : (
+        <IconButton onClick={() => void auth.signOut()} aria-label="logout" sx={{ color: 'primary.main' }}>
+          <SolarIcon icon="solar:logout-line-duotone" size={22} />
+        </IconButton>
+      )}
     </Tooltip>
   </Box>
-);
+  );
+};
 
 export default SidebarProfile;

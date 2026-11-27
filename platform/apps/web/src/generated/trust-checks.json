@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-27T13:31:32.000Z",
-  "commit": "71ede309c9e52fe552f2c39becd555ea3adc69b3",
+  "generatedAt": "2026-11-27T13:51:52.000Z",
+  "commit": "8d6578064bcdda00f48cbddf9ba3c727e9daae87",
   "totals": {
-    "proven": 8,
+    "proven": 9,
     "failing": 0,
-    "unverified": 5
+    "unverified": 4
   },
   "checks": [
     {
@@ -140,12 +140,17 @@
     {
       "id": "browser-signin",
       "title": "Browser sign-in (OIDC code + PKCE)",
-      "proof": "Unauthenticated user is redirected to login (T-1.1)",
-      "status": "unverified",
-      "matched": 0,
+      "proof": "Unauthenticated user is redirected to the IdP, returns with a token and reaches a guarded page; no token in browser storage (IdP mocked in unit CI; live Keycloak in the T-1.2 compose job)",
+      "status": "proven",
+      "matched": 4,
       "failed": 0,
-      "reason": "no covering test exists",
-      "evidence": []
+      "reason": "4 covering tests passed",
+      "evidence": [
+        "apps/web/src/auth/auth.e2e.test.tsx > browser sign-in end to end (mocked IdP) unauthenticated → IdP redirect → token → guarded page renders with a Bearer token, and no token touches browser storage [passed]",
+        "apps/web/src/auth/guard.test.tsx > RequireAuth (route guard) redirects an unauthenticated visitor to the IdP, remembering the requested page, and never renders it [passed]",
+        "apps/web/src/auth/guard.test.tsx > browser storage rules (source level) auth and data-access code never touch localStorage and never use the retired ios.token key [passed]",
+        "apps/web/src/auth/guard.test.tsx > browser storage rules (source level) the sign-in page has no pseudo sign-in that just navigates to the console [passed]"
+      ]
     },
     {
       "id": "config-versioning",

@@ -65,7 +65,7 @@ audit gate, the CORS match, and the token host.
 
 ## 7. Out of scope (recorded)
 
-Browser OIDC sign-in (authorization code with PKCE) and token refresh: until it ships,
-the live adapter reads the bearer token from `sessionStorage['ios.token']`, for
-development only. Audit scoping by org unit (today any admin, even campus-level, reads
+Browser OIDC sign-in: **shipped in T-1.1** (ADR-0010). The live adapter now takes an injected
+`getToken()` backed by the in-memory OIDC session (`src/auth`); the `sessionStorage['ios.token']`
+path was deleted, not flagged off. Audit scoping by org unit (today any admin, even campus-level, reads
 the tenant-wide ledger): an owner decision, recorded in the CHANGELOG.

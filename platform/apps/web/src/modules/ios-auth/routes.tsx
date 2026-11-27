@@ -9,6 +9,7 @@
 import type { AppRoute } from '@/routes/types';
 import { lazyPage } from '@/routes/lazyPage';
 const routes: AppRoute[] = [
+  { path: '/auth/callback', title: 'Signing in', layout: 'blank', screenshots: [], element: lazyPage(() => import('@/auth/AuthCallbackPage')) },
   { path: '/auth/sign-in', title: 'Sign In', layout: 'blank', screenshots: [], element: lazyPage(() => import('./pages/SignInPage')) },
 ];
 export default routes;

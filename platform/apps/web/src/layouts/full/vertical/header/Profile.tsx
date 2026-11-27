@@ -16,12 +16,14 @@ import { BRAND } from '@/config/theme.config';
 import ImageSlot from '@/components/shared/ImageSlot';
 import { dropdownProps } from './HeaderParts';
 import { PROFILE_LINKS } from './data';
+import { useAuth } from '@/auth/AuthContext';
 
 const Profile = () => {
   const { t } = useTranslation();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const mdUp = useMediaQuery((th: Theme) => th.breakpoints.up('md'));
   const close = () => setAnchor(null);
+  const auth = useAuth();
 
   return (
     <>
@@ -108,16 +110,28 @@ const Profile = () => {
               </Stack>
             ))}
           </Box>
-          <Button
-            fullWidth
-            variant="contained"
-            component={Link}
-            to="/auth/sign-in"
-            onClick={close}
-            sx={{ mt: '16px', borderRadius: 18, height: 36, fontWeight: 400 }}
-          >
-            {t('Log out')}
-          </Button>
+          {auth.status === 'demo' ? (
+            <Button
+              fullWidth
+              variant="contained"
+              component={Link}
+              to="/auth/sign-in"
+              onClick={close}
+              sx={{ mt: '16px', borderRadius: 18, height: 36, fontWeight: 400 }}
+            >
+              {t('Log out')}
+            </Button>
+          ) : (
+            /* institution-os (T-1.1): ends the IdP session, not just a page change. */
+            <Button
+              fullWidth
+              variant="contained"
+              onClick={() => { close(); void auth.signOut(); }}
+              sx={{ mt: '16px', borderRadius: 18, height: 36, fontWeight: 400 }}
+            >
+              {t('Log out')}
+            </Button>
+          )}
         </Box>
       </Popover>
     </>

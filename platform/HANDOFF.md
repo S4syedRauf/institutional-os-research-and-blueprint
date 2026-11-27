@@ -53,7 +53,7 @@ Handoff date: 27 Nov 2026 · Updated after the P0 hardening (CHANGELOG `0.6.0-ha
 
 1. ~~T4 API skeleton~~ done (CHANGELOG `0.3.0-api-skeleton`). Open follow-ups from it: private-address SSRF filter for issuer URLs (before Gate 2), shared-store rate limiting (before Gate 1 exit), ESLint for `apps/api`.
 2. ~~T5 grants, relationships and person access over HTTP~~ done (CHANGELOG `0.4.0-authz-http`; spec `spec/SPEC-authz-http.md`). Migration `0007` (account lockdown) is applied; next is `0008`.
-3. ~~UI2 web HTTP adapter~~ done (CHANGELOG `0.5.0-web-http-adapter`; spec `spec/SPEC-web-http-adapter.md`). Follow-ups: browser OIDC sign-in (code + PKCE) and token refresh; audit-scope decision (owner).
+3. ~~UI2 web HTTP adapter~~ done (CHANGELOG `0.5.0-web-http-adapter`; spec `spec/SPEC-web-http-adapter.md`). Follow-ups: ~~browser OIDC sign-in~~ shipped in 0.7.0 / T-1.1 (ADR-0010); audit-scope decision recorded as ADR-0011 (implementation T-2.6).
 4. UI3 (deferred by the hardening brief) `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md` (+ ADR index), `apps/web/README.md`.
 5. **T6** config versioning (ADR-0007), **T7** classification, **T8** consent, **T9** backup/restore drill (`ops/`).
 6. Checkpoint C: all Gate 0 success criteria in `SPEC-trust-spine.md` green → write the Gate 1 spec from `02-FEATURE-CATALOGUE.md` §2 and `capability-map.md` build order (people → academic-structure → attendance → web screens → …).

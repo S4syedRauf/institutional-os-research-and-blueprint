@@ -8,15 +8,24 @@ import { ThemeRoot } from '@/theme/ThemeRoot';
 import { router } from '@/routes/Router';
 import { ApiProvider } from '@/data-access/api';
 import { createConfiguredApi } from '@/data-access/select';
+import { readAuthConfig } from '@/auth/config';
+import { createUserManager } from '@/auth/manager';
+import { AuthProvider, accessTokenFrom } from '@/auth/AuthContext';
 
-/* institution-os: live adapter when VITE_API_URL is set, demo adapter otherwise (src/data-access/select.ts). */
-const api = createConfiguredApi();
+/* institution-os (ADR-0010): demo mode without VITE_API_URL; live mode needs the OIDC settings and fails closed otherwise. */
+const authConfig = readAuthConfig(import.meta.env as Record<string, string | undefined>, window.location.origin);
+const manager = authConfig.mode === 'live' ? createUserManager(authConfig) : undefined;
+/* The API asks the in-memory OIDC session for the token on every request (never a storage key). */
+const api = createConfiguredApi(manager ? { getToken: () => accessTokenFrom(manager) } : {});
+
 const App = () => (
   <CustomizerProvider>
     <ThemeRoot>
-      <ApiProvider api={api}>
-        <RouterProvider router={router} />
-      </ApiProvider>
+      <AuthProvider config={authConfig} {...(manager ? { manager } : {})}>
+        <ApiProvider api={api}>
+          <RouterProvider router={router} />
+        </ApiProvider>
+      </AuthProvider>
     </ThemeRoot>
   </CustomizerProvider>
 );

@@ -17,6 +17,7 @@ import FullLayout from '@/layouts/full/FullLayout';
 import BlankLayout from '@/layouts/blank/BlankLayout';
 import { flattenMenu } from '@/layouts/full/vertical/sidebar/MenuItems';
 import { BRAND } from '@/config/theme.config';
+import { RequireAuth } from '@/auth/RequireAuth';
 import { lazyPage } from './lazyPage';
 import { moduleRoutes } from './moduleRoutes';
 import type { AppRoute } from './types';
@@ -45,7 +46,8 @@ const placeholderRoutes: RouteObject[] = flattenMenu()
   }));
 
 export const router = createBrowserRouter([
-  { element: <FullLayout />, children: [...byLayout('full'), ...placeholderRoutes] },
+  /* T-1.1: every route in the full layout (the whole console) requires a signed-in user. */
+  { element: <RequireAuth><FullLayout /></RequireAuth>, children: [...byLayout('full'), ...placeholderRoutes] },
   { element: <BlankLayout />, children: [...byLayout('blank'), { path: '*', element: lazyPage(() => import('@/pages/NotFound')) }] },
   ...byLayout('none'),
 ]);

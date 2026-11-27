@@ -59,7 +59,8 @@ Done = the acceptance command passes and its output is recorded in CHANGELOG. Ne
 ## [x] T-0.1 Close the account_update escalation — 0.6.0 (migration 0007)
 ## [x] T-0.2 Kill the false greens — 0.6.0 (generated trust checklist, hash parity, doc corrections)
 ## [x] T-0.3 Lint the API — 0.6.0
-## [ ] T-1.1 Browser login (OIDC code + PKCE, Keycloak realm in ops/keycloak/)
+## [x] T-1.0 Trust-report freshness — 0.7.0 (committed, git-verified, diffed in CI)
+## [x] T-1.1 Browser login (OIDC code + PKCE, Keycloak realm in ops/keycloak/) — 0.7.0, ADR-0010/0011
 ## [ ] T-1.2 Deployment (Dockerfile, compose, health/ready)
 ## [ ] T-1.3 Backup / restore drill
 ## [ ] T-1.4 Anchor the audit ledger

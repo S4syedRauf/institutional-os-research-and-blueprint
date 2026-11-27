@@ -46,7 +46,13 @@
       ] },
     { "id": "default-deny", "title": "Default-deny routes", "proof": "Every route returns 401 without a token",
       "covers": [ { "file": "apps/api/test/isolation.redteam.test.ts", "title": "without a token is 401" } ] },
-    { "id": "browser-signin", "title": "Browser sign-in (OIDC code + PKCE)", "proof": "Unauthenticated user is redirected to login (T-1.1)", "covers": [] },
+    { "id": "browser-signin", "title": "Browser sign-in (OIDC code + PKCE)", "proof": "Unauthenticated user is redirected to the IdP, returns with a token and reaches a guarded page; no token in browser storage (IdP mocked in unit CI; live Keycloak in the T-1.2 compose job)",
+      "covers": [
+        { "file": "apps/web/src/auth/auth.e2e.test.tsx", "title": "unauthenticated → IdP redirect → token → guarded page renders" },
+        { "file": "apps/web/src/auth/guard.test.tsx", "title": "redirects an unauthenticated visitor to the IdP" },
+        { "file": "apps/web/src/auth/guard.test.tsx", "title": "auth and data-access code never touch localStorage" },
+        { "file": "apps/web/src/auth/guard.test.tsx", "title": "the sign-in page has no pseudo sign-in" }
+      ] },
     { "id": "config-versioning", "title": "Effective-dated configuration", "proof": "Settings resolve \"as of\" any date (T-2.3)", "covers": [] },
     { "id": "consent", "title": "Consent records", "proof": "Purpose-bound, versioned consent with withdrawal (T-2.1)", "covers": [] },
     { "id": "classification", "title": "Data classification", "proof": "Every response field carries a class (T-2.2)", "covers": [] },
