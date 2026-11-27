@@ -262,6 +262,10 @@ Master index: https://github.com/S4syedRauf/institutional-os-research-and-bluepr
 | platform/docs/decisions/ (ADRs) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/docs/decisions |
 | platform/db/migrations/ | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/db/migrations |
 | platform/packages/db/ | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/packages/db |
+| platform/apps/api/ (NestJS API: health, OIDC bearer guard, /v1/me) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/apps/api |
+| platform/apps/api/README.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/api/README.md |
+| platform/spec/SPEC-api-skeleton.md (T4 spec and threat model) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/spec/SPEC-api-skeleton.md |
+| platform/db/migrations/0004_idp_lookup.sql | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/db/migrations/0004_idp_lookup.sql |
 | platform/apps/web/ (Spike Admin web console) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/apps/web |
 | platform/apps/web/SPIKE-PROVENANCE.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/web/SPIKE-PROVENANCE.md |
 | platform/apps/web/docs/screenshots/ | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/apps/web/docs/screenshots |
