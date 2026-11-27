@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-27T15:58:36.000Z",
-  "commit": "32c02a4e889c99b8f05915343a94800c26520541",
+  "generatedAt": "2026-11-27T16:14:30.000Z",
+  "commit": "fd61f60ac80a9e7b5116ee812166036a175d91c3",
   "totals": {
-    "proven": 10,
+    "proven": 11,
     "failing": 0,
     "unverified": 3
   },
@@ -197,6 +197,25 @@
         "db/test/restore-drill.test.ts > restore drill an empty dump fails instead of passing vacuously [passed]",
         "db/test/restore-drill.test.ts > restore drill happy path: dump, restore into an empty database, every check holds [passed]",
         "db/test/restore-drill.test.ts > restore drill one role_grant value edited inside a dump fails before anything is restored [passed]"
+      ]
+    },
+    {
+      "id": "audit-anchor",
+      "title": "External audit anchor",
+      "proof": "Signed hourly manifest of per-tenant chain heads published to an append-only store; producer refuses to sign a broken chain; verifier checks signature, manifest chain, anchored row hash, full chain from genesis, staleness and tenant set; a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check (T-1.4, ADR-0012)",
+      "status": "proven",
+      "matched": 8,
+      "failed": 0,
+      "reason": "8 covering tests passed",
+      "evidence": [
+        "db/test/anchor.test.ts > audit anchor: an edited row proof 7: an audit row edited with its hash left alone is refused by the producer and caught by the verifier [passed]",
+        "db/test/anchor.test.ts > audit anchor: the central proof proof 8: a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check [passed]",
+        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 2: a manifest is produced and verified, then the next one chains to it [passed]",
+        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 3: a manifest whose body was edited fails its signature [passed]",
+        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 4: deleting a manifest breaks the chain between manifests [passed]",
+        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 5: an anchor older than the staleness bound is a finding, not a pass [passed]",
+        "db/test/anchor.test.ts > audit anchor: the happy path and the manifest chain proof 6: a tenant that appears after the last anchor is reported, not ignored [passed]",
+        "db/test/anchor.test.ts > audit anchor: the role boundary proof 1: ios_app cannot call app.audit_heads() (only ios_anchor can) [passed]"
       ]
     }
   ]

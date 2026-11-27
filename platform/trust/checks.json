@@ -1,62 +1,211 @@
 {
   "$comment": "Gate 0 trust checklist. A check is 'proven' only if EVERY selector below matches at least one test in the Vitest JSON reports AND every matched test passed. A check with no selectors, or a selector that matches nothing, is 'unverified' - never 'passing'. Regenerate with: pnpm trust:report",
   "checks": [
-    { "id": "tenant-isolation", "title": "Tenant isolation", "proof": "Tenant B reads 0 rows of tenant A, even with identical labels; references cannot cross tenants",
+    {
+      "id": "tenant-isolation",
+      "title": "Tenant isolation",
+      "proof": "Tenant B reads 0 rows of tenant A, even with identical labels; references cannot cross tenants",
       "covers": [
-        { "file": "db/test/rls.test.ts", "title": "tenant B admin reads zero rows of tenant A" },
-        { "file": "db/test/rls.test.ts", "title": "every table holding tenant data has RLS enabled AND forced" },
-        { "file": "db/test/crosstenant.test.ts" }
-      ] },
-    { "id": "org-scope", "title": "Org-path scoping", "proof": "Campus bursar sees only their campus; group admin sees all campuses",
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "tenant B admin reads zero rows of tenant A"
+        },
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "every table holding tenant data has RLS enabled AND forced"
+        },
+        {
+          "file": "db/test/crosstenant.test.ts"
+        }
+      ]
+    },
+    {
+      "id": "org-scope",
+      "title": "Org-path scoping",
+      "proof": "Campus bursar sees only their campus; group admin sees all campuses",
       "covers": [
-        { "file": "db/test/rls.test.ts", "title": "a campus bursar reads only their campus" },
-        { "file": "db/test/rls.test.ts", "title": "a group admin reads across all campuses" },
-        { "file": "apps/api/test/isolation.redteam.test.ts", "title": "a campus bursar lists only their own campus" }
-      ] },
-    { "id": "relationship-access", "title": "Relationship access", "proof": "A guardian reads only their own children, over SQL and over HTTP",
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "a campus bursar reads only their campus"
+        },
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "a group admin reads across all campuses"
+        },
+        {
+          "file": "apps/api/test/isolation.redteam.test.ts",
+          "title": "a campus bursar lists only their own campus"
+        }
+      ]
+    },
+    {
+      "id": "relationship-access",
+      "title": "Relationship access",
+      "proof": "A guardian reads only their own children, over SQL and over HTTP",
       "covers": [
-        { "file": "db/test/rls.test.ts", "title": "a guardian reads their own child" },
-        { "file": "db/test/relationship-visibility.test.ts" },
-        { "file": "apps/api/test/isolation.redteam.test.ts", "title": "a guardian gets 404 for a classmate" }
-      ] },
-    { "id": "forged-context", "title": "Forged context rejected", "proof": "A forged tenant or malformed context returns nothing",
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "a guardian reads their own child"
+        },
+        {
+          "file": "db/test/relationship-visibility.test.ts"
+        },
+        {
+          "file": "apps/api/test/isolation.redteam.test.ts",
+          "title": "a guardian gets 404 for a classmate"
+        }
+      ]
+    },
+    {
+      "id": "forged-context",
+      "title": "Forged context rejected",
+      "proof": "A forged tenant or malformed context returns nothing",
       "covers": [
-        { "file": "db/test/rls.test.ts", "title": "a forged tenant context" },
-        { "file": "db/test/rls.test.ts", "title": "withTenant rejects malformed context values" },
-        { "file": "db/test/rls.test.ts", "title": "with no context the app role sees nothing" }
-      ] },
-    { "id": "no-escalation", "title": "No privilege escalation (grants, accounts)", "proof": "Upward grants, cross-campus inserts and account self-relink are rejected",
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "a forged tenant context"
+        },
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "withTenant rejects malformed context values"
+        },
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "with no context the app role sees nothing"
+        }
+      ]
+    },
+    {
+      "id": "no-escalation",
+      "title": "No privilege escalation (grants, accounts)",
+      "proof": "Upward grants, cross-campus inserts and account self-relink are rejected",
       "covers": [
-        { "file": "db/test/rls.test.ts", "title": "no upward escalation" },
-        { "file": "db/test/rls.test.ts", "title": "a bursar cannot create a person on another campus" },
-        { "file": "db/test/account-update.test.ts", "title": "a campus admin cannot relink their own account" }
-      ] },
-    { "id": "audit-tamper", "title": "Tamper-evident audit", "proof": "Ledger is append-only for UPDATE/DELETE/TRUNCATE; tampering without re-hashing is detected at the exact sequence",
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "no upward escalation"
+        },
+        {
+          "file": "db/test/rls.test.ts",
+          "title": "a bursar cannot create a person on another campus"
+        },
+        {
+          "file": "db/test/account-update.test.ts",
+          "title": "a campus admin cannot relink their own account"
+        }
+      ]
+    },
+    {
+      "id": "audit-tamper",
+      "title": "Tamper-evident audit",
+      "proof": "Ledger is append-only for UPDATE/DELETE/TRUNCATE; tampering without re-hashing is detected at the exact sequence",
       "covers": [
-        { "file": "db/test/audit.test.ts", "title": "UPDATE and DELETE are blocked" },
-        { "file": "db/test/audit.test.ts", "title": "detects superuser tampering" },
-        { "file": "db/test/audit-web-parity.test.ts", "title": "reproduces the stored hash" }
-      ] },
-    { "id": "bearer-auth", "title": "Bearer-token verification (API)", "proof": "Unsigned, confused-algorithm, wrong-key, wrong-audience and unknown-issuer tokens are refused",
+        {
+          "file": "db/test/audit.test.ts",
+          "title": "UPDATE and DELETE are blocked"
+        },
+        {
+          "file": "db/test/audit.test.ts",
+          "title": "detects superuser tampering"
+        },
+        {
+          "file": "db/test/audit-web-parity.test.ts",
+          "title": "reproduces the stored hash"
+        }
+      ]
+    },
+    {
+      "id": "bearer-auth",
+      "title": "Bearer-token verification (API)",
+      "proof": "Unsigned, confused-algorithm, wrong-key, wrong-audience and unknown-issuer tokens are refused",
       "covers": [
-        { "file": "apps/api/test/auth.test.ts", "title": "alg \"none\"" },
-        { "file": "apps/api/test/auth.test.ts", "title": "algorithm confusion" },
-        { "file": "apps/api/test/auth.test.ts", "title": "wrong audience" },
-        { "file": "apps/api/test/jwks-remote.test.ts" }
-      ] },
-    { "id": "default-deny", "title": "Default-deny routes", "proof": "Every route returns 401 without a token",
-      "covers": [ { "file": "apps/api/test/isolation.redteam.test.ts", "title": "without a token is 401" } ] },
-    { "id": "browser-signin", "title": "Browser sign-in (OIDC code + PKCE)", "proof": "Unauthenticated user is redirected to the IdP, returns with a token and reaches a guarded page; no token in browser storage (IdP mocked in unit CI; live Keycloak in the T-1.2 compose job)",
+        {
+          "file": "apps/api/test/auth.test.ts",
+          "title": "alg \"none\""
+        },
+        {
+          "file": "apps/api/test/auth.test.ts",
+          "title": "algorithm confusion"
+        },
+        {
+          "file": "apps/api/test/auth.test.ts",
+          "title": "wrong audience"
+        },
+        {
+          "file": "apps/api/test/jwks-remote.test.ts"
+        }
+      ]
+    },
+    {
+      "id": "default-deny",
+      "title": "Default-deny routes",
+      "proof": "Every route returns 401 without a token",
       "covers": [
-        { "file": "apps/web/src/auth/auth.e2e.test.tsx", "title": "unauthenticated → IdP redirect → token → guarded page renders" },
-        { "file": "apps/web/src/auth/guard.test.tsx", "title": "redirects an unauthenticated visitor to the IdP" },
-        { "file": "apps/web/src/auth/guard.test.tsx", "title": "auth and data-access code never touch localStorage" },
-        { "file": "apps/web/src/auth/guard.test.tsx", "title": "the sign-in page has no pseudo sign-in" }
-      ] },
-    { "id": "config-versioning", "title": "Effective-dated configuration", "proof": "Settings resolve \"as of\" any date (T-2.3)", "covers": [] },
-    { "id": "consent", "title": "Consent records", "proof": "Purpose-bound, versioned consent with withdrawal (T-2.1)", "covers": [] },
-    { "id": "classification", "title": "Data classification", "proof": "Every response field carries a class (T-2.2)", "covers": [] },
-    { "id": "restore-drill", "title": "Backup restore drill", "proof": "Dump as superuser, restore into a fresh empty database, per-table counts match, RLS forced, policies and audit triggers intact, ios_app still least-privilege, audit chain verifies per tenant and continues after a new event; a corrupted dump and a pre-dump audit edit both fail the drill (T-1.3)",
-      "covers": [ { "file": "db/test/restore-drill.test.ts" } ] }
+        {
+          "file": "apps/api/test/isolation.redteam.test.ts",
+          "title": "without a token is 401"
+        }
+      ]
+    },
+    {
+      "id": "browser-signin",
+      "title": "Browser sign-in (OIDC code + PKCE)",
+      "proof": "Unauthenticated user is redirected to the IdP, returns with a token and reaches a guarded page; no token in browser storage (IdP mocked in unit CI; live Keycloak in the T-1.2 compose job)",
+      "covers": [
+        {
+          "file": "apps/web/src/auth/auth.e2e.test.tsx",
+          "title": "unauthenticated \u2192 IdP redirect \u2192 token \u2192 guarded page renders"
+        },
+        {
+          "file": "apps/web/src/auth/guard.test.tsx",
+          "title": "redirects an unauthenticated visitor to the IdP"
+        },
+        {
+          "file": "apps/web/src/auth/guard.test.tsx",
+          "title": "auth and data-access code never touch localStorage"
+        },
+        {
+          "file": "apps/web/src/auth/guard.test.tsx",
+          "title": "the sign-in page has no pseudo sign-in"
+        }
+      ]
+    },
+    {
+      "id": "config-versioning",
+      "title": "Effective-dated configuration",
+      "proof": "Settings resolve \"as of\" any date (T-2.3)",
+      "covers": []
+    },
+    {
+      "id": "consent",
+      "title": "Consent records",
+      "proof": "Purpose-bound, versioned consent with withdrawal (T-2.1)",
+      "covers": []
+    },
+    {
+      "id": "classification",
+      "title": "Data classification",
+      "proof": "Every response field carries a class (T-2.2)",
+      "covers": []
+    },
+    {
+      "id": "restore-drill",
+      "title": "Backup restore drill",
+      "proof": "Dump as superuser, restore into a fresh empty database, per-table counts match, RLS forced, policies and audit triggers intact, ios_app still least-privilege, audit chain verifies per tenant and continues after a new event; a corrupted dump and a pre-dump audit edit both fail the drill (T-1.3)",
+      "covers": [
+        {
+          "file": "db/test/restore-drill.test.ts"
+        }
+      ]
+    },
+    {
+      "id": "audit-anchor",
+      "title": "External audit anchor",
+      "proof": "Signed hourly manifest of per-tenant chain heads published to an append-only store; producer refuses to sign a broken chain; verifier checks signature, manifest chain, anchored row hash, full chain from genesis, staleness and tenant set; a fully re-hashed rewrite passes verify_audit_chain() and still fails the anchor check (T-1.4, ADR-0012)",
+      "covers": [
+        {
+          "file": "db/test/anchor.test.ts"
+        }
+      ]
+    }
   ]
 }

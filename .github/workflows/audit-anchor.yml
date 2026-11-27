@@ -1,0 +1,154 @@
+name: audit-anchor
+
+# T-1.4 / ADR-0012: the hourly anchor, exercised on SYNTHETIC data with an EPHEMERAL key.
+#
+# What this proves: the producer reads chain heads as ios_anchor, verifies each chain, signs a manifest,
+# publishes it append-only, and an independent verifier accepts it — and that the second manifest chains to
+# the first. What it does NOT prove: anything about a real store. There is no storage credential here, and
+# there must not be one until HARD GATE 2 in platform/tasks/todo.md is met (append-only store, PutObject-only
+# credential, separate from backups, one verification passed against it).
+on:
+  schedule:
+    - cron: '0 * * * *' # hourly, on the hour
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: platform
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres
+      APP_DB_PASSWORD: ci_only_app_password
+      ANCHOR_DB: ios_anchor_hourly
+      ANCHOR_STORE: ${{ github.workspace }}/platform/.anchor-store
+      ANCHOR_KEYS: ${{ github.workspace }}/platform/.anchor-keys
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: platform/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: platform/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: "Synthetic database with a ledger to anchor"
+        run: |
+          set -eu
+          psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=1 -c "drop database if exists $ANCHOR_DB with (force)" -c "create database $ANCHOR_DB"
+          DATABASE_URL="${TEST_ADMIN_URL%/*}/$ANCHOR_DB" timeout 300 npx tsx packages/db/src/migrate-cli.ts
+          timeout 600 npx tsx scripts/drill-seed.ts --url "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" --persons 500 --audit-events 50
+      - name: "Ephemeral Ed25519 key (this workflow never holds a real signing key)"
+        run: |
+          set -eu
+          mkdir -p "$ANCHOR_KEYS" "$ANCHOR_STORE"
+          node -e '
+            const { generateKeyPairSync } = require("node:crypto");
+            const fs = require("node:fs");
+            const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+            fs.writeFileSync(process.env.ANCHOR_KEYS + "/ephemeral.pem", privateKey.export({ type: "pkcs8", format: "pem" }));
+            fs.writeFileSync(process.env.ANCHOR_KEYS + "/ci-ephemeral.pub.pem", publicKey.export({ type: "spki", format: "pem" }));
+          '
+          chmod 600 "$ANCHOR_KEYS/ephemeral.pem"
+      - name: "Hour 1: anchor"
+        run: |
+          set -eu
+          npx tsx scripts/anchor-produce.ts \
+            --database-url "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" \
+            --store-dir "$ANCHOR_STORE" --key-file "$ANCHOR_KEYS/ephemeral.pem" \
+            --key-id ci-ephemeral --result anchor-1.json
+      - name: "Hour 2: anchor again, so the manifests chain"
+        run: |
+          set -eu
+          npx tsx scripts/anchor-produce.ts \
+            --database-url "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" \
+            --store-dir "$ANCHOR_STORE" --key-file "$ANCHOR_KEYS/ephemeral.pem" \
+            --key-id ci-ephemeral --result anchor-2.json
+          node -e '
+            const a = require("./anchor-1.json"), b = require("./anchor-2.json");
+            if (!a.ok || !b.ok) { console.error("an anchor run refused"); process.exit(1); }
+            if (!b.manifest.prevManifestSha256) { console.error("the second manifest does not chain to the first"); process.exit(1); }
+            if (b.manifest.prevManifestSha256 === a.manifest.prevManifestSha256) { console.error("prev_manifest_sha256 did not change"); process.exit(1); }
+            console.log("CHAIN OK: manifest 2 -> " + b.manifest.prevManifestSha256.slice(0, 16) + "…");
+          '
+      - name: "Verify independently, then prove the check has teeth"
+        run: |
+          set -eu
+          npx tsx scripts/anchor-verify.ts \
+            --database-url "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" \
+            --store-dir "$ANCHOR_STORE" --public-keys-dir "$ANCHOR_KEYS" --result verify-ok.json
+          # Negative control: rewrite one audit row and re-hash the whole chain, the way a superuser would.
+          # verify_audit_chain() must then pass and the anchor check must still fail. If this step ever
+          # succeeds in exiting 0, the anchor is decoration.
+          psql "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" -v ON_ERROR_STOP=1 <<'SQL'
+          alter table audit_event disable trigger audit_event_no_update;
+          update audit_event set detail = '{"forged":"ci"}'::jsonb
+           where tenant_id = (select id from tenant order by id limit 1) and seq = 2;
+          do $$
+          declare e audit_event; prev bytea := null; h bytea; t uuid;
+          begin
+            select id into t from tenant order by id limit 1;
+            for e in select * from audit_event where tenant_id = t order by seq loop
+              h := digest(coalesce(prev, '\x'::bytea) || app.audit_canonical(e), 'sha256');
+              update audit_event set prev_hash = prev, hash = h where id = e.id;
+              prev := h;
+            end loop;
+          end $$;
+          alter table audit_event enable trigger audit_event_no_update;
+          select 'verify_audit_chain says: ' || coalesce(app.verify_audit_chain((select id from tenant order by id limit 1))::text, 'intact');
+          SQL
+          if npx tsx scripts/anchor-verify.ts \
+               --database-url "${TEST_ADMIN_URL%/*}/$ANCHOR_DB" \
+               --store-dir "$ANCHOR_STORE" --public-keys-dir "$ANCHOR_KEYS" --result verify-tampered.json; then
+            echo "NEGATIVE CONTROL FAILED: a fully re-hashed rewrite passed the anchor check"; exit 1
+          fi
+          echo "NEGATIVE CONTROL OK: the re-hashed rewrite failed the anchor check"
+      - name: "Evidence (always)"
+        if: always()
+        run: |
+          {
+            echo "### Audit anchor (synthetic data, ephemeral key)"
+            echo '```'
+            for f in anchor-1.json anchor-2.json verify-ok.json verify-tampered.json; do
+              [ -f "$f" ] && { echo "--- $f"; cat "$f"; }
+            done
+            echo '```'
+            echo ""
+            echo "**Interval window:** hourly. History inside the open window is not externally witnessed"
+            echo "(ADR-0012 §\"The interval window, stated plainly\"). **Store:** local directory in CI only;"
+            echo "HARD GATE 2 requires an append-only store with a PutObject-only credential before real data."
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -l "$ANCHOR_STORE/anchors" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anchor-evidence
+          path: |
+            platform/anchor-1.json
+            platform/anchor-2.json
+            platform/verify-ok.json
+            platform/verify-tampered.json
+            platform/.anchor-store/anchors/*
+          if-no-files-found: warn
+          retention-days: 30
+      - name: "Cleanup (always)"
+        if: always()
+        run: |
+          psql "$TEST_ADMIN_URL" -v ON_ERROR_STOP=0 -c "drop database if exists $ANCHOR_DB with (force)" || true
+          rm -rf "$ANCHOR_STORE" "$ANCHOR_KEYS" anchor-1.json anchor-2.json verify-ok.json verify-tampered.json || true

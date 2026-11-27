@@ -86,3 +86,25 @@ RPO with a nightly dump: **up to 24 hours**. RTO: **unmeasured** — the synthet
 a claim; run `restore-drill.yml` with `persons=1000000` for a sizing basis. PITR (WAL archiving) is a Gate 1
 decision. Drill B's credential decision is to be taken together with D4 (the audit anchor), with separate
 credentials and ideally separate buckets.
+
+**Sizing run, 2026-11-27** (`restore-drill.yml` run 46031929282, `persons=1000000`, synthetic, on commit
+`fd61f60`): 1,100,000 persons seeded, dump 32,647,666 bytes in **5,901 ms**, restore into a fresh empty database
+in **8,768 ms**, per-table content digests **7,096 ms**, `verify_audit_chain` for both tenants **11 ms**, whole
+drill **38,525 ms**, `DRILL CHECK OK`. Read it for what it is: a lower bound on a fast runner with a warm local
+database and 1,000 audit events — the chain time is *not* a sizing basis for the ledger, which only had 500
+events per tenant. No tuning was applied; nothing failed.
+
+## HARD GATE 2 — the audit anchor store
+The anchor (T-1.4, ADR-0012) is only as good as where its manifests live. No real tenant data enters a database
+this project runs until ALL of these are true:
+
+1. The anchor store is an **append-only** store (object versioning + object lock, or equivalent) whose
+   credential **can put an object and nothing else** — no delete, no overwrite, no list-and-replace.
+2. That credential is **separate from the backup credential and from the database superuser**, and the store is
+   separate from the backup location, so one compromised credential cannot rewrite both history and its witness.
+3. **One verification has passed against the real store** (`anchor-verify.ts` against the real manifests, with
+   the public key held outside the store), not against the local-directory publisher in CI.
+4. The signing key lives outside the repository, outside the database and outside the backup, and a rotation has
+   been rehearsed once (ADR-0012 §Key rotation).
+
+Until then the hourly workflow anchors **synthetic data with an ephemeral key** and proves the mechanism only.

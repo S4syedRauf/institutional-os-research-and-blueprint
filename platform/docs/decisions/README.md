@@ -13,3 +13,4 @@ Format: agent-skills `documentation-and-adrs`. Never delete an ADR; supersede it
 | 0007 | Configuration as effective-dated, non-overlapping versions | Accepted |
 | 0010 | Browser sign-in: OIDC code + PKCE, token in memory; BFF is the Gate 2 upgrade | Accepted |
 | 0011 | Audit-ledger visibility: org-path scoped by default, tenant-wide by audited grant (implementation T-2.6) | Accepted |
+| 0012 | External audit anchor: signed hourly heads in an append-only store (implementation T-1.4) | Accepted |

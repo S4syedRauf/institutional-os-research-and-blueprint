@@ -1,0 +1,83 @@
+# ADR-0012: External audit anchor — signed hourly heads in an append-only store
+## Status
+Accepted. Implementation is task T-1.4 (Phase 0c).
+## Date
+2026-11-27
+## Context
+Migration 0003 makes `audit_event` append-only and hash-chained: each row hashes the previous row's hash for the same tenant, three triggers refuse `update` and `truncate`, and `app.verify_audit_chain(uuid)` returns the first sequence number whose hash does not match. That detects an edit made by anyone who cannot also recompute every later hash.
+
+It does not detect an attacker who **can**. A database superuser can drop the triggers, rewrite a row, recompute the hashes of every later row, and restore the triggers: `verify_audit_chain` then returns `null` and the ledger is internally consistent and false. The same is true of a restored backup that was silently edited before it was taken, and of a `pg_dump`/`pg_restore` round trip performed by someone with the dump file. The ledger's integrity guarantee is therefore conditional on the database being the only place the truth lives — which is exactly the assumption an insider with superuser rights breaks.
+
+The fix is the standard one: publish a small, signed statement of where each tenant's chain currently ends, somewhere the database superuser cannot write. Any later rewrite of the chain must then disagree with a statement that already exists outside the database.
+
+## Decision
+1. **An hourly anchor.** Once an hour, a producer reads each tenant's chain head (`seq`, `hash`) and writes a manifest:
+   `{ version, generatedAt, tenants: [{ tenantId, seq, hash }], prevManifestSha256, keyId, signature }`.
+   `prevManifestSha256` is the sha256 of the previous manifest **file**, so the manifests form their own chain; deleting or reordering one breaks the sequence. The manifest is signed with **Ed25519** (`node:crypto`, no new dependency) and published as `anchors/<ISO-8601>-<sha256>.json`.
+2. **The producer is a separate identity from the API.** It connects as `ios_anchor`, a `nologin` role that can execute exactly one function, `app.audit_heads()` (SECURITY DEFINER, owned by `ios_definer`). `ios_app` is refused. Reading chain heads is not a privilege the application role should ever have, and the anchor role cannot read a single audit row — only heads.
+3. **The producer verifies before it signs.** It re-verifies the chain incrementally from the previous manifest's head (`seq > prev.seq`, starting from `prev.hash`), confirms the anchored row still carries the anchored hash, and then walks the chain from genesis as well — because an incremental walk starts *after* the head and therefore never re-derives the head row's own content hash, so an edit to the head row with its hash column untouched would otherwise slip through. If any of that fails, or a tenant's head has moved backwards, **no manifest is written** and the run fails loudly: an anchor that signs a broken chain is worse than no anchor. The full walk is O(n) per tenant per hour; that is the price of not signing a lie.
+4. **The publisher is an interface, not a vendor.** `Publisher` has one method, `put(key, bytes)`. Only a **local-directory** implementation ships in this repository; it refuses to overwrite an existing key (append-only by construction). The production implementation (object store with a PutObject-only credential, versioning and object-lock on) is a Gate 2 task and needs the owner's decision on the store; no credential for any store is in this repository.
+5. **The verifier is independent of the producer's code path.** It checks, in order: the signature against a public key for the manifest's `key_id`; that `prevManifestSha256` matches the preceding manifest file; that each anchored row still exists in the database with the same `hash`; that the chain from the anchored head **forward** to the current head verifies; that the newest manifest is not older than the staleness bound; and that the set of tenants in the database equals the set in the manifest (a new tenant that has never been anchored is a finding, and so is an anchored tenant that has vanished).
+6. **The staleness bound is two hours** (two missed hourly runs). Beyond it, the honest interpretation is "we do not know", not "fine": the verifier reports `stale` and the operator treats it as an incident. The bound is a constant in one place, not a scattered timeout.
+7. **Anchors are separate from backups.** A backup is a copy of the database and inherits every property of the database, including a rewritten chain. An anchor is a small signed claim about the database that the database cannot alter. Storing anchors in the backup bucket, or with a credential that can also write the database, defeats the entire design.
+
+## Threat model
+| Adversary | Capability | Detected? | How |
+|---|---|---|---|
+| Application user | `ios_app` only: RLS, no `update` on `audit_event` | Yes | Triggers + chain (already true before this ADR) |
+| Tenant admin / staff | Grants inside one tenant | Yes | Chain + `ios_app` cannot rewrite hashes |
+| Database superuser, opportunistic | Edits a row, forgets the hashes | Yes | `verify_audit_chain` |
+| Database superuser, deliberate | Edits a row **and** recomputes every later hash, restores triggers | **Yes** | The recomputed head differs from the last published anchor, and the anchor's hash is not in the database's gift |
+| Database superuser, deliberate, patient | Same, then also edits the anchor store | Yes, if the store credential is not the DB credential (decision 4/7) | Append-only store + `prevManifestSha256` chain |
+| Backup thief | Edits a dump, hands it back for restore | Yes | Anchor heads are outside the dump; the restored chain cannot produce the anchored hash for the anchored seq |
+| Attacker with both DB write and anchor write | Rewrites history and republishes anchors | **No** | Out of scope: this requires two credentials that decision 4 and HARD GATE 2 keep apart |
+| Clock manipulation on the producer | Signs a manifest with a false `generatedAt` | **No** (partly) | `prevManifestSha256` still orders the manifests; staleness is computed from the file order, not only the timestamp |
+
+## The interval window, stated plainly
+The anchor is **hourly**, so the ledger is only externally witnessed up to the last anchor. Concretely:
+- An event written at 10:59 is anchored at 11:00. An event written at 11:01 is not externally witnessed until 12:00.
+- An attacker who rewrites the chain **and** completes the rewrite inside the same window, before the next manifest is published, leaves no contradiction: the next anchor will faithfully sign the rewritten head. The window is therefore **up to one hour of unwitnessed history**, plus however long the rewrite takes.
+- Detection of a rewrite that happened before the last anchor is immediate; detection of one inside the open window is **not possible by this mechanism**, only by other means (application logs, the operator's own records).
+- Shortening the window (15 minutes, 5 minutes) narrows this at the cost of more manifests and more signer runs. It is a one-line change to the schedule; one hour is the Phase 0c default because it is the cheapest interval that still bounds exposure to "the last hour" and keeps the synthetic-data workflow's runtime trivial.
+
+## What is NOT detected
+Stated so nobody reads more into a green anchor than it says:
+1. **Rewrites inside the open window** (above).
+2. **A rewrite of history together with the anchor store**, by an attacker holding both credentials (out of scope by design; the mitigation is credential separation, not cryptography).
+3. **Deletion of the anchor store.** No manifests means the verifier cannot say "nothing happened"; it says `no_anchor`, which is a finding, but the verifier itself cannot prove deletion versus never-having-run. The workflow's own run history is the only witness to that.
+4. **Loss of the database itself.** An anchor proves a head existed; it does not restore a single row. Availability is the backup drill's job (T-1.3), not this.
+5. **A lie that was true when signed.** If an attacker writes a false event *forward* (append-only, correct hashes), every anchor will sign it happily. Anchoring proves the ledger was not rewritten; it does not prove the events in it are truthful. That is a different control (segregation of duties, review).
+6. **Reads.** Anchoring says nothing about who read what.
+7. **Non-audit tables.** `person`, `account`, `role_grant` are not anchored. An edit there that leaves the ledger untouched is invisible to this control. (The ledger records the *actions* taken through the API; a direct superuser `update` of `person` writes no audit event at all — that is a known gap, recorded in the CHANGELOG and not fixed by anchoring.)
+
+## Restore and rollback procedure
+A restore is, from the ledger's point of view, indistinguishable from a truncation attack: the database comes back with a head that is **behind** the last anchor. The verifier must not be taught to accept that quietly, and an operator must not "fix" it by deleting anchors.
+
+1. **Restore as usual** (`ops/backup-restore-drill.sh`, T-1.3). The drill already proves the restored chain verifies internally.
+2. **Run the verifier.** Expect a finding: `head_behind_anchor` for every tenant whose anchor is newer than the restored head. This is the correct, expected output after a restore, and it is also what a truncation attack looks like — which is why the next step exists.
+3. **Record the rollback explicitly**, in the same append-only store, as a signed manifest carrying `rollback: { fromSeq, toSeq, reason, approvedBy }`, signed by the same key, published before the restored database takes traffic. This is the only way a legitimate rollback is distinguished from an attack: the operator asserts it, out loud, in the store.
+4. **Re-anchor immediately** after the rollback manifest: the next hourly run anchors the restored head, and `prevManifestSha256` chains from the rollback manifest.
+5. **The gap is permanent and visible.** Events between the restored head and the pre-restore head are gone; the anchors for them remain. A future verifier sees a signed rollback manifest and the anchors it supersedes, and can state exactly how much history was lost.
+6. **Rollback of the anchor store itself is not supported.** Manifests are never deleted or rewritten, including during an incident. A wrong manifest is followed by a correcting one, never replaced.
+
+Until step 3 is implemented (it is **not** in T-1.4: the local publisher writes manifests, not rollback markers), the documented rule is: **after any restore, the anchor verification will fail with `head_behind_anchor`, and that failure must be reported as an incident, not silenced.** Deleting anchors to make a restore pass is a data-integrity incident in its own right.
+
+## Key rotation
+- Every manifest carries `keyId`. Public keys live in a directory keyed by id (`ANCHOR_PUBLIC_KEYS_DIR`); the private key is read from a file path or an environment variable and is **never** in the repository, never in the database, and never in the backup.
+- Verification uses the key named in the manifest, so old manifests stay verifiable after a rotation. An unknown `keyId` is a failure, not a skip.
+- Rotation procedure: generate a new Ed25519 key pair; publish the new public key; run one manifest with the new key (its `prevManifestSha256` chains to the last old-key manifest, so the transition is itself anchored); keep the old public key for as long as any manifest signed with it is retained (indefinitely, since manifests are append-only).
+- **A rotation is not a reset.** An attacker who can force a rotation gains nothing: the chain of `prevManifestSha256` still has to pass through the old key's manifests.
+- Key compromise is handled like any other incident: publish a manifest signed by the compromised key **and** a statement signed by the new key, keep both public keys, and treat every manifest between the compromise and the rotation as untrusted. There is no way to re-sign history, and no attempt is made to.
+
+## Alternatives Considered
+- **Anchor into a public transparency log** (e.g. an append-only Merkle log with witnesses). Stronger (third-party witnessing, no credential to steal), and a natural Gate 2/3 upgrade. Rejected for Phase 0c: it needs an external service and a network dependency in CI, and the brief forbids new dependencies.
+- **Write the head into an external timestamping authority.** Same shape, weaker ordering, and adds a vendor.
+- **Anchor every write (synchronous).** Turns every audit write into a network call to a store; availability of the ledger would depend on the store. Rejected: the audit path must not gain a remote dependency.
+- **Anchor into a second database.** A second database with the same class of superuser is not an independent witness; rejected.
+- **Publish only the head hash (no manifest).** Cheaper, but gives no per-tenant heads, no ordering between manifests and no place to record a rollback.
+
+## Consequences
+- A new role (`ios_anchor`) and one SECURITY DEFINER function exist whose only purpose is to read chain heads. `ios_app` cannot call it (tested).
+- An hourly workflow runs on synthetic data with an ephemeral key, a local-directory publisher and a temporary store, so the mechanism is exercised in CI without any real credential. The workflow's artifacts are the manifests and the verifier's report.
+- Verification is a **pull** operation: nothing in the API knows an anchor exists. That is deliberate — the API must not be able to fail open because the anchor store is unreachable.
+- The owner's hard gate stands: **no real tenant data** until the anchor store is a genuinely append-only store with a PutObject-only credential, separate from backups, and one verification has passed against it (HARD GATE 2, `tasks/todo.md`).

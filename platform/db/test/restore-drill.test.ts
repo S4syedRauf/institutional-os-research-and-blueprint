@@ -156,7 +156,7 @@ describe('restore drill', () => {
     // The restored database is one the API could actually be started against.
     expect(res.readiness.ok).toBe(true);
     expect(res.readiness.problems).toEqual([]);
-    expect(res.readiness.schema).toMatch(/^0007_/);
+    expect(res.readiness.schema).toMatch(/^0008_audit_anchor\.sql$/);
     // Timings are recorded separately so the sized run can report them separately.
     expect(res.timings.dumpMs).toBeGreaterThan(0);
     expect(res.timings.restoreMs).toBeGreaterThan(0);

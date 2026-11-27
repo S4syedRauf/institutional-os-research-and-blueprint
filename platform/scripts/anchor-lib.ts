@@ -1,0 +1,324 @@
+/**
+ * scripts/anchor-lib.ts — the audit anchor (T-1.4, ADR-0012).
+ *
+ * The hash chain detects a rewrite by anyone who cannot recompute every later hash. A database superuser
+ * can. So once an hour the head of every tenant's chain is written to a SIGNED manifest and published
+ * somewhere the database cannot write: any later rewrite has to disagree with a statement that already
+ * exists outside the database.
+ *
+ * Everything here is deliberately small and boring:
+ *   - the manifest is plain JSON, signed over a canonical form (sorted keys, no whitespace),
+ *   - the signature is Ed25519 from node:crypto (no dependency),
+ *   - the publisher is an interface with one method; the only implementation is a local directory that
+ *     refuses to overwrite an existing key (append-only by construction),
+ *   - the manifests chain to each other by the sha256 of the previous FILE, so deleting or reordering one
+ *     is visible.
+ *
+ * What this does NOT do is in ADR-0012 §"What is NOT detected". Read it before trusting a green run.
+ */
+import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import pg from 'pg';
+
+export const MANIFEST_VERSION = 1 as const;
+/** Two missed hourly runs. Beyond this the honest answer is "we do not know", not "fine". */
+export const STALENESS_LIMIT_MS = 2 * 60 * 60 * 1000;
+export const MANIFEST_DIR = 'anchors';
+
+export interface TenantHead { tenantId: string; seq: number; hash: string }
+export interface ManifestBody {
+  version: typeof MANIFEST_VERSION;
+  generatedAt: string;
+  keyId: string;
+  prevManifestSha256: string | null;
+  tenants: TenantHead[];
+}
+export interface Manifest extends ManifestBody { signature: string }
+
+/** Deterministic JSON: keys sorted at every level, no whitespace. What gets signed, and nothing else. */
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+}
+
+export const sha256Hex = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
+
+export function signManifest(body: ManifestBody, privateKeyPem: string): Manifest {
+  const signature = sign(null, Buffer.from(canonicalJson(body)), createPrivateKey(privateKeyPem)).toString('base64');
+  return { ...body, signature };
+}
+
+/** Verify a manifest's signature against the public key for its keyId. Unknown keyId = failure, never a skip. */
+export function verifyManifestSignature(manifest: Manifest, publicKeysDir: string): { ok: boolean; reason?: string } {
+  const path = join(publicKeysDir, `${manifest.keyId}.pub.pem`);
+  if (!existsSync(path)) return { ok: false, reason: `unknown_key:${manifest.keyId}` };
+  const { signature, ...body } = manifest;
+  const ok = verify(null, Buffer.from(canonicalJson(body)), createPublicKey(readFileSync(path, 'utf8')), Buffer.from(signature, 'base64'));
+  return ok ? { ok: true } : { ok: false, reason: 'signature_invalid' };
+}
+
+/** Ed25519 key pair as PEM. Used by the workflow (ephemeral) and by tests; never by a real deployment. */
+export function generateAnchorKeyPair(): { privateKeyPem: string; publicKeyPem: string } {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  return {
+    privateKeyPem: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+    publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(),
+  };
+}
+
+/**
+ * Where manifests go. One method, because that is all a publisher should be able to do: put an object.
+ * A production implementation must be an append-only store with a PutObject-only credential, separate from
+ * backups (HARD GATE 2). This interface deliberately cannot delete or list-then-overwrite.
+ */
+export interface Publisher {
+  put(key: string, bytes: Buffer): Promise<void>;
+  get(key: string): Promise<Buffer>;
+  list(prefix: string): Promise<string[]>;
+}
+
+export class LocalDirectoryPublisher implements Publisher {
+  constructor(private readonly root: string) {}
+
+  async put(key: string, bytes: Buffer): Promise<void> {
+    const path = join(this.root, key);
+    mkdirSync(join(this.root, MANIFEST_DIR), { recursive: true });
+    // Append-only by construction: a manifest that already exists is never replaced, including a wrong one
+    // (ADR-0012: a mistake is followed by a correcting manifest, never rewritten).
+    if (existsSync(path)) throw new Error(`anchor store is append-only: ${key} already exists`);
+    writeFileSync(path, bytes, { flag: 'wx' });
+  }
+
+  async get(key: string): Promise<Buffer> {
+    return readFileSync(join(this.root, key));
+  }
+
+  async list(prefix: string): Promise<string[]> {
+    const dir = join(this.root, MANIFEST_DIR);
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir).filter((f) => f.startsWith(prefix)).sort().map((f) => `${MANIFEST_DIR}/${f}`);
+  }
+}
+
+/** The manifests in the store, oldest first (the key is time-ordered), with their file hashes. */
+export async function readManifests(store: Publisher): Promise<{ key: string; bytes: Buffer; sha256: string; manifest: Manifest }[]> {
+  const keys = await store.list('');
+  const out = [];
+  for (const key of keys) {
+    const bytes = await store.get(key);
+    out.push({ key, bytes, sha256: sha256Hex(bytes), manifest: JSON.parse(bytes.toString('utf8')) as Manifest });
+  }
+  return out;
+}
+
+export interface ProduceOptions {
+  databaseUrl: string;
+  store: Publisher;
+  privateKeyPem: string;
+  keyId: string;
+  now?: Date;
+}
+export interface ProduceResult {
+  ok: boolean;
+  key?: string;
+  manifest?: Manifest;
+  heads: TenantHead[];
+  verified: { tenantId: string; fromSeq: number; toSeq: number }[];
+  failures: string[];
+  timings: { readHeadsMs: number; verifyMs: number; totalMs: number };
+}
+
+/**
+ * Read the heads as ios_anchor, verify every chain INCREMENTALLY from the previous manifest, and only then
+ * sign. A producer that signs a broken chain is worse than no producer: it publishes a lie with a valid
+ * signature. So a failure here writes nothing and exits non-zero.
+ */
+export async function produceAnchor(opts: ProduceOptions): Promise<ProduceResult> {
+  const started = Date.now();
+  const failures: string[] = [];
+  const now = opts.now ?? new Date();
+  const existing = await readManifests(opts.store);
+  const previous = existing.at(-1);
+
+  const client = new pg.Client({ connectionString: opts.databaseUrl, connectionTimeoutMillis: 10_000 });
+  await client.connect();
+  let heads: TenantHead[];
+  const verified: ProduceResult['verified'] = [];
+  let readHeadsMs: number;
+  let verifyMs: number;
+  try {
+    // The producer is not the API and not a superuser session doing DML: it drops to ios_anchor, which can
+    // execute three functions and read nothing else.
+    await client.query('set role ios_anchor');
+    const t0 = Date.now();
+    const { rows } = await client.query<{ tenant_id: string; seq: string; hash: string }>(
+      'select tenant_id::text, seq::text, encode(hash, \'hex\') as hash from app.audit_heads()');
+    heads = rows.map((r) => ({ tenantId: r.tenant_id, seq: Number(r.seq), hash: r.hash }));
+    readHeadsMs = Date.now() - t0;
+
+    const t1 = Date.now();
+    for (const head of heads) {
+      const prev = previous?.manifest.tenants.find((t) => t.tenantId === head.tenantId);
+      const fromSeq = prev?.seq ?? 0;
+      const fromHash = prev?.hash ?? '';
+      if (head.seq < fromSeq) {
+        // The chain cannot shrink. A head behind the anchor is a truncation or a restore (ADR-0012 §restore).
+        failures.push(`head_behind_anchor:${head.tenantId}:anchor=${fromSeq}:db=${head.seq}`);
+        continue;
+      }
+      if (fromSeq > 0) {
+        // The row that was anchored must still carry the anchored hash. Without this, a rewrite of the head
+        // row would be invisible to an incremental check (there is nothing after the head to walk), and the
+        // producer would sign the rewritten head as if it were the original.
+        const { rows: at } = await client.query<{ hash: string | null }>(
+          "select encode(app.audit_hash_at($1, $2), 'hex') as hash", [head.tenantId, fromSeq]);
+        if ((at[0]?.hash ?? null) !== fromHash) {
+          failures.push(`anchored_row_mismatch:${head.tenantId}:${fromSeq}`);
+          continue;
+        }
+      }
+      const { rows: v } = await client.query<{ broken: string | null }>(
+        "select app.verify_audit_chain_from($1, $2, decode($3, 'hex'))::text as broken", [head.tenantId, fromSeq, fromHash]);
+      const broken = v[0]?.broken ? Number(v[0].broken) : null;
+      if (broken !== null) {
+        failures.push(`audit_chain_broken:${head.tenantId}:${broken}`);
+        continue;
+      }
+      // An incremental walk starts AFTER the anchored head, so it never re-derives the head row's own content
+      // hash: an edit to the head row with its hash column untouched would slip through. Walk from genesis as
+      // well. This is O(n) per tenant per hour, which is the price of not signing a lie.
+      const { rows: whole } = await client.query<{ broken: string | null }>(
+        "select app.verify_audit_chain_from($1, 0, '\\x'::bytea)::text as broken", [head.tenantId]);
+      if (whole[0]?.broken) {
+        failures.push(`audit_chain_broken:${head.tenantId}:${whole[0].broken}`);
+        continue;
+      }
+      verified.push({ tenantId: head.tenantId, fromSeq, toSeq: head.seq });
+    }
+    verifyMs = Date.now() - t1;
+  } finally {
+    await client.query('reset role').catch(() => undefined);
+    await client.end();
+  }
+
+  if (failures.length) {
+    return { ok: false, heads, verified, failures, timings: { readHeadsMs, verifyMs, totalMs: Date.now() - started } };
+  }
+
+  const body: ManifestBody = {
+    version: MANIFEST_VERSION,
+    generatedAt: now.toISOString(),
+    keyId: opts.keyId,
+    prevManifestSha256: previous?.sha256 ?? null,
+    tenants: heads,
+  };
+  const manifest = signManifest(body, opts.privateKeyPem);
+  const bytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
+  const key = `${MANIFEST_DIR}/${now.toISOString().replace(/[:.]/g, '-')}-${sha256Hex(bytes).slice(0, 16)}.json`;
+  await opts.store.put(key, bytes);
+  return { ok: true, key, manifest, heads, verified, failures, timings: { readHeadsMs, verifyMs, totalMs: Date.now() - started } };
+}
+
+export interface VerifyOptions {
+  databaseUrl: string;
+  store: Publisher;
+  publicKeysDir: string;
+  now?: Date;
+  stalenessLimitMs?: number;
+}
+export interface VerifyResult {
+  ok: boolean;
+  manifests: number;
+  latest?: { key: string; generatedAt: string; ageMs: number };
+  tenants: { tenantId: string; anchoredSeq: number; dbSeq: number | null; status: string }[];
+  failures: string[];
+}
+
+/**
+ * The verifier, run independently of the producer. Six checks, in the order that makes a failure easiest to
+ * read: signature, manifest chain, the anchored row still having that hash, the chain from the anchor forward
+ * to the head, staleness, and the set of tenants.
+ */
+export async function verifyAnchors(opts: VerifyOptions): Promise<VerifyResult> {
+  const now = opts.now ?? new Date();
+  const limit = opts.stalenessLimitMs ?? STALENESS_LIMIT_MS;
+  const failures: string[] = [];
+  const manifests = await readManifests(opts.store);
+  if (!manifests.length) {
+    return { ok: false, manifests: 0, tenants: [], failures: ['no_anchor:the store holds no manifest'] };
+  }
+
+  // 1 + 2: signature, and the chain between manifests.
+  let previousSha: string | null = null;
+  for (const m of manifests) {
+    const sig = verifyManifestSignature(m.manifest, opts.publicKeysDir);
+    if (!sig.ok) failures.push(`${sig.reason}:${m.key}`);
+    if ((m.manifest.prevManifestSha256 ?? null) !== previousSha) failures.push(`manifest_chain_broken:${m.key}`);
+    previousSha = m.sha256;
+  }
+
+  const latest = manifests.at(-1)!;
+  const ageMs = now.getTime() - new Date(latest.manifest.generatedAt).getTime();
+  // 5: staleness. An old anchor is not "fine"; it means the last hour(s) are unwitnessed.
+  if (ageMs > limit) failures.push(`stale:latest=${latest.manifest.generatedAt}:ageMs=${ageMs}`);
+
+  const client = new pg.Client({ connectionString: opts.databaseUrl, connectionTimeoutMillis: 10_000 });
+  await client.connect();
+  const tenants: VerifyResult['tenants'] = [];
+  try {
+    await client.query('set role ios_anchor');
+    const { rows: headRows } = await client.query<{ tenant_id: string; seq: string }>(
+      'select tenant_id::text, seq::text from app.audit_heads()');
+    const dbHeads = new Map(headRows.map((r) => [r.tenant_id, Number(r.seq)]));
+
+    for (const anchored of latest.manifest.tenants) {
+      const dbSeq = dbHeads.get(anchored.tenantId) ?? null;
+      if (dbSeq === null) {
+        failures.push(`tenant_vanished:${anchored.tenantId}`);
+        tenants.push({ tenantId: anchored.tenantId, anchoredSeq: anchored.seq, dbSeq, status: 'vanished' });
+        continue;
+      }
+      // 3: the anchored row is still the row that was anchored (this is what a re-hashed rewrite breaks).
+      const { rows: at } = await client.query<{ hash: string | null }>(
+        "select encode(app.audit_hash_at($1, $2), 'hex') as hash", [anchored.tenantId, anchored.seq]);
+      const actual = at[0]?.hash ?? null;
+      if (actual === null) failures.push(`anchored_row_missing:${anchored.tenantId}:${anchored.seq}`);
+      else if (actual !== anchored.hash) failures.push(`anchored_row_mismatch:${anchored.tenantId}:${anchored.seq}`);
+
+      // 3b: the chain from GENESIS must still verify. The anchor proves the head's hash; it does not prove
+      // that the head row's CONTENT still hashes to it, so an edit to the head row with the hash left alone
+      // is caught only here. Verification is allowed to be O(n) even though production is incremental.
+      const { rows: whole } = await client.query<{ broken: string | null }>(
+        "select app.verify_audit_chain_from($1, 0, '\\x'::bytea)::text as broken", [anchored.tenantId]);
+      if (whole[0]?.broken) failures.push(`chain_broken:${anchored.tenantId}:${whole[0].broken}`);
+
+      // 4: the chain from the anchor forward to the current head must verify.
+      const { rows: fwd } = await client.query<{ broken: string | null }>(
+        "select app.verify_audit_chain_from($1, $2, decode($3, 'hex'))::text as broken",
+        [anchored.tenantId, anchored.seq, anchored.hash]);
+      if (fwd[0]?.broken) failures.push(`chain_broken_after_anchor:${anchored.tenantId}:${fwd[0].broken}`);
+      tenants.push({ tenantId: anchored.tenantId, anchoredSeq: anchored.seq, dbSeq, status: failures.some((f) => f.includes(anchored.tenantId)) ? 'failed' : 'ok' });
+    }
+
+    // 6: a tenant that exists now but has never been anchored is unwitnessed history.
+    for (const tenantId of dbHeads.keys()) {
+      if (!latest.manifest.tenants.some((t) => t.tenantId === tenantId)) failures.push(`tenant_missing:${tenantId}`);
+    }
+  } finally {
+    await client.query('reset role').catch(() => undefined);
+    await client.end();
+  }
+
+  return {
+    ok: failures.length === 0,
+    manifests: manifests.length,
+    latest: { key: latest.key, generatedAt: latest.manifest.generatedAt, ageMs },
+    tenants,
+    failures,
+  };
+}

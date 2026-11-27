@@ -159,6 +159,11 @@ begin
   if not exists (select 1 from pg_roles where rolname = 'ios_app') then
     create role ios_app login nobypassrls nosuperuser nocreatedb nocreaterole;
   end if;
+  -- ios_anchor (migration 0008): the audit anchor's read surface. NOLOGIN, and the restore must carry its
+  -- grants, so the role has to exist before pg_restore runs.
+  if not exists (select 1 from pg_roles where rolname = 'ios_anchor') then
+    create role ios_anchor nologin nobypassrls nosuperuser nocreatedb nocreaterole;
+  end if;
 end
 \$\$;" >/dev/null || die roles_failed "could not create the ios_* roles"
 
