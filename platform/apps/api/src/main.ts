@@ -9,6 +9,7 @@ async function bootstrap(): Promise<void> {
   const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: config.DB_POOL_MAX });
   const app = await createApp({
     pool,
+    corsOrigins: config.CORS_ORIGINS,
     jwks: new RemoteJwksProvider({ allowInsecureHttp: config.OIDC_ALLOW_INSECURE_HTTP }),
   });
 

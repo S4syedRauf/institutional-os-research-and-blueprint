@@ -10,6 +10,12 @@ const Env = z.object({
   DATABASE_URL: z.url(),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
   // Only for local development against a plain-http IdP. Never in production.
+  // Exact browser origins allowed to call the API (comma-separated). Default: none (no cross-origin access).
+  CORS_ORIGINS: z.string().default('')
+    .transform((v) => v.split(',').map((o) => o.trim()).filter(Boolean))
+    .refine((list) => list.every((o) => /^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/.test(o)), {
+      message: 'must be exact origins like https://console.example (no wildcard, path or trailing slash)',
+    }),
   OIDC_ALLOW_INSECURE_HTTP: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
 });
 

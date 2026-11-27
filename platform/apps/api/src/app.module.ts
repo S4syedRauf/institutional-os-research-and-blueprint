@@ -1,6 +1,8 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import type pg from 'pg';
+import { AccountsController } from './accounts/accounts.controller.js';
+import { AuditController } from './audit/audit.controller.js';
 import { AuthzController } from './authz/authz.controller.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
@@ -19,7 +21,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DatabaseModule.forPool(opts.pool)],
-      controllers: [HealthController, MeController, PeopleController, AuthzController],
+      controllers: [HealthController, MeController, PeopleController, AuthzController, AccountsController, AuditController],
       providers: [
         { provide: JwksProvider, useValue: opts.jwks },
         IdentityService,

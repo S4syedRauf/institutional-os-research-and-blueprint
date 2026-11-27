@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import type pg from 'pg';
 import { z } from 'zod';
 import { TenantDb } from '../db/database.module.js';
@@ -28,6 +28,8 @@ const ROLES = ['group_admin', 'institution_admin', 'campus_admin', 'it_admin', '
 const RELATIONS = ['guardian_of', 'teacher_of', 'warden_of', 'mentor_of', 'designated_lead_for'] as const;
 const window = (v: { validFrom?: string | undefined; validTo?: string | undefined }) =>
   !v.validFrom || !v.validTo || Date.parse(v.validTo) > Date.parse(v.validFrom);
+
+const PageQuery = z.strictObject({ limit: z.coerce.number().int().min(1).max(100).default(50), cursor: Uuid.optional() });
 
 const CreateGrant = z.strictObject({
   accountId: Uuid, role: z.enum(ROLES), scopePath: ScopePath,
@@ -94,6 +96,19 @@ export class AuthzController {
       const grant = toGrant(row);
       await audit(tx, 'authz.grant.revoke', 'role_grant', grant.id, { accountId: grant.accountId, role: grant.role, scopePath: grant.scopePath });
       return grant;
+    });
+  }
+
+  /** Relationships the caller may see (RLS): staff see links onto people in reach; a guardian sees only their own. */
+  @Get('relationships')
+  listRelationships(@Ctx() ctx: RequestContext, @Query() query: unknown): Promise<{ items: RelationshipDto[]; nextCursor: string | null }> {
+    const q = parse(PageQuery, query);
+    return this.db.run(ctx, async (tx) => {
+      const { rows } = await tx.query(
+        `select ${REL_COLUMNS} from relationship where ($1::uuid is null or id > $1::uuid) order by id limit $2`,
+        [q.cursor ?? null, q.limit + 1]);
+      const page = rows.slice(0, q.limit);
+      return { items: page.map(toRelationship), nextCursor: rows.length > q.limit ? (page.at(-1)?.id ?? null) : null };
     });
   }
 

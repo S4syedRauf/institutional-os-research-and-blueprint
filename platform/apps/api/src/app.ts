@@ -4,12 +4,15 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import type pg from 'pg';
 import { AppModule } from './app.module.js';
 import { assertLeastPrivilege } from './db/database.module.js';
+import { registerCors } from './http/cors.js';
 import type { JwksProvider } from './identity/jwks.js';
 
 export interface AppOptions {
   pool: pg.Pool;
   jwks: JwksProvider;
   logger?: LoggerService | LogLevel[];
+  /** Exact origins allowed to call the API from a browser. Default: none. */
+  corsOrigins?: readonly string[];
 }
 
 /** Baseline response headers for a JSON API (OWASP Secure Headers Project). */
@@ -32,6 +35,7 @@ export async function createApp(opts: AppOptions): Promise<NestFastifyApplicatio
     new FastifyAdapter({ bodyLimit: 1_048_576, routerOptions: { maxParamLength: 200 } }),
     { logger: opts.logger ?? ['log', 'warn', 'error'], abortOnError: false },
   );
+  registerCors(app.getHttpAdapter().getInstance(), opts.corsOrigins ?? []);
   app.getHttpAdapter().getInstance().addHook('onSend', async (_req, reply, payload) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) void reply.header(k, v);
     return payload;
