@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import type pg from 'pg';
+import { AuthzController } from './authz/authz.controller.js';
 import { DatabaseModule } from './db/database.module.js';
 import { HealthController } from './health/health.controller.js';
 import { ErrorFilter } from './http/error.filter.js';
@@ -8,6 +9,7 @@ import { AuthGuard } from './identity/auth.guard.js';
 import { IdentityService } from './identity/identity.service.js';
 import { JwksProvider } from './identity/jwks.js';
 import { MeController } from './me/me.controller.js';
+import { PeopleController } from './people/people.controller.js';
 
 export interface AppModuleOptions { pool: pg.Pool; jwks: JwksProvider }
 
@@ -17,7 +19,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DatabaseModule.forPool(opts.pool)],
-      controllers: [HealthController, MeController],
+      controllers: [HealthController, MeController, PeopleController, AuthzController],
       providers: [
         { provide: JwksProvider, useValue: opts.jwks },
         IdentityService,
