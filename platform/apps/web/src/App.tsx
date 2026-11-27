@@ -6,10 +6,11 @@ import { RouterProvider } from 'react-router';
 import { CustomizerProvider } from '@/context/CustomizerContext';
 import { ThemeRoot } from '@/theme/ThemeRoot';
 import { router } from '@/routes/Router';
-import { ApiProvider, createMockApi } from '@/data-access/api';
+import { ApiProvider } from '@/data-access/api';
+import { createConfiguredApi } from '@/data-access/select';
 
-/* institution-os: swap createMockApi() for the HTTP adapter when apps/api ships. */
-const api = createMockApi();
+/* institution-os: live adapter when VITE_API_URL is set, demo adapter otherwise (src/data-access/select.ts). */
+const api = createConfiguredApi();
 const App = () => (
   <CustomizerProvider>
     <ThemeRoot>

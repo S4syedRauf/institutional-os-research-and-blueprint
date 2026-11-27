@@ -95,11 +95,11 @@ EDITS = [
 );"""),
     # Vite: pre-bundle only the libraries institution-os installs.
     ("vite.config.ts", "    include: [\n      'apexcharts',\n      'react-apexcharts',\n      '@mui/x-charts',\n      '@mui/x-tree-view',\n      '@mui/x-date-pickers',\n      '@mui/x-date-pickers/AdapterDayjs',\n      '@mui/lab',\n      'dayjs',\n      '@tanstack/react-table',\n      'react-big-calendar',\n      '@tiptap/react',\n      '@tiptap/starter-kit',\n      '@dnd-kit/core',\n      '@dnd-kit/sortable',\n      '@dnd-kit/utilities',\n      'formik',\n      'yup',\n      'jsvectormap',\n      'simplebar-react',\n    ],", "    // institution-os: only libraries this app installs (Spike's demo-only libs removed).\n    include: [\n      'apexcharts',\n      'react-apexcharts',\n      '@mui/x-tree-view',\n      '@mui/x-date-pickers',\n      '@mui/x-date-pickers/AdapterDayjs',\n      'dayjs',\n      '@tanstack/react-table',\n      'simplebar-react',\n    ],"),
-    # App: one PlatformApi for every page (demo adapter until apps/api exists, tasks/todo.md T4).
+    # App: one PlatformApi for every page (demo or live adapter, chosen by src/data-access/select.ts).
     ("src/App.tsx", "import { router } from '@/routes/Router';",
-     "import { router } from '@/routes/Router';\nimport { ApiProvider, createMockApi } from '@/data-access/api';"),
+     "import { router } from '@/routes/Router';\nimport { ApiProvider } from '@/data-access/api';\nimport { createConfiguredApi } from '@/data-access/select';"),
     ("src/App.tsx", "const App = () => (",
-     "/* institution-os: swap createMockApi() for the HTTP adapter when apps/api ships. */\nconst api = createMockApi();\nconst App = () => ("),
+     "/* institution-os: live adapter when VITE_API_URL is set, demo adapter otherwise (src/data-access/select.ts). */\nconst api = createConfiguredApi();\nconst App = () => ("),
     ("src/App.tsx", "      <RouterProvider router={router} />",
      "      <ApiProvider api={api}>\n        <RouterProvider router={router} />\n      </ApiProvider>"),
 ]
