@@ -57,6 +57,10 @@ Verdict **PASS-WITH-RECORDED-MINORS**.
 1. Fast-forward `main`, tag `batch-a-done`, confirm CI green on `main`, send the consolidated Batch A report and
    **stop**. Do not start Batch B until the owner has seen the report.
 2. Batch B's first item is F-A4-3: reproduce the drill probe failure with the new diagnostic and fix the harness.
+   Ruled out already: `seq` allocation is not RLS-dependent (trigger assigns head+1 while `ios_app` sees 0 rows);
+   negative durations were an NTP step and are now clamped. Still open: the probe's insert occasionally gets a `seq`
+   from a smaller history than the restored head.
+3. `main` is at `41dab1c` (green, run 46084798764), one hotfix ahead of the `batch-a-done` tag (`b009ee7`).
 
 ## Open questions / assumptions
 - `pnpm verify` needs a clean tree, so: commit → gate → push (recorded in AUDIT-A0.md).

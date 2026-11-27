@@ -237,6 +237,19 @@ failure of a security check's *harness* under parallel load, which has never pro
 never silently) and has not been reproduced in isolation. It is the first thing Batch B should close, because a
 security test that fails one run in three teaches people to re-run instead of read.
 
+**F-A4-3, what was ruled out after the audit was written.** Two things were proven on a scratch database, so the next
+person does not have to prove them again:
+1. The ledger's `seq` allocation is **not** RLS-dependent. As `ios_app`, with a tenant and actor context, `select
+   count(*) from audit_event` returns 0 rows (the read policy is actor-scoped) and the trigger still assigns
+   `seq = head + 1` (measured: assigned 72, true head 72). So the trigger sees the whole tenant and the anomaly is not
+   a filtered `max(seq)`.
+2. A wall-clock `durationMs` of `-121` in CI was a backwards NTP step between the bash process that records the start
+   and the node process that finishes, not a slow drill. Durations are now clamped at 0 and the clamp is named in the
+   code.
+What remains open is narrower than it was: the probe's insert occasionally lands with a `seq` that belongs to a
+different, smaller history, while the restored head says otherwise. The probe's diagnostic now also prints the tenant
+of the row it actually sees, which is the next thing to read.
+
 **One disclosure about this audit's own evidence.** The audit was generated on `6dbd7c5`, whose CI run
 (`46081270208`) was green first time. The final commit of the batch (`4dc9e95`, docs only) was red on its first CI
 attempt (`46082486088`) because of F-A4-3 — the trust-report step re-runs the whole suite, so the drill got a second
