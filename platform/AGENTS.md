@@ -1,6 +1,7 @@
 # AGENTS.md — rules for any engineer or AI agent working in `platform/`
 
 Read in this order before touching code:
+0. `HANDOFF.md` — continuation prompt, access, what is built and where.
 1. `CHANGELOG.md` — **"Resume here"** block at the top: current gate, last completed task, next task, open questions.
 2. `CONSTRAINTS.md` — the quality bar. Do not weaken it to make a change pass.
 3. `spec/capability-map.md`, then the spec for the module you are working on (`spec/SPEC-*.md`).

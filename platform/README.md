@@ -4,6 +4,7 @@ The open-source institutional operating system described in `11-blueprint-v3/` (
 
 | Start here | Purpose |
 |---|---|
+| `HANDOFF.md` | **Start here if you are a new agent or engineer:** the continuation prompt, access, what is built and where, next tasks |
 | `CHANGELOG.md` | What has been built, how, how it was verified, and **where to resume** |
 | `AGENTS.md` | Rules and reading order for engineers and AI agents |
 | `CONSTRAINTS.md` | The quality bar (types, tests, tenant isolation, dependencies) |

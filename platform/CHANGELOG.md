@@ -9,6 +9,7 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 | Item | State |
 |---|---|
+| Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · **W1 web shell on Spike Admin** (`apps/web`, 6 screens on a mock `PlatformApi`) |
 | Next task | **T4 API skeleton** (`tasks/todo.md`): NestJS on Fastify in `apps/api`, `GET /health`, OIDC bearer guard (jose + JWKS), `RequestContext` → `withTenant()`, `resolve_account` at login |

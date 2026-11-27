@@ -252,6 +252,7 @@ Master index: https://github.com/S4syedRauf/institutional-os-research-and-bluepr
 ## platform (build, entry points)
 | File or folder | Full link |
 |---|---|
+| platform/HANDOFF.md (continuation prompt for the next agent) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/HANDOFF.md |
 | platform/README.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/README.md |
 | platform/CHANGELOG.md (build log and resume point) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/CHANGELOG.md |
 | platform/AGENTS.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/AGENTS.md |
