@@ -12,28 +12,11 @@
  */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { createElement } from 'react';
-import type { Account, AuditEvent, ChainVerification, OrgUnit, PersonRow, Relationship, RoleGrant, Tenant } from './types';
+import type { AuditEvent, ChainVerification } from './types';
 import { ACCOUNTS, GRANTS, ORG_UNITS, PEOPLE, RELATIONSHIPS, SESSION_ACCOUNT_ID, TENANT } from './fixtures';
 
-export interface Session {
-  tenant: Tenant;
-  account: Account;
-  displayName: string;
-  grants: RoleGrant[];
-}
-
-export interface PlatformApi {
-  /** Whether data comes from the demo adapter (shown as a banner). */
-  readonly mode: 'demo' | 'live';
-  session(): Promise<Session>;
-  orgUnits(): Promise<OrgUnit[]>;
-  people(): Promise<PersonRow[]>;
-  accounts(): Promise<Account[]>;
-  grants(): Promise<RoleGrant[]>;
-  relationships(): Promise<Relationship[]>;
-  auditEvents(): Promise<AuditEvent[]>;
-  verifyAuditChain(): Promise<ChainVerification>;
-}
+export type { PlatformApi, Session } from './platform-api';
+import type { PlatformApi } from './platform-api';
 
 /* ── Hash chain (mirrors the *idea* of 0003_audit.sql; server is authoritative) ── */
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');

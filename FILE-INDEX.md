@@ -268,6 +268,13 @@ Master index: https://github.com/S4syedRauf/institutional-os-research-and-bluepr
 | platform/spec/SPEC-authz-http.md (T5 spec and threat model) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/spec/SPEC-authz-http.md |
 | platform/db/migrations/0005_tenant_scoped_references.sql | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/db/migrations/0005_tenant_scoped_references.sql |
 | platform/apps/api/test/isolation.redteam.test.ts (Gate 0 red team over HTTP) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/api/test/isolation.redteam.test.ts |
+| platform/spec/SPEC-web-http-adapter.md (W2 spec and threat model) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/spec/SPEC-web-http-adapter.md |
+| platform/db/migrations/0006_audit_reader.sql (auditor read policy) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/db/migrations/0006_audit_reader.sql |
+| platform/apps/web/src/data-access/http.ts (web HTTP adapter for PlatformApi) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/web/src/data-access/http.ts |
+| platform/apps/web/src/data-access/select.ts (live or demo adapter, chosen by VITE_API_URL) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/web/src/data-access/select.ts |
+| platform/apps/web/src/data-access/contract.ts (shared PlatformApi shape contract) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/web/src/data-access/contract.ts |
+| platform/apps/api/src/http/cors.ts (CORS allow-list) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/api/src/http/cors.ts |
+| platform/apps/api/test/web-adapter.e2e.test.ts (real adapter against real API end-to-end) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/api/test/web-adapter.e2e.test.ts |
 | platform/db/migrations/0004_idp_lookup.sql | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/db/migrations/0004_idp_lookup.sql |
 | platform/apps/web/ (Spike Admin web console) | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/tree/main/platform/apps/web |
 | platform/apps/web/SPIKE-PROVENANCE.md | https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/apps/web/SPIKE-PROVENANCE.md |

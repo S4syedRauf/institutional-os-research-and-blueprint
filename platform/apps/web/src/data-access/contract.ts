@@ -6,7 +6,7 @@
  * talking to the real apps/api (API e2e test, Vitest 3). If the server and the
  * console drift apart, this is where it fails.
  */
-import type { PlatformApi } from './api';
+import type { PlatformApi } from './platform-api.ts';
 
 const fail = (what: string, v: unknown): never => {
   throw new Error(`contract: ${what} (got ${JSON.stringify(v)?.slice(0, 120)})`);

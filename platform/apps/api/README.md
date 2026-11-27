@@ -28,8 +28,15 @@ Configuration is validated at start-up (`src/config.ts`); the API refuses to sta
 | `POST /v1/role-grants` | bearer, admin reach | grant a role at a scope; audited; 403 above own scope |
 | `POST /v1/role-grants/:id/revoke` | bearer, admin reach | end a grant now (never deleted); audited |
 | `POST /v1/relationships` | bearer, object in reach | link two people; audited |
+| `GET /v1/relationships?limit&cursor` | bearer | links the caller may see (a guardian sees only their own) |
+| `GET /v1/accounts` | bearer | accounts holding grants inside the caller's reach (a guardian sees only their own) |
+| `GET /v1/audit-events?limit&before` | bearer, admin or auditor | audit ledger, newest first, limit 1..200, hex hashes, `nextBefore` cursor |
+| `GET /v1/audit/verification` | bearer, admin or auditor (else 403) | re-checks the hash chain; the check is itself audited (`audit.chain_verified`) |
 
 `date_of_birth` is not returned by any endpoint until classification (T7). Full rules and the threat table: `spec/SPEC-authz-http.md`.
+
+### Browser access (CORS)
+Off by default. Set `CORS_ORIGINS` to a comma-separated list of exact origins (for example `https://console.example.org`) to let the web console call the API from a browser. Credentials are never enabled (the console sends a bearer header), preflight allows only `GET`/`POST` with `Authorization` and `Content-Type`, and any other origin gets no CORS headers. Contract and threat rows: `spec/SPEC-web-http-adapter.md`.
 
 Errors always have the shape `{ "error": { "code", "message", "details"? } }`. Every authentication failure is the same `401 UNAUTHENTICATED`.
 

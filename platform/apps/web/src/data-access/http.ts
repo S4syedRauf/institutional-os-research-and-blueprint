@@ -14,8 +14,8 @@
  * exercised against the real API in apps/api/test/web-adapter.e2e.test.ts.
  * Customise: baseUrl and getToken in src/App.tsx (through scripts/adapt-spike-core.py).
  */
-import type { PlatformApi, Session } from './api';
-import type { Account, AccountKind, AuditEvent, ChainVerification, OrgUnit, PersonRow, Relationship, RoleGrant } from './types';
+import type { PlatformApi, Session } from './platform-api.ts';
+import type { Account, AccountKind, AuditEvent, ChainVerification, OrgUnit, PersonRow, Relationship, RoleGrant } from './types.ts';
 
 export class ApiError extends Error {
   override readonly name = 'ApiError';

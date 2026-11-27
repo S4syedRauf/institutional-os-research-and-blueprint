@@ -11,13 +11,13 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 |---|---|
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`) |
-| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · W1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) |
-| Next task | **W2 HTTP adapter for `PlatformApi`** (`tasks/todo.md`): `createHttpApi()` in `apps/web/src/data-access`, swapping `createMockApi()` in `App.tsx` through `scripts/adapt-spike-core.py`; page tests against both adapters. The API now serves org units, persons, relationships, role grants (see `apps/api/README.md`). Next migration number: **0006** |
-| Then | W3 design-system docs · T6 config versioning · T7 classification · T8 consent · T9 backup/restore drill · then the Gate 1 screens |
+| Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · W1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **T5 grants, relationships and person access over HTTP** · **W2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) |
+| Next task | **W3 design-system docs** (`tasks/todo.md`): `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md`, `apps/web/README.md`. Next migration number is **0007**. |
+| Then | T6 config versioning (ADR-0007) · T7 classification (restricted `date_of_birth`) · T8 consent · T9 backup/restore drill · Checkpoint C · Gate 1 spec. Browser sign-in (OIDC code + PKCE) and token refresh are a separate follow-up before any real user touches the console |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0008-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
-| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build`. `pnpm test` runs **db 32/32 + api 86/86 (118 in one Vitest run)** (needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then **web 38/38**. Lint (web only): 0 errors, 4 known warnings. `pnpm audit --prod --audit-level high`: clean |
+| Verify the baseline | `cd platform && pnpm install --frozen-lockfile && pnpm typecheck && pnpm lint && pnpm test && pnpm build`. `pnpm test` runs **db 37 + api 129 = 166 in the root Vitest run, then web 61** (needs PostgreSQL 17 superuser at `TEST_ADMIN_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`) then **web 38/38**. Lint (web only): 0 errors, 4 known warnings. `pnpm audit --prod --audit-level high`: clean |
 | Run the API | `cd platform && DATABASE_URL=postgres://ios_app:<pw>@localhost:5432/<db> pnpm --filter @ios/api start` → `GET /health`. Full steps in `apps/api/README.md` |
 | Run the UI | `cd platform && pnpm dev:web` → http://localhost:5173 (sign-in at `/auth/sign-in`). Screenshots: `cd apps/web && python3 scripts/snap.py --out .cache/snaps` (needs `pip install playwright && playwright install chromium`) |
 
@@ -37,6 +37,38 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## 0.5.0-web-http-adapter — 2026-11-27 — The console can talk to the real API (W2)
+### Method
+`addyosmani/agent-skills`: `spec-driven-development` (`spec/SPEC-web-http-adapter.md`, threat rows W2-1..W2-7, written first), `api-and-interface-design` (one `PlatformApi` contract, two adapters), `security-and-hardening` (CORS, token handling, bounded paging), `test-driven-development` (16 adapter tests, then the e2e contract, both written before the code they exercise).
+### Findings (fixed, each with a test)
+1. **Auditors could not read the ledger.** The `audit_read` policy used `admin_reach()`, which excludes the `auditor` role, so the one role that exists to read the ledger could not. Migration `0006_audit_reader.sql` adds `app.can_read_audit()` (SECURITY DEFINER, owned by `ios_definer`; true for a valid admin or auditor grant). Test: `db/test/audit-reader.test.ts`, and the auditor case in the e2e test.
+2. **Chain verification must not count itself.** `GET /v1/audit/verification` counts events first and audits after (`audit.chain_verified`). A mutation that dropped the audit write survived until a test was added for it.
+3. **Demo data must never stand in for live data.** A configured but invalid `VITE_API_URL` throws at start-up instead of falling back to the demo tenant (`select.test.ts`).
+### Built
+| Area | Files | What it does |
+|---|---|---|
+| Spec | `spec/SPEC-web-http-adapter.md` | endpoints, adapter rules, CORS, threat rows W2-1..W2-7 |
+| Migration | `db/migrations/0006_audit_reader.sql` | `app.can_read_audit()`; new `audit_read` policy |
+| API reads | `src/accounts/accounts.controller.ts`, `src/audit/audit.controller.ts`, `authz.controller.ts` | `GET /v1/accounts`, `GET /v1/audit-events?limit&before`, `GET /v1/audit/verification`, `GET /v1/relationships`; `/v1/me` now returns `displayName` |
+| CORS | `src/http/cors.ts`, `CORS_ORIGINS` | off by default; exact-origin allow-list; never credentials; GET/POST and `Authorization`/`Content-Type` only; `Vary: Origin` |
+| Web adapter | `apps/web/src/data-access/http.ts` | `createHttpApi({baseUrl,getToken,fetch?})`; bearer header only, `credentials:'omit'`, `redirect:'error'`; no token gives 401 with no network call; errors never echo raw bodies; paging capped at 100 pages; malformed 200 gives `BAD_RESPONSE`; `dateOfBirth` always null |
+| Contract | `platform-api.ts`, `contract.ts` | React-free interface plus a plain-throw shape contract run against the demo adapter and against the live adapter |
+| Selection | `select.ts`, `vite-env.d.ts`, `scripts/adapt-spike-core.py` | `VITE_API_URL` set gives the live adapter, unset gives demo; `App.tsx` changed only through the adapt script |
+| Tests | `apps/web/src/data-access/{http,select,contract}.test.ts`, `apps/api/test/{audit-http,cors,web-adapter.e2e}.test.ts`, `db/test/audit-reader.test.ts` | the e2e test runs the real adapter against the real API on a real socket |
+### Verified
+- Gate: `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint` (0 errors, 4 known web warnings), `pnpm test` (root **166**: db 37 + api 129; web **61**), `pnpm build`, `pnpm audit --prod --audit-level high` all clean.
+- Mutation checks on `http.ts`, all killed: `credentials:'include'`, `redirect:'follow'`, no-token guard removed, page cap raised, page cap removed, wrong auth scheme. On the API: verification not audited (fixed by a new test); all others killed.
+- e2e roles: group admin (full contract plus ledger), auditor (ledger and verification), guardian (own child only; ledger list empty, verification 403), tenant-B admin (sees nothing of tenant A), no token and rogue-issuer token (401), CORS allowed origin versus foreign origin.
+### Decisions and residual risks
+- **Audit scope (owner decision):** today any admin or auditor, even at campus level, reads the tenant-wide ledger. Narrowing it to the grant's scope is a policy choice for the owner.
+- **Browser sign-in is not built.** The live adapter reads a bearer token from `sessionStorage['ios.token']` (development only). OIDC authorization code with PKCE, and token refresh, are a separate task and the only place to change is `select.ts`.
+- **No email column** in the schema yet, so `account.email` is `''` and person email is null (Gate 1 contacts).
+- Open from T4: private-address SSRF filter for issuer URLs (before Gate 2), shared-store rate limiting (before Gate 1 exit), ESLint for `apps/api`.
+- The `0002` comment "classified restricted (see 0005)" is stale; T7 will use migration `0007`.
+- `apps/api/tsconfig.json` now has `allowImportingTsExtensions` so API tests can import the React-free web adapter files.
+### Next
+W3 design-system docs, then T6 config versioning.
+---
 ## 0.4.0-authz-http — 2026-11-27 — Grants, relationships and person access over HTTP (T5)
 ### Method
 `addyosmani/agent-skills`: `spec-driven-development` (`spec/SPEC-authz-http.md`, with a STRIDE table of 13 rows, written before code), `security-and-hardening` + `test-driven-development` (the red-team suite and two SQL tests were seen **failing first**; the suite was red until the controllers existed), `api-and-interface-design` (uniform 404 for not-found/not-allowed, one error shape, strict bodies, keyset pagination), `incremental-implementation`, `documentation-and-adrs`, `git-workflow-and-versioning`.

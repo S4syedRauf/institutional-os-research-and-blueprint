@@ -45,8 +45,9 @@ Plan: `tasks/plan.md` · Spec: `spec/SPEC-trust-spine.md` · Status legend: [ ] 
 - Acceptance: Spike Admin core vendored verbatim and adapted only by script; 6 screens (Overview, Structure, People, Relationships, Roles & Access, Audit Ledger) plus sign-in on a `PlatformApi` mock that uses the migration-0003 hash-chain rule; light, dark and RTL with 0 console errors; Spike conformance tests green.
 - Verify: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`; `python3 apps/web/scripts/snap.py`.
 - Files: apps/web/** (see apps/web/SPIKE-PROVENANCE.md)
-## [ ] W2 HTTP adapter for PlatformApi (after T4/T5)
+## [x] W2 HTTP adapter for PlatformApi — done in 0.5.0-web-http-adapter
 - Acceptance: `createHttpApi()` implements `PlatformApi` against apps/api with the OIDC bearer token; `App.tsx` swaps the mock; page tests run against both adapters.
-- Verify: `apps/web/src/data-access/http.test.ts`.
+- Verify: `apps/web/src/data-access/http.test.ts`, `select.test.ts`, `contract.test.ts` and `apps/api/test/web-adapter.e2e.test.ts` (real adapter, real API, real database).
+- Left for a separate task: browser OIDC sign-in (code + PKCE) and token refresh.
 ## [ ] W3 Docs for the design system
 - Files: spec/SPEC-design-system.md, docs/decisions/0008-frontend-spike-admin.md, apps/web/README.md

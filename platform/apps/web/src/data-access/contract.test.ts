@@ -1,3 +1,4 @@
+/** contract.test.ts — the demo adapter meets the shared PlatformApi contract, and the contract itself rejects bad adapters. */
 import { describe, expect, it } from 'vitest';
 import { createMockApi } from './api';
 import { assertPlatformContract } from './contract';
