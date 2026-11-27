@@ -41,7 +41,7 @@ function rng(seed: number): () => number {
 type Row = { tbl: string; row_id: string; doc: unknown };
 const normalize = (rows: Row[]): string =>
   rows.map((r) => `${r.tbl}|${r.row_id}|${JSON.stringify(r.doc)}`).sort().join('\n');
-let tenants: string[] = [];
+const tenants: string[] = [];
 beforeAll(async () => {
   await admin(`drop database if exists ${DB} with (force)`);
   await admin(`create database ${DB}`);
