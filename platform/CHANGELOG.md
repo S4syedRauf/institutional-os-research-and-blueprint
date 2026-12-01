@@ -9,7 +9,7 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 | Item | State |
 |---|---|
-| Programme ledger (authoritative) | `PROGRESS.md` — S0 Done; owner reauthorized S1 after the disclosed blocked run. S1 Partial on `step/S1-real-browser-auth`, awaiting real compose-e2e Playwright and live trust proof. Earlier failed CI remains recorded; no S2/drill repair or flake closure. Older next-task rows are historical. |
+| Programme ledger (authoritative) | `PROGRESS.md` — S0 Done; owner reauthorized S1 after the disclosed blocked run. S1 live browser proof 7/7 and browser-signin proven; programme closure Blocked by required CI restore-drill timing failure on `step/S1-real-browser-auth` / PR #4. Earlier failed CI remains recorded; no S2/drill repair or flake closure. Older next-task rows are historical. |
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
@@ -38,6 +38,10 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## S1 — 2026-12-01 — Genuine browser evidence imported; required CI Blocked
+
+Source b4229f8dea832e3de5a931e1def68f5af036e353; CI 46709644708 and 46709630540 compose-e2e success, 7 Chromium assertions and both controls passed; browser-signin proven (4 unchanged selectors + 7 live proofs). Exact raw PR artifact imported under ops/e2e/evidence and fingerprint validated. Local root 281 / web 78, trust 12 proven / 0 failing / 3 unverified. Required CI remains red: unchanged restore-drill dumpMs=0 assertion at216:32, causing restore-drill/authz-state-integrity failures and trust-diff failure. S1 Blocked, not Done; no red merge, no S2 repair, no local browser or flake closure. Full raw Playwright/trust/failed proof is pasted in PR #4. Next step remains S1 awaiting owner decision.
 
 ## S1 — 2026-12-01 — Correct first CI fixture failures (still Partial)
 
