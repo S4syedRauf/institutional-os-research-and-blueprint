@@ -9,6 +9,7 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 | Item | State |
 |---|---|
+| Programme ledger (authoritative) | `PROGRESS.md` — new one-step programme bootstrapped by S0; the owner selects each following step. It supersedes the older next-task rows below, which are retained as history. S0 changes documentation only; S1 is not authorized in this run. |
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
@@ -37,6 +38,32 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## S0 — 2026-12-01 — Environment probe and programme bootstrap
+
+**Scope.** Documentation only: create `platform/PROGRESS.md` as the authoritative programme ledger and add this
+CHANGELOG entry/pointer. Preserve `tasks/PROGRESS.md`, all past audit verdicts, and historical entries. Execute the
+one-step charter in `15-THE-PROMPT.md`; the latest owner instruction explicitly selects S0 only.
+
+**Probe.** `node --version` → `v22.23.4`; `pnpm --version` → `11.25.0`; `git --version` → `2.43.0`;
+`command -v docker` → unavailable; `gh api user` → `S4syedRauf`, repository pull/push permissions available;
+bounded `curl -I https://github.com` → `HTTP/2 200`; `pg_isready` → accepting connections;
+SQL `show server_version` → `17.12`. Full commands and output are in `PROGRESS.md`.
+
+**Baseline/red proof.** Before repository changes, `pnpm test` → root `270 passed (270)` in `26 passed (26)` files,
+web `77 passed (77)` in `12 passed (12)` files. The bootstrap existence assertion failed with exit 1 because
+`platform/PROGRESS.md` did not exist. No security or product test was changed to bootstrap a documentation file.
+
+**Verification/closure.** Bootstrap acceptance `8 assertions passed`; `pnpm typecheck && pnpm lint && pnpm test`
+exited 0; `pnpm trust:report` → `proven 12 / failing 0 / unverified 3`, generated-report diff exit 0. Pushed PR and CI
+are pending.
+S0 remains Partial until `PROGRESS.md` is on main with green CI; the implementation SHA and closure evidence are
+recorded in the step log at closure. `ios-step` was created outside the repository with the exact supplied body,
+validated, and is delivered separately as a skill; it is not a product dependency.
+
+**Not done.** No feature, migration, dependency pin, auth test, drill fix, workflow edit, trust selector edit, or
+historical count repair. No local compose claim (Docker unavailable). No S1–S24 execution. Next: finish S0, then ask
+the owner to authorize selecting S1.
 
 ## 0.8.5-hardening-a4 — 2026-11-28 — The owner's ten proofs, mapped (A4)
 
