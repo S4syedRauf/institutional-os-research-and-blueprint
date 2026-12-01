@@ -55,7 +55,18 @@ jobs:
           sudo apt-get install -y -qq postgresql-client-17
           pg_dump --version
       - name: "Tests (db - Gate 0 tenant-isolation negative tests; web - data rules, pages, Spike conformance)"
-        run: pnpm test
+        run: |
+          # Same tests, one execution each, with raw reporters for S1. Preserve
+          # every failure; still run web if root fails so browser proof can be
+          # reported independently of the disclosed pre-existing drill failure.
+          set +e
+          mkdir -p .reports
+          pnpm test:db --reporter=default --reporter=json --outputFile=.reports/root.json
+          root_status=$?
+          pnpm test:web --reporter=default --reporter=json --outputFile=../../.reports/web.json
+          web_status=$?
+          echo "UNIT EXIT STATUS: root=$root_status web=$web_status"
+          test "$root_status" = 0 && test "$web_status" = 0
       - name: "Trust checklist (generated from the test reports; a check without a covering test is 'unverified')"
         run: pnpm trust:report
       - name: "Unit reports for the real-browser trust evidence (same CI run only)"

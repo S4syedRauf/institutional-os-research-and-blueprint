@@ -39,6 +39,14 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## S1 — 2026-12-01 — Correct first CI fixture failures (still Partial)
+
+### S1 first real CI attempt — red evidence retained
+
+Implementation source `9067469a4cca38234ef25aae4901e00eddf738af` passed local `pnpm verify` (8 steps, root 280 / web 78). Pushed PR #4: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/4. Push CI 46707008003 and PR CI 46707023356 both failed. Chromium genuinely passed assertions 1–6, including storage contamination rejection; assertion 7 waited only exp+1.5s while existing IdentityService allows 30s clock tolerance (API returned 200), and the synthetic master-admin token had expired before cleanup (401 instead of 204). These are S1 fixture defects, not a product-policy change. The narrow follow-up waits past the existing 30s tolerance and obtains fresh synthetic cleanup credentials. Both failed browser logs are preserved; no retry or local browser is used.
+
+The PR unit job independently failed the unchanged restore-drill happy-path `dumpMs > 0` assertion at db/test/restore-drill.test.ts:216:32. S1 does not repair it. S1 CI evidence collection now emits raw root/web reports during the first unit execution and runs web even when root fails, retaining both exit statuses and a failing job if either fails. This prevents a missing artifact from obscuring otherwise independent live browser proof; it is not a rerun or a weakened baseline gate. S1 remains Partial until genuine acceptance AND green required CI.
+
 ## S1 — 2026-12-01 — Resumed real browser authentication (CI acceptance pending)
 
 **Authority/scope.** The owner reauthorized S1 after the blocked report. One-line transition b443bb1 was pushed first. Preserve all failed-run history below. No S2 work, schema/migration, applied migration, selector, or vendored UI change.

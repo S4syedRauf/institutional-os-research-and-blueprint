@@ -12,6 +12,17 @@ const API = 'http://localhost:3000';
 const TOKEN = `${IDP}/protocol/openid-connect/token`;
 const AUTH = /http:\/\/idp\.localhost:8081\/realms\/ios\/protocol\/openid-connect\/auth/;
 
+// Match the existing IdentityService tolerance; do not change product policy.
+const API_CLOCK_TOLERANCE_MS = 30_000;
+const syntheticAdminHeaders = async (admin: APIRequestContext) => {
+  const login = await admin.post('http://idp.localhost:8081/realms/master/protocol/openid-connect/token', {
+    form: { grant_type: 'password', client_id: 'admin-cli', username: 'admin', password: 'admin-dev-only' },
+  });
+  expect(login.status(), 'synthetic Keycloak administrator login').toBe(200);
+  const token = (await login.json() as { access_token: string }).access_token;
+  return { Authorization: `Bearer ${token}` };
+};
+
 /** Report booleans, never storage contents or token values, even on failure. */
 const assertTokenFreeStorage = async (page: Page, kind: 'localStorage' | 'sessionStorage', secrets: string[]) => {
   const summary = await page.evaluate(({ kind, secrets }) => {
@@ -45,12 +56,7 @@ test.describe.serial('S1 real browser sign-in', () => {
   test.beforeAll(async ({ browser }) => {
     if (process.env.GITHUB_ACTIONS !== 'true') throw new Error('S1 real browser acceptance runs only in compose-e2e GitHub CI');
     admin = await requests.newContext();
-    const login = await admin.post('http://idp.localhost:8081/realms/master/protocol/openid-connect/token', {
-      form: { grant_type: 'password', client_id: 'admin-cli', username: 'admin', password: 'admin-dev-only' },
-    });
-    expect(login.status(), 'synthetic Keycloak administrator login').toBe(200);
-    const adminToken = (await login.json() as { access_token: string }).access_token;
-    const headers = { Authorization: `Bearer ${adminToken}` };
+    const headers = await syntheticAdminHeaders(admin);
     const clients = await admin.get('http://idp.localhost:8081/admin/realms/ios/clients?clientId=ios-web', { headers });
     expect(clients.status()).toBe(200);
     const list = await clients.json() as Array<Record<string, unknown>>;
@@ -83,8 +89,14 @@ test.describe.serial('S1 real browser sign-in', () => {
     if (admin) {
       try {
         if (clientUrl && originalClient) {
-          const restore = await admin.put(clientUrl, { data: originalClient });
-          expect(restore.status(), 'restore synthetic client settings').toBe(204);
+          // The master admin token is short-lived too. Reauthenticate for cleanup,
+          // rather than extending any realm lifespan to make a test pass.
+          const cleanup = await requests.newContext();
+          try {
+            const headers = await syntheticAdminHeaders(cleanup);
+            const restore = await cleanup.put(clientUrl, { headers, data: originalClient });
+            expect(restore.status(), 'restore synthetic client settings').toBe(204);
+          } finally { await cleanup.dispose(); }
         }
       } finally { await admin.dispose(); }
     }
@@ -174,11 +186,12 @@ test.describe.serial('S1 real browser sign-in', () => {
 
   test(BROWSER_PROOFS[6]!, async () => {
     expect(expiresAt, 'genuine exp claim exists').toBeGreaterThan(0);
-    const remaining = expiresAt + 1500 - Date.now();
-    expect(remaining, 'bounded synthetic token lifetime').toBeLessThan(95_000);
-    // Node and API time are not mocked: wait for actual signed-token expiration.
-    while (Date.now() < expiresAt + 1500) {
-      const wait = Math.min(15_000, expiresAt + 1500 - Date.now());
+    const rejectedAt = expiresAt + API_CLOCK_TOLERANCE_MS + 1500;
+    const remaining = rejectedAt - Date.now();
+    expect(remaining, 'bounded synthetic lifetime plus existing API tolerance').toBeLessThan(125_000);
+    // Node and API time are not mocked: wait past the real verifier's 30s tolerance.
+    while (Date.now() < rejectedAt) {
+      const wait = Math.min(15_000, rejectedAt - Date.now());
       console.log(`Expiry proof: awaiting genuine API expiry (${Math.ceil(wait / 1000)}s interval)`);
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
