@@ -1,9 +1,9 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-01T16:48:10Z
-Updated by: step S0
+Last updated: 2026-12-01T17:10:45Z
+Updated by: step S1
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last update: 11384e8dff3163d2a3a54588f223e10f1ee25ff2 (verified main bootstrap; this subsequent S0 ledger-only closure is explicitly recorded below, not unexplained implementation drift)
+HEAD at last update: 66c8f8d1b81e16aa3f34c164daa0781f6fb4283c (verified S0 main; the owner-authorized one-line S1 transition b123562 and this subsequent blocked-state documentation update are explicitly recorded below)
 
 ## Programme contract
 
@@ -24,15 +24,16 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-S1 — Real browser authentication (T-1.5) (owner decision required: no; authorized 2026-12-01; execute S1 only).
+S1 — Real browser authentication (T-1.5) (owner decision required: yes; authorized 2026-12-01, now Blocked on the existing CI baseline; execute S1 only after the owner resolves the stop condition).
 
-Do not execute S1 in this run. S0 is closed. Ask the owner to authorize changing this field to S1 — Real browser authentication; do not change it or execute S1 without that instruction.
+The preceding S0 run stopped with the instruction: "Do not execute S1 in this run. S0 is closed." The owner subsequently authorized S1 on 2026-12-01. That latest instruction supersedes the S0-only run restriction above. S1 is now Blocked before implementation because an existing test failed in authorization CI; do not proceed or rerun the failure without an explicit owner decision. Next step stays S1, not S2.
 
 ## Step log
 
 | Step | Title | Status | Commit | Acceptance command | Evidence |
 |---|---|---|---|---|---|
 | S0 | Environment probe and programme bootstrap | Done | `11384e8dff3163d2a3a54588f223e10f1ee25ff2` (PR #1 main commit; source branch `dc2c12a`) | `test -s PROGRESS.md` plus the eight bootstrap assertions pasted in the S0 PR; `pnpm typecheck && pnpm lint && pnpm test`; `pnpm trust:report` and generated-report diff | Pre-change ledger assertion exit 1; baseline root 270 / web 77 passed; probes below; acceptance 8/8; typecheck/lint/test exit 0; trust/diff exit 0; PR #1 merged; main CI 46694773355 success (test + compose-e2e) |
+| S1 | Real browser authentication (T-1.5) | Blocked | `b123562a546df0186e7270d5900ddd96324e9c6a` (one-line authorization, PR #3; no implementation) | Planned: Playwright inside compose-e2e CI; seven assertions, both negative controls; browser-signin proven from real run with selectors untouched | Local baseline root 270 / web 77 passed; `pnpm verify` 8/8 passed. Push CI 46698959792 failed during trust regeneration on existing restore-drill happy path; companion PR CI 46698983628 passed. No rerun and no Playwright run; PR not merged. |
 
 ## S0 plan (declared file scope)
 
@@ -151,3 +152,27 @@ main CI 46694773355: completed / success
 The commit containing this closure is a declared S0 ledger/CHANGELOG-only follow-up on `step/S0-ledger-closure`; its hash is obtained with `git log -1 --format=%H -- PROGRESS.md` after merge. The header records the last verified main snapshot, not the impossible self-referential hash of this file's own commit. This explicit follow-up is part of S0 history, not an unrecorded feature change.
 
 No next step is authorized by this closure. The Next step field remains S0 pending the owner's explicit S1 instruction. Gate 0 remains Partial.
+
+## S1 authorization and blocked baseline — 2026-12-01
+
+The S0 closure above describes the completed S0 run, not the subsequently authorized S1 run. S0 closure PR #2 merged to `66c8f8d1b81e16aa3f34c164daa0781f6fb4283c`; main CI https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46697160494 passed. S1's first commit `b123562a546df0186e7270d5900ddd96324e9c6a` changed exactly one Next step line, as instructed, and was pushed in PR https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/3.
+
+The untouched local baseline passed 270 root tests / 26 files and 77 web tests / 12 files. The local clean-tree gate passed all eight steps, including full suite and identical trust generation. But the authorization push run https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46698959792 failed: during `pnpm trust:report`, `db/test/restore-drill.test.ts > restore drill happy path: dump, restore into an empty database, every check holds` was recorded as failed. The generated-report diff therefore failed rather than hiding the failure. The same push's compose-e2e passed. The independently triggered PR run https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46698983628 passed both jobs; it was not a manual rerun and does not erase the failed push run.
+
+```text
+VERIFY OK: 8 steps, b123562
+push CI 46698959792: completed / failure
+PR CI 46698983628: completed / success
+"proven": 10,
+"failing": 2,
+"unverified": 3
+db/test/restore-drill.test.ts > restore drill happy path: dump, restore into an empty database, every check holds [failed]
+```
+
+The two failing trust checks are restore-drill and authz-state-integrity, both covered by that same failed test. The full push CI log does not expose the underlying exception from the JSON-only trust test rerun; its exact cause is UNKNOWN. This is not a new diagnosis of F-A4-3. No test was rerun, skipped, weakened or repaired. No trust selector or generated report was changed to hide the failure.
+
+**Stop condition:** charter Phase 2 and Section 10 require stopping on an already-red test baseline. S1 implementation, Playwright dependency, seven browser assertions and browser-signin live-proof wiring are therefore not started. Docker remains unavailable; no local browser verification is claimed. The current browser-signin proven status still rests on the existing mocked/unit evidence and is not S1 acceptance.
+
+**Owner decision:** instruct how to handle the failed existing restore-drill baseline before resuming S1. Do not silently reorder into S2 or treat the companion green run as a flake closure.
+
+This is a declared PROGRESS/CHANGELOG-only blocked-state follow-up within S1, on the same authorization PR. Its own hash is obtained with `git log -1 --format=%H -- PROGRESS.md`; the header records verified main, not a self-referential hash. PR #3 remains unmerged pending the owner decision.

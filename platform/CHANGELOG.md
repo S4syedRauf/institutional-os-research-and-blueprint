@@ -9,7 +9,7 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 | Item | State |
 |---|---|
-| Programme ledger (authoritative) | `PROGRESS.md` — new one-step programme bootstrapped by S0; the owner selects each following step. It supersedes the older next-task rows below, which are retained as history. S0 changes documentation only; S1 is not authorized in this run. |
+| Programme ledger (authoritative) | `PROGRESS.md` — S0 Done on main with CI 46697160494 green. Owner authorized S1 in a subsequent message; its exact one-line transition was committed/pushed as b123562. S1 is now Blocked before implementation by a failed existing restore-drill test in push CI 46698959792. PR #3 remains unmerged. Do not rerun, repair S2, or treat the companion green PR run as closure without an owner decision. Older next-task rows below are retained as history. |
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
@@ -38,6 +38,30 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## S1 — 2026-12-01 — Authorized; Blocked at the existing CI baseline
+
+**Owner instruction and scope.** After S0 closed on main `66c8f8d1b81e16aa3f34c164daa0781f6fb4283c` with CI
+`46697160494` green, the owner authorized S1 — Real browser authentication (T-1.5), with Playwright in the
+existing compose-e2e job only, seven assertions and both negative controls, and trust selectors unedited.
+Commit `b123562a546df0186e7270d5900ddd96324e9c6a` changed exactly one Next step line and was pushed in
+PR https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/3. This follow-up changes only
+PROGRESS/CHANGELOG to record the blocked state; no implementation or dependency was added.
+
+**Evidence.** Untouched local `pnpm test`: root 270 / 26 files, web 77 / 12 files. `pnpm verify`:
+`VERIFY OK: 8 steps, b123562`. Push CI https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46698959792
+failed during trust-report regeneration: existing `restore drill happy path: dump, restore into an empty
+database, every check holds` was recorded `[failed]`. Trust totals became 10 proven / 2 failing / 3 unverified,
+and the generated-report diff failed. Both failing trust checks include that same test. The underlying
+exception is not exposed by the JSON-only reporter in the available log, so its exact cause is UNKNOWN.
+The independently triggered PR run https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46698983628
+passed; it was not a manual rerun and does not erase the failed push run. Both compose jobs passed.
+
+**Stop and handoff.** Charter Phase 2 / Section 10: stop on an existing red test baseline. S1 is **Blocked**;
+no Playwright run, local browser verification, auth fix, selector edit, generated-status change, migration,
+drill repair, or S2 execution. The existing browser-signin proven result still comes from mocked/unit tests,
+not S1 acceptance. PR #3 stays unmerged. Owner must decide how to resolve the baseline stop condition;
+Next step remains S1, not an unauthorized S2. Full raw logs are pasted in PR #3 and delivered separately.
 
 ## S0 — 2026-12-01 — Environment probe and programme bootstrap
 
