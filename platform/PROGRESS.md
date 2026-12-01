@@ -24,7 +24,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-S0 — Environment probe and programme bootstrap (owner decision required: yes; Done, awaiting owner authorization to change Next step to S1).
+S1 — Real browser authentication (T-1.5) (owner decision required: no; authorized 2026-12-01; execute S1 only).
 
 Do not execute S1 in this run. S0 is closed. Ask the owner to authorize changing this field to S1 — Real browser authentication; do not change it or execute S1 without that instruction.
 
