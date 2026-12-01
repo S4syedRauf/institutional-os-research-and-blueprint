@@ -24,7 +24,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-S1 — Real browser authentication (T-1.5) (owner decision required: yes; authorized 2026-12-01, now Blocked on the existing CI baseline; execute S1 only after the owner resolves the stop condition).
+S1 — Real browser authentication (T-1.5) (owner decision required: no; reauthorized 2026-12-01 after the disclosed baseline failure; execute S1 only).
 
 The preceding S0 run stopped with the instruction: "Do not execute S1 in this run. S0 is closed." The owner subsequently authorized S1 on 2026-12-01. That latest instruction supersedes the S0-only run restriction above. S1 is now Blocked before implementation because an existing test failed in authorization CI; do not proceed or rerun the failure without an explicit owner decision. Next step stays S1, not S2.
 
