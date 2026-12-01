@@ -55,15 +55,14 @@ web `77 passed (77)` in `12 passed (12)` files. The bootstrap existence assertio
 `platform/PROGRESS.md` did not exist. No security or product test was changed to bootstrap a documentation file.
 
 **Verification/closure.** Bootstrap acceptance `8 assertions passed`; `pnpm typecheck && pnpm lint && pnpm test`
-exited 0; `pnpm trust:report` → `proven 12 / failing 0 / unverified 3`, generated-report diff exit 0. Pushed PR and CI
-are pending.
-S0 remains Partial until `PROGRESS.md` is on main with green CI; the implementation SHA and closure evidence are
-recorded in the step log at closure. `ios-step` was created outside the repository with the exact supplied body,
+exited 0; `pnpm trust:report` → `proven 12 / failing 0 / unverified 3`, generated-report diff exit 0. Implementation `dc2c12a` merged via PR #1 to main as
+`11384e8dff3163d2a3a54588f223e10f1ee25ff2`; main CI `46694773355` passed `test` and `compose-e2e`.
+S0 is **Done**: `PROGRESS.md` is on main with green CI; the implementation SHA and acceptance command are
+recorded in its step log. This ledger-only follow-up records the closure; it does not authorize S1. `ios-step` was created outside the repository with the exact supplied body,
 validated, and is delivered separately as a skill; it is not a product dependency.
 
 **Not done.** No feature, migration, dependency pin, auth test, drill fix, workflow edit, trust selector edit, or
-historical count repair. No local compose claim (Docker unavailable). No S1–S24 execution. Next: finish S0, then ask
-the owner to authorize selecting S1.
+historical count repair. No local compose claim (Docker unavailable). No S1–S24 execution. Next: ask the owner to authorize selecting S1. The authoritative Next step field stays at S0 until that instruction.
 
 ## 0.8.5-hardening-a4 — 2026-11-28 — The owner's ten proofs, mapped (A4)
 
