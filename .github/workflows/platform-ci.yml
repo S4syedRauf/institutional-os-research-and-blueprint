@@ -212,6 +212,9 @@ jobs:
       - name: "Trust report consumes the real browser run; browser-signin must be proven"
         run: |
           set -euo pipefail
+          # Let stabilise retain genuine committed metadata only if all verdicts
+          # and evidence are identical; failures still change the report and diff.
+          cp apps/web/src/generated/trust-checks.json .reports/live-trust-checks.json
           pnpm exec tsx scripts/trust-report.ts .reports/root.json .reports/web.json --browser=.reports/browser-evidence.json --out=.reports/live-trust-checks.json | tee .reports/live-trust-report.log
           node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(".reports/live-trust-checks.json")); const c=r.checks.find(c=>c.id==="browser-signin"); if(c?.status!=="proven") throw Error("browser-signin lacks passing live evidence"); console.log(`ACCEPTANCE: browser-signin = ${c.status}; ${c.matched} covering tests`);'
           # Bootstrap the first genuine evidence in CI; then commit its artifact, not an invented status.

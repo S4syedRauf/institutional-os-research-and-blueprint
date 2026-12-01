@@ -636,3 +636,5 @@ RLS enabled+forced on every `tenant_id` table (guard test) · app role is not su
 - Under FORCE RLS with no UPDATE policy, an owner's UPDATE silently matches 0 rows *before* row triggers fire; the trigger only protects sessions that can see rows (superuser). Both layers are tested.
 - pnpm 11 writes a placeholder `allowBuilds` block into `pnpm-workspace.yaml` on first install; keep exactly one `allowBuilds` key.
 - `lsb_release` is absent in the sandbox; use `/etc/os-release` `VERSION_CODENAME` for the PGDG apt line.
+
+S1 pre-second-push wiring proof: live-output metadata stabilization regression failed first (missing seed) then passed all 14 trust-report tests. The live output is seeded from the genuine committed report before regenerating: unchanged verdicts/evidence retain valid git metadata, changed or failing results still diff. This fixes a CI-output path issue without changing selectors or weakening metadata validation. The fixture correction commit 22c1bf7 passed all eight local gate steps.

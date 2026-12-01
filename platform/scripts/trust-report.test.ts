@@ -14,6 +14,17 @@ const manifest: Manifest = {
 };
 
 describe('trust checklist generator', () => {
+  it('live CI seeds its output from the committed report before regenerating and comparing', () => {
+    const workflow = readFileSync(resolve(import.meta.dirname, '../../.github/workflows/platform-ci.yml'), 'utf8');
+    const step = workflow.split('- name: "Trust report consumes the real browser run; browser-signin must be proven"')[1]!.split('- name:')[0]!;
+    const seed = step.indexOf('cp apps/web/src/generated/trust-checks.json .reports/live-trust-checks.json');
+    const generate = step.indexOf('pnpm exec tsx scripts/trust-report.ts');
+    const compare = step.indexOf('git diff --exit-code -- apps/web/src/generated/trust-checks.json');
+    expect(seed, 'seed genuine previous metadata, never invent or strip it').toBeGreaterThanOrEqual(0);
+    expect(generate).toBeGreaterThan(seed);
+    expect(compare).toBeGreaterThan(generate);
+  });
+
   it('mocked browser selectors alone are unverified without live Playwright evidence', () => {
     const real = JSON.parse(readFileSync(resolve(import.meta.dirname, '../trust/checks.json'), 'utf8')) as Manifest;
     const browser = real.checks.find((c) => c.id === 'browser-signin');
