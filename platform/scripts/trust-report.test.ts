@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { buildReport, metaMatchesGit, collectTests, evaluate, stabilise, type Manifest, type TestRecord } from './trust-report.js';
+import { BROWSER_PROOFS, BROWSER_SPEC } from './browser-evidence.js';
 
 const t = (file: string, fullName: string, status = 'passed'): TestRecord => ({ file, fullName, status });
 const manifest: Manifest = {
@@ -13,6 +14,20 @@ const manifest: Manifest = {
 };
 
 describe('trust checklist generator', () => {
+  it('mocked browser selectors alone are unverified without live Playwright evidence', () => {
+    const real = JSON.parse(readFileSync(resolve(import.meta.dirname, '../trust/checks.json'), 'utf8')) as Manifest;
+    const browser = real.checks.find((c) => c.id === 'browser-signin');
+    expect(browser).toBeDefined();
+    const mocked = browser!.covers.map((s) => t(s.file, s.title ?? 'mocked browser assertion'));
+    expect(buildReport(real, mocked, null).checks.find((c) => c.id === 'browser-signin')).toMatchObject({ status: 'unverified' });
+  });
+
+  it('counts live browser matches and failures instead of hiding them behind mocked counts', () => {
+    const m: Manifest = { checks: [{ id: 'browser-signin', title: 'Browser', proof: 'p', covers: [{ file: 'x.test.ts' }] }] };
+    const live = { status: 'failing' as const, reason: 'one live proof failed', evidence: BROWSER_PROOFS.map((title, index) => `${BROWSER_SPEC} > ${title} [${index === 0 ? 'failed' : 'passed'}] [live chromium]`) };
+    expect(evaluate(m, [t('x.test.ts', 'mocked unit proof')], live)[0]).toMatchObject({ status: 'failing', matched: 8, failed: 1 });
+  });
+
   it('a check with no covering test is "unverified", never proven', () => {
     expect(evaluate(manifest, [t('x.test.ts', 'alpha one'), t('y.test.ts', 'any')]).find((c) => c.id === 'b')).toMatchObject({ status: 'unverified' });
   });
@@ -58,8 +73,8 @@ describe('trust checklist generator', () => {
   });
   it('metadata is checked against git: a real commit with its true date passes; a forged date or SHA does not', () => {
     const root = resolve(import.meta.dirname, '..');
-    const sha = execSync('git rev-parse HEAD', { cwd: root }).toString().trim();
-    const date = new Date(execSync('git show -s --format=%cI HEAD', { cwd: root }).toString().trim()).toISOString();
+    const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
+    const date = new Date(execFileSync('git', ['show', '-s', '--format=%cI', 'HEAD'], { cwd: root }).toString().trim()).toISOString();
     const ok = metaMatchesGit(root);
     const base = buildReport(manifest, [], sha, new Date(date));
     expect(ok(base)).toBe(true);

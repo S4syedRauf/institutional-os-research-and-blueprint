@@ -1,6 +1,6 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-01T17:10:45Z
+Last updated: 2026-12-01T17:38:39Z
 Updated by: step S1
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
 HEAD at last update: 66c8f8d1b81e16aa3f34c164daa0781f6fb4283c (verified S0 main; the owner-authorized one-line S1 transition b123562 and this subsequent blocked-state documentation update are explicitly recorded below)
@@ -33,7 +33,7 @@ The preceding S0 run stopped with the instruction: "Do not execute S1 in this ru
 | Step | Title | Status | Commit | Acceptance command | Evidence |
 |---|---|---|---|---|---|
 | S0 | Environment probe and programme bootstrap | Done | `11384e8dff3163d2a3a54588f223e10f1ee25ff2` (PR #1 main commit; source branch `dc2c12a`) | `test -s PROGRESS.md` plus the eight bootstrap assertions pasted in the S0 PR; `pnpm typecheck && pnpm lint && pnpm test`; `pnpm trust:report` and generated-report diff | Pre-change ledger assertion exit 1; baseline root 270 / web 77 passed; probes below; acceptance 8/8; typecheck/lint/test exit 0; trust/diff exit 0; PR #1 merged; main CI 46694773355 success (test + compose-e2e) |
-| S1 | Real browser authentication (T-1.5) | Blocked | `b123562a546df0186e7270d5900ddd96324e9c6a` (one-line authorization, PR #3; no implementation) | Planned: Playwright inside compose-e2e CI; seven assertions, both negative controls; browser-signin proven from real run with selectors untouched | Local baseline root 270 / web 77 passed; `pnpm verify` 8/8 passed. Push CI 46698959792 failed during trust regeneration on existing restore-drill happy path; companion PR CI 46698983628 passed. No rerun and no Playwright run; PR not merged. |
+| S1 | Real browser authentication (T-1.5) | Partial | `b443bb1` (renewed one-line authorization); S1 implementation on `step/S1-real-browser-auth`, its own SHA recorded by the closure | `pnpm exec playwright test` in existing compose-e2e CI; seven assertions and both negative controls; real browser evidence consumed by `pnpm trust:report` with selectors untouched; full suite / verify | Prior blocked run retained below. Renewed untouched local baseline root 270 / web 77 passed. Expiry-event and mocked-only trust tests failed first, then passed. Real browser acceptance not yet verified; pending CI. |
 
 ## S0 plan (declared file scope)
 
@@ -176,3 +176,26 @@ The two failing trust checks are restore-drill and authz-state-integrity, both c
 **Owner decision:** instruct how to handle the failed existing restore-drill baseline before resuming S1. Do not silently reorder into S2 or treat the companion green run as a flake closure.
 
 This is a declared PROGRESS/CHANGELOG-only blocked-state follow-up within S1, on the same authorization PR. Its own hash is obtained with `git log -1 --format=%H -- PROGRESS.md`; the header records verified main, not a self-referential hash. PR #3 remains unmerged pending the owner decision.
+
+## S1 resumed by the latest owner instruction
+
+The owner reauthorized executing S1 after receiving the blocked report. Renewed authorization commit `b443bb1` changes exactly one Next step line and was pushed before S1 implementation. Earlier Blocked entries above are historical, not a refusal to follow the latest instruction. The renewed local baseline passed 270 root / 77 web tests; authorization push CI 46701770453 passed, while companion PR CI 46701782925 failed the existing restore-drill timing assertion `dumpMs > 0` with `dumpMs = 0`. No drill test or implementation was changed; no flake closure is claimed.
+
+S1 continues from the pushed authorization on `step/S1-real-browser-auth`; the new S1 PR will include that transition and supersede the pending documentation PR #3. No red PR is merged into main. This declared history explains branch commits after the last verified main snapshot; it is not unexplained drift.
+
+### S1 plan and declared scope
+
+1. Files: platform package/lock; strict ESLint coverage; Playwright config/spec; auth context/guard test; browser-evidence and trust-report scripts/tests; generated report; PROGRESS/CHANGELOG; existing platform-ci workflow. Genuine browser evidence JSON is added only after downloading CI's artifact.
+2. Migration: none; RLS, schema, applied migrations and trust/checks.json untouched.
+3. Test first: authenticated expiry-event red proof and mocked-only browser trust red proof; supplemental raw-report/code-freshness/counting negative tests.
+4. Smallest product fix: subscribe to the real OIDC accessTokenExpired event and remove that listener on unmount.
+5. Real browser: seven individually reported Chromium assertions against compose SPA/Keycloak/API, no mocked responses and no retries; fault-injected localStorage token must be rejected; genuine signed token must expire and receive API 401, then the suspended tab must reauthenticate.
+6. Trust wiring: all existing selectors still required; live raw Playwright evidence, CI source ancestry and SHA-256 runtime/test/CI fingerprint also required. Mocked-only = unverified. No hard-coded proven status or synthetic fixture is committed as live evidence.
+7. Acceptance: compose-e2e Playwright green, full raw job log, CI URL, browser-signin proven from live artifact, selectors byte-identical.
+8. Full verification: typecheck/lint/test and identical trust regeneration, then clean-tree pnpm verify; bootstrap report stays unverified until the first real CI artifact is imported and regenerated.
+9. Git: source branch step/S1-real-browser-auth; PR/green CI before merge; use merge commit to preserve the attested source commit ancestry.
+10. Ledger/stop: record implementation/CI on main only after proven; retain Next step S1 pending explicit S2 authorization and stop.
+
+**Current state:** S1 Partial, awaiting real CI browser proof. No browser was installed or launched locally in this run. Static test inventory and typecheck are not browser verification. Earlier failure history remains disclosed. The commit containing this implementation is a declared S1 follow-up; use `git log -1 --format=%H -- PROGRESS.md` to identify its SHA without self-referential metadata.
+
+S1 pre-push local verification: `pnpm typecheck && pnpm lint && pnpm test` exit 0; root 280 / web 78 passed. `pnpm trust:report` exit 0, both raw reporters success, 11 proven / 0 failing / 4 unverified. browser-signin is unverified because no genuine CI browser artifact has been imported yet. The first CI commit retains this honest state.

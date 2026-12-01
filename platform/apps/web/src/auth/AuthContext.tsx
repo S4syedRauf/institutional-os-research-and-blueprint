@@ -24,6 +24,8 @@ export interface AuthManager {
     removeUserUnloaded(cb: () => void): void;
     addSilentRenewError(cb: (e: Error) => void): void;
     removeSilentRenewError(cb: (e: Error) => void): void;
+    addAccessTokenExpired(cb: () => void): void;
+    removeAccessTokenExpired(cb: () => void): void;
   };
 }
 
@@ -66,9 +68,11 @@ export const AuthProvider = ({ config, manager, children }: { config: AuthConfig
     const loaded = (u: User) => alive && apply(u);
     const unloaded = () => alive && apply(null);
     const renewFailed = (e: Error) => { if (alive) { setError(e); apply(null); } };
+    const tokenExpired = () => alive && apply(null);
     manager.events.addUserLoaded(loaded);
     manager.events.addUserUnloaded(unloaded);
     manager.events.addSilentRenewError(renewFailed);
+    manager.events.addAccessTokenExpired(tokenExpired);
     manager.getUser().then((u) => alive && apply(u), (e: unknown) => {
       if (!alive) return;
       setError(e instanceof Error ? e : new Error(String(e)));
@@ -79,6 +83,7 @@ export const AuthProvider = ({ config, manager, children }: { config: AuthConfig
       manager.events.removeUserLoaded(loaded);
       manager.events.removeUserUnloaded(unloaded);
       manager.events.removeSilentRenewError(renewFailed);
+      manager.events.removeAccessTokenExpired(tokenExpired);
     };
   }, [live, manager, apply]);
 

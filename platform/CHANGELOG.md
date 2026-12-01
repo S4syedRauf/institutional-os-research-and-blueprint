@@ -9,7 +9,7 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 | Item | State |
 |---|---|
-| Programme ledger (authoritative) | `PROGRESS.md` — S0 Done on main with CI 46697160494 green. Owner authorized S1 in a subsequent message; its exact one-line transition was committed/pushed as b123562. S1 is now Blocked before implementation by a failed existing restore-drill test in push CI 46698959792. PR #3 remains unmerged. Do not rerun, repair S2, or treat the companion green PR run as closure without an owner decision. Older next-task rows below are retained as history. |
+| Programme ledger (authoritative) | `PROGRESS.md` — S0 Done; owner reauthorized S1 after the disclosed blocked run. S1 Partial on `step/S1-real-browser-auth`, awaiting real compose-e2e Playwright and live trust proof. Earlier failed CI remains recorded; no S2/drill repair or flake closure. Older next-task rows are historical. |
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
@@ -38,6 +38,16 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## S1 — 2026-12-01 — Resumed real browser authentication (CI acceptance pending)
+
+**Authority/scope.** The owner reauthorized S1 after the blocked report. One-line transition b443bb1 was pushed first. Preserve all failed-run history below. No S2 work, schema/migration, applied migration, selector, or vendored UI change.
+
+**Approach.** Playwright 1.65.1 (official release notes / npm registry checked at execution) is a test-only dependency. The existing compose-e2e job installs Chromium and runs seven real SPA/Keycloak/API assertions. Storage contamination must trip the same assertion; the actual signed token must expire at the API before the paused tab resumes and reauthenticates. The auth provider now subscribes to the real OIDC expiry event and removes the listener during cleanup, proven failing first.
+
+**Evidence wiring.** Existing mocked/unit selectors remain unchanged, but alone now report browser-signin unverified. The report also requires all seven raw Chromium proofs, no skipped/retried/flaky outcomes, source commit ancestry and a SHA-256 code/CI fingerprint. Genuine CI artifacts, not a literal status or local synthetic fixture, are imported for the final generated report. Static inventory/typechecking is not real browser verification.
+
+**Verification/state.** Untouched renewed baseline: root 270 / web 77 passed. Expiry and mocked-only wiring regressions failed first, then passed. Full local typecheck/lint/test passed: root 280 / web 78. Trust regeneration passed: 11 proven / 0 failing / 4 unverified (browser-signin awaits actual CI). Real CI acceptance is pending; S1 is Partial, not Done. Keep Next step S1 until the owner authorizes S2 after closure. The S1 implementation PR supersedes the pending metadata PR #3; merge only with green S1 CI.
 
 ## S1 — 2026-12-01 — Authorized; Blocked at the existing CI baseline
 
