@@ -1,9 +1,9 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-01T16:30:59Z
+Last updated: 2026-12-01T16:48:10Z
 Updated by: step S0
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last update: f85699622041095afb98a566ec6f04075fa5b1b3 (pre-bootstrap baseline; the S0 commit and CI are recorded below at closure)
+HEAD at last update: 11384e8dff3163d2a3a54588f223e10f1ee25ff2 (verified main bootstrap; this subsequent S0 ledger-only closure is explicitly recorded below, not unexplained implementation drift)
 
 ## Programme contract
 
@@ -24,15 +24,15 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-S0 — Environment probe and programme bootstrap (owner decision required: no; in progress until the ledger is on main and CI is green).
+S0 — Environment probe and programme bootstrap (owner decision required: yes; Done, awaiting owner authorization to change Next step to S1).
 
-Do not execute S1 in this run. At S0 closure, ask the owner to authorize changing this field to S1 — Real browser authentication.
+Do not execute S1 in this run. S0 is closed. Ask the owner to authorize changing this field to S1 — Real browser authentication; do not change it or execute S1 without that instruction.
 
 ## Step log
 
 | Step | Title | Status | Commit | Acceptance command | Evidence |
 |---|---|---|---|---|---|
-| S0 | Environment probe and programme bootstrap | Partial | Baseline f856996; S0 commit pending | `test -s PROGRESS.md` plus the eight bootstrap assertions pasted in the S0 PR; `pnpm typecheck && pnpm lint && pnpm test`; `pnpm trust:report` and generated-report diff | Pre-change ledger assertion exit 1; baseline root 270 / web 77 passed; probes below; acceptance 8/8; typecheck/lint/test exit 0; trust regeneration and diff exit 0; PR/CI pending |
+| S0 | Environment probe and programme bootstrap | Done | `11384e8dff3163d2a3a54588f223e10f1ee25ff2` (PR #1 main commit; source branch `dc2c12a`) | `test -s PROGRESS.md` plus the eight bootstrap assertions pasted in the S0 PR; `pnpm typecheck && pnpm lint && pnpm test`; `pnpm trust:report` and generated-report diff | Pre-change ledger assertion exit 1; baseline root 270 / web 77 passed; probes below; acceptance 8/8; typecheck/lint/test exit 0; trust/diff exit 0; PR #1 merged; main CI 46694773355 success (test + compose-e2e) |
 
 ## S0 plan (declared file scope)
 
@@ -127,4 +127,27 @@ TRUST EXIT=0
 TRUST DIFF EXIT=0
 ```
 
-The PR Pasted output section carries the complete raw command output, not just these summary lines. CI and main placement remain pending, so the S0 step status is still Partial.
+PR #1 Pasted output carries the complete raw command output, not just these summary lines. At the first push S0 was Partial; main placement and green main CI have now been verified below.
+
+## S0 closure — ledger-only follow-up
+
+S0 acceptance was satisfied before marking Done: `platform/PROGRESS.md` exists on main at `11384e8dff3163d2a3a54588f223e10f1ee25ff2`; main CI run `46694773355` passed both `test` and `compose-e2e`.
+
+- Implementation/source branch: `step/S0-programme-bootstrap`, `dc2c12a`.
+- Merged implementation: `11384e8dff3163d2a3a54588f223e10f1ee25ff2` (GitHub PR rebase creates a new SHA).
+- PR: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/1
+- Branch push CI: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46693830790
+- PR CI: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46693848641
+- Verified main CI: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46694773355
+
+```text
+S0 BOOTSTRAP ACCEPTANCE: 8 assertions passed
+VERIFY OK: 8 steps, dc2c12a
+compose-e2e pass
+test pass
+main CI 46694773355: completed / success
+```
+
+The commit containing this closure is a declared S0 ledger/CHANGELOG-only follow-up on `step/S0-ledger-closure`; its hash is obtained with `git log -1 --format=%H -- PROGRESS.md` after merge. The header records the last verified main snapshot, not the impossible self-referential hash of this file's own commit. This explicit follow-up is part of S0 history, not an unrecorded feature change.
+
+No next step is authorized by this closure. The Next step field remains S0 pending the owner's explicit S1 instruction. Gate 0 remains Partial.
