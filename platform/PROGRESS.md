@@ -1,13 +1,13 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-02T21:15:24Z
+Last updated: 2026-12-02T21:34:13Z
 Updated by: B0 re-stamp (S1b)
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last update: 8730004a510937d5e5c4fc7d439d7838fe0c2e7b (workflow change; genuine CI evidence refreshed below; second run and merge pending)
+HEAD at last verified acceptance: 5c4b1822e8177d664d7aceadbb76eb93beed1032 (genuine evidence commit; run #2 green in both jobs; this subsequent documentation-only close-out does not claim its own future CI result)
 
 ## Programme contract
 
-The current owner plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`. The current authorization is **B0 re-stamp only**, documented in `tasks/plans/19-B0-RESTAMP-AUTHORISATION.md`, on the existing `step/S1-real-browser-auth` branch. Reversible decisions within that scope follow `tasks/plans/21-OVERNIGHT-OPERATING-INSTRUCTIONS.md` and are recorded in `tasks/decisions/DECISIONS-2026-12-03.md`. Generated outputs may only come from their generators and genuine CI inputs; `trust/checks.json` remains untouched. No B1, real data, red rerun, weakened test, or red merge is authorized. Earlier S0/S1 restrictions below are retained as history, not current instructions.
+The current owner plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`. The current authorization is **B0 re-stamp only**, documented in `tasks/plans/19-B0-RESTAMP-AUTHORISATION.md`, on the existing `step/S1-real-browser-auth` branch. Latest corrections and the **explicit merge hold** are preserved in `tasks/plans/22-B0-RESTAMP-CORRECTIONS-AND-MERGE-HOLD.md`; this supersedes the earlier conditional merge permission. Reversible decisions within that scope follow `tasks/plans/21-OVERNIGHT-OPERATING-INSTRUCTIONS.md` and are recorded in `tasks/decisions/DECISIONS-2026-12-03.md`. Generated outputs may only come from their generators and genuine CI inputs; `trust/checks.json` remains untouched. No B1, real data, rerun, weakened test, or merge is authorized. Earlier S0/S1 restrictions below are retained as history, not current instructions.
 
 This file is the authoritative programme ledger. The previous ledger at `tasks/PROGRESS.md` and the historical CHANGELOG entries are retained unchanged as history; their old next-task instructions do not override this charter. The accepted baseline above subsumes all prior main commits through f856996; no earlier phase is being re-audited.
 
@@ -15,7 +15,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 | Gate | Status | Evidence | Blocking |
 |---|---|---|---|
-| 0 Trust Spine | Partial | Accepted baseline f856996; baseline CI 46085211473; `pnpm test` in S0: root 270 passed / 26 files, web 77 passed / 12 files | S1 real browser auth; S2 drill isolation/plausibility; S3 supply chain/version consolidation; S4 documentation counts; S5 exit declaration |
+| 0 Trust Spine | Partial | Accepted baseline f856996; main 66c8f8d; S1 re-stamp PR CI 46972810296: root 281 / 27 files, web 78 / 12 files, Chromium 7/7, both jobs green, browser-signin proven | S1/main placement held by owner; S2 drill isolation/plausibility; S3 supply chain/version consolidation; S4 documentation counts; S5 exit declaration. This is not full B0 closure. |
 | 1 Replace the register | Not started | Owner's charter baseline and S13–S17 catalogue | Gate 0 and the S6–S12 prerequisites; first domain step must be S13 |
 | 2 Win the office | Not started | Owner's S6–S12 catalogue; synthetic anchor mechanism is not operational closure | Gate 0; owner authorization before S6 |
 | 3 Win the money | Not started | Owner's S18–S22 catalogue | Gate 2 and S16 |
@@ -24,17 +24,17 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-B0 — S1b workflow/evidence re-stamp and main reconciliation (owner decision required: no within this scope; fresh CI run #2 and green merge pending; B1 not authorized).
+B0 — S1b merge/main reconciliation PARKED under the latest explicit merge hold; re-stamp and corrected trigger proof complete on the branch. B1 is not authorized; S2–S5 remain unexecuted by this re-stamp.
 
-The owner authorized the genuine two-run re-stamp cycle on 2026-12-03 local time. Run #1 `46970913224` failed the unit trust-diff gate with stale-digest evidence; compose-e2e passed using its fresh artifact. The mismatch with the predicted failing compose step is recorded as D02, not hidden. Finish the narrow re-stamp and merge only with green required CI; S2–S5 and B1 are not executed by this authorization.
+The owner authorized the genuine two-run re-stamp cycle on 2026-12-03 local time. Run #1 `46970913224` failed the unit trust-diff gate with stale committed-envelope evidence; the separate compose-e2e job reached its fresh artifact and passed. Run #2 `46972810296` passed both jobs and both equality gates. There was exactly one PR run for its SHA, no push run and no cancelled duplicate; cancellation was therefore not exercised. The corrected disposable trigger experiment is proven by run `46974374755`: zero runs before PR, one successful PR run afterward on the same SHA; PR #5 closed unmerged and branch deleted. Final documentation evidence is `tasks/audits/B0-RESTAMP-MORNING-REPORT-2026-12-03.md`, with raw records under `tasks/docs/B0-restamp/`. Do not merge until the owner explicitly lifts the hold, and do not start B1. Parked generator portability is `tasks/follow-ups/B0-F01-trust-report-portability.md`; do not implement it within this cycle.
 
 ## Step log
 
 | Step | Title | Status | Commit | Acceptance command | Evidence |
 |---|---|---|---|---|---|
 | S0 | Environment probe and programme bootstrap | Done | `11384e8dff3163d2a3a54588f223e10f1ee25ff2` (PR #1 main commit; source branch `dc2c12a`) | `test -s PROGRESS.md` plus the eight bootstrap assertions pasted in the S0 PR; `pnpm typecheck && pnpm lint && pnpm test`; `pnpm trust:report` and generated-report diff | Pre-change ledger assertion exit 1; baseline root 270 / web 77 passed; probes below; acceptance 8/8; typecheck/lint/test exit 0; trust/diff exit 0; PR #1 merged; main CI 46694773355 success (test + compose-e2e) |
-| S1 | Real browser authentication (T-1.5) | Partial | `b4229f8` live-proof implementation; `8730004` workflow re-stamp source | `pnpm exec playwright test` in compose CI; seven assertions and both controls; unchanged selectors; full suite and committed-report equality | Genuine new run 46970913224: root 281 / web 78, Chromium 7/7, compose-e2e success, fresh browser-signin proven 11 matches. Unit trust-diff correctly rejects the old digest. Generated outputs refreshed from that run; green second run and main merge pending. Earlier failed runs remain below. |
-| B0 re-stamp | S1b workflow, genuine evidence refresh and main reconciliation | Partial | `8730004a510937d5e5c4fc7d439d7838fe0c2e7b`; follow-up output commit pending | Exact two-workflow delta; genuine CI artifact assessment; byte-identical regeneration; both jobs green; branch-trigger proof; merge/main CI | Run #1 46970913224: stale digest rejected in unit diff, fresh compose proof passed. Before/after digest and immutable manifest hash recorded; generator replay uses unchanged CI-root inputs. No S2–S5 closure or B1 claimed. |
+| S1 | Real browser authentication (T-1.5) | Partial | `b4229f8` live-proof implementation; `8730004` workflow re-stamp source; `5c4b182` genuine output import | `pnpm exec playwright test` in compose CI; seven assertions and both controls; unchanged selectors; full suite and committed-report equality | Run 46972810296: test success, compose-e2e success, root 281 / web 78, Chromium 7/7, browser-signin proven 11 matches, both equality gates green. Proven on the branch, not placed on main; PR #4 merge held. Earlier failed runs remain below. |
+| B0 re-stamp | S1b workflow, genuine evidence refresh and main reconciliation | Partial | `8730004a510937d5e5c4fc7d439d7838fe0c2e7b`; `5c4b1822e8177d664d7aceadbb76eb93beed1032` | Exact two-workflow delta; genuine CI artifact assessment; byte-identical regeneration; both jobs green; corrected branch-trigger proof; merge/main CI only after owner lifts hold | Run #1 46970913224: stale digest rejected in unit diff, fresh compose proof passed. Run #2 46972810296 fully green, one PR run and no cancelled duplicate. Immutable manifest hash unchanged; generator replay uses unchanged CI-root inputs. Main reconciliation held; no S2–S5 closure or B1 claimed. |
 
 ## S0 plan (declared file scope)
 

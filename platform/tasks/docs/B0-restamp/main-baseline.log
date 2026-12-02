@@ -1,0 +1,169 @@
+B0 BASELINE — Manus Sandbox; no Docker/browser verification
+CHECKOUT: 66c8f8d1b81e16aa3f34c164daa0781f6fb4283c
+COMMAND: pnpm typecheck && pnpm lint && pnpm test
+Scope: all 4 workspace projects
+✓ Lockfile passes supply-chain policies (verified 5d ago)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+Done in 1.8s using pnpm v11.25.0
+$ pnpm -r typecheck
+Scope: 3 of 4 workspace projects
+apps/web typecheck$ node scripts/build-solar-subset.mjs && tsc -b --pretty false
+packages/db typecheck$ tsc --noEmit -p .
+apps/web typecheck: [icons:solar] 47 Solar icons bundled → src/icons/solar/solar-subset.json
+packages/db typecheck: Done
+apps/api typecheck$ tsc --noEmit -p .
+apps/api typecheck: Done
+apps/web typecheck: Done
+$ pnpm lint:node && pnpm --filter @ios/web lint
+$ eslint --max-warnings 0 .
+$ eslint .
+
+/home/ubuntu/newrepo-b0-baseline/platform/apps/web/src/components/ios/DataTable.tsx
+  64:17  warning  Compilation Skipped: Use of incompatible library
+
+This API returns functions which cannot be memoized without leading to stale UI. To prevent this, by default React Compiler will skip memoizing this component/hook. However, you may see issues if values from this API are passed to other components/hooks that are memoized.
+
+/home/ubuntu/newrepo-b0-baseline/platform/apps/web/src/components/ios/DataTable.tsx:64:17
+  62 |   const [sorting, setSorting] = useState<SortingState>(initialSorting);
+  63 |   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize });
+> 64 |   const table = useReactTable({
+     |                 ^^^^^^^^^^^^^ TanStack Table's `useReactTable()` API returns functions that cannot be memoized safely
+  65 |     data,
+  66 |     columns,
+  67 |     getRowId,  react-hooks/incompatible-library
+
+/home/ubuntu/newrepo-b0-baseline/platform/apps/web/src/layouts/full/horizontal/HorizontalNav.tsx
+   80:39  warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+/home/ubuntu/newrepo-b0-baseline/platform/apps/web/src/layouts/full/horizontal/HorizontalNav.tsx:80:39
+  78 |       </ButtonBase>
+  79 |       {hasChildren && (
+> 80 |         <Popper open={open} anchorEl={ref.current} placement="right-start" transition sx={{ zIndex: 1300 }}>
+     |                                       ^^^^^^^^^^^ Cannot access ref value during render
+  81 |           {({ TransitionProps }) => (
+  82 |             <Grow {...TransitionProps} timeout={180}>
+  83 |               <Paper sx={(th) => ({ p: '8px', minWidth: 220, boxShadow: th.tokens.shadows.dropdown, borderRadius: '12px' })}>                                                                                             react-hooks/refs
+  125:37  warning  Error: Cannot access refs during render
+
+React refs are values that are not needed for rendering. Refs should only be accessed outside of render, such as in event handlers or effects. Accessing a ref value (the `current` property) during render can cause your component not to update as expected (https://react.dev/reference/react/useRef).
+
+/home/ubuntu/newrepo-b0-baseline/platform/apps/web/src/layouts/full/horizontal/HorizontalNav.tsx:125:37
+  123 |         <IconChevronDown size={15} />
+  124 |       </ButtonBase>
+> 125 |       <Popper open={open} anchorEl={ref.current} placement="bottom-start" transition sx={{ zIndex: 1300 }}>
+      |                                     ^^^^^^^^^^^ Cannot access ref value during render
+  126 |         {({ TransitionProps }) => (
+  127 |           <Grow {...TransitionProps} timeout={180} style={{ transformOrigin: 'top left' }}>
+  128 |             <Paper sx={(th) => ({ p: '8px', minWidth: 240, maxHeight: '70vh', overflowY: 'auto', boxShadow: th.tokens.shadows.dropdown, borderRadius: '12px' })}>  react-hooks/refs
+
+/home/ubuntu/newrepo-b0-baseline/platform/apps/web/src/layouts/full/vertical/sidebar/NavItems.tsx
+  226:17  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+/home/ubuntu/newrepo-b0-baseline/platform/apps/web/src/layouts/full/vertical/sidebar/NavItems.tsx:226:17
+  224 |   /* Auto-open the group that contains the current page. */
+  225 |   useEffect(() => {
+> 226 |     if (active) setOpen(true);
+      |                 ^^^^^^^ Avoid calling setState() directly within an effect
+  227 |   }, [active]);
+  228 |
+  229 |   return (  react-hooks/set-state-in-effect
+
+✖ 4 problems (0 errors, 4 warnings)
+
+$ pnpm test:db && pnpm test:web
+$ vitest run
+
+ RUN  v3.2.7 /home/ubuntu/newrepo-b0-baseline/platform
+
+ ✓ db/test/anchor.test.ts (16 tests) 4744ms
+   ✓ audit anchor: continuity across runs (T-1.4 close-out, item 3) > a second producer PROCESS chains to the first manifest and walks from the anchored row  748ms
+ ✓ db/test/authz-state.test.ts (13 tests) 4576ms
+ ✓ apps/api/test/isolation.redteam.test.ts (44 tests) 691ms
+ ✓ db/test/restore-drill.test.ts (8 tests) 22637ms
+   ✓ restore drill > happy path: dump, restore into an empty database, every check holds  2994ms
+   ✓ restore drill > one role_grant value edited inside a dump fails before anything is restored  1113ms
+   ✓ restore drill > a corrupted dump whose manifest hash was rewritten still fails at restore (restore_failed)  1339ms
+   ✓ restore drill > an audit row edited by a superuser before the dump fails the chain check  2582ms
+   ✓ restore drill > a role_grant row changed after the manifest was recorded fails the content digest  2953ms
+   ✓ restore drill > a restore from a dump older than the anchor fails the anchor check until the rollback is acknowledged  5794ms
+   ✓ restore drill > a role_grant with no event behind it fails the drill even though the dump and the restore agree  2601ms
+   ✓ restore drill > an empty dump fails instead of passing vacuously  1777ms
+ ✓ apps/api/test/auth.test.ts (29 tests) 607ms
+ ✓ db/test/ledger-pii.test.ts (8 tests) 665ms
+ ✓ apps/api/test/audit-http.test.ts (14 tests) 582ms
+ ✓ db/test/migrate.test.ts (11 tests) 2173ms
+   ✓ migration runner > the CLI exits non-zero with a MIGRATION FAILED line when the history was edited  533ms
+ ✓ db/test/authz-replay-differential.test.ts (2 tests) 675ms
+   ✓ A2: set-based replay against the quadratic oracle > agrees on randomized sequences (inserts, updates, deletes, re-inserts, three tenants)  357ms
+ ✓ db/test/schema-fingerprint-v2.test.ts (5 tests) 834ms
+ ✓ apps/api/test/web-adapter.e2e.test.ts (6 tests) 766ms
+ ✓ db/test/rls.test.ts (13 tests) 152ms
+ ✓ apps/api/test/jwks-remote.test.ts (6 tests) 505ms
+ ✓ apps/api/test/cors.test.ts (23 tests) 200ms
+ ✓ db/test/audit.test.ts (6 tests) 161ms
+ ✓ db/test/account-update.test.ts (13 tests) 163ms
+ ✓ scripts/trust-report.test.ts (11 tests) 40ms
+ ✓ apps/api/test/startup.test.ts (7 tests) 1656ms
+   ✓ the real entrypoint (node --import tsx src/main.ts) > boots, answers /health, and rejects an unauthenticated /v1/me  1572ms
+ ✓ db/test/audit-web-parity.test.ts (4 tests) 116ms
+ ✓ apps/api/test/health.test.ts (6 tests) 248ms
+ ✓ db/test/audit-reader.test.ts (5 tests) 121ms
+ ✓ db/test/crosstenant.test.ts (5 tests) 101ms
+stderr | apps/api/test/db-pool-resilience.test.ts > an idle pg client dying must not kill the process > with the guard the pool absorbs it and keeps serving queries
+db: idle client error (terminating connection due to administrator command); readiness will report the database state
+
+stderr | apps/api/test/db-pool-resilience.test.ts > an idle pg client dying must not kill the process > the real app keeps answering: liveness 200 and readiness 200 after an idle client dies
+db: idle client error (terminating connection due to administrator command); readiness will report the database state
+
+ ✓ apps/api/test/db-pool-resilience.test.ts (4 tests) 158ms
+ ✓ db/test/relationship-visibility.test.ts (4 tests) 128ms
+ ✓ apps/api/test/pool-timeout.test.ts (3 tests) 413ms
+   ✓ the pool has an explicit connect timeout > a black-holed database rejects in about the timeout instead of hanging (TEST-NET-1, RFC 5737)  404ms
+ ✓ db/test/idp.test.ts (4 tests) 90ms
+
+ Test Files  26 passed (26)
+      Tests  270 passed (270)
+   Start at  20:57:14
+   Duration  57.55s (transform 848ms, setup 0ms, collect 6.33s, tests 43.20s, environment 6ms, prepare 2.02s)
+
+$ pnpm --filter @ios/web test
+$ vitest run
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./vite.config" without a file extension (vitest.config.ts:10:24). Add the file extension
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/ubuntu/newrepo-b0-baseline/platform/apps/web[39m
+
+ [32m✓[39m src/data-access/http.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m src/data-access/api.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m src/config/conformance.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m src/auth/auth.e2e.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 191[2mms[22m[39m
+ [32m✓[39m src/modules/ios-people/data/filters.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/auth/guard.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 356[2mms[22m[39m
+ [32m✓[39m src/config/navigation.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/modules/ios-access/data/access.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m src/data-access/select.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/data-access/trust.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/data-access/contract.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/test/pages.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 2090[2mms[22m[39m
+     [33m[2m✓[22m[39m filters the directory as you type [33m 1118[2mms[22m[39m
+     [33m[2m✓[22m[39m verifies an intact chain [33m 471[2mms[22m[39m
+     [33m[2m✓[22m[39m names the first broken event of a tampered ledger [32m 300[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+[2m      Tests [22m [1m[32m77 passed[39m[22m[90m (77)[39m
+[2m   Start at [22m 20:58:14
+[2m   Duration [22m 5.59s[2m (transform 1.27s, setup 2.59s, import 4.41s, tests 2.82s, environment 6.89s)[22m
+
+
+B0_BASELINE_EXIT=0
