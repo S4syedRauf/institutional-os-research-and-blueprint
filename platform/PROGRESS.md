@@ -1,13 +1,13 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-01T18:12:43Z
-Updated by: step S1
+Last updated: 2026-12-02T21:15:24Z
+Updated by: B0 re-stamp (S1b)
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last update: b4229f8dea832e3de5a931e1def68f5af036e353 (S1 live-proof source; required CI remains red; imported-evidence/ledger follow-up is declared below)
+HEAD at last update: 8730004a510937d5e5c4fc7d439d7838fe0c2e7b (workflow change; genuine CI evidence refreshed below; second run and merge pending)
 
 ## Programme contract
 
-The owner's latest instruction is to execute **S0 only**, following the one-step charter in `15-THE-PROMPT.md`, lines 49–501. The uploaded `12-VERIFIED-STATUS-AND-PLAN.md` is the findings reference; `pasted_content_11.txt` is an earlier parallel-lane execution prompt, not permission to run multiple steps in this S0 session. The one-step charter controls execution and Git branch naming. The exact `ios-step` workflow and reference documents are packaged in the user-delivered skill.
+The current owner plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`. The current authorization is **B0 re-stamp only**, documented in `tasks/plans/19-B0-RESTAMP-AUTHORISATION.md`, on the existing `step/S1-real-browser-auth` branch. Reversible decisions within that scope follow `tasks/plans/21-OVERNIGHT-OPERATING-INSTRUCTIONS.md` and are recorded in `tasks/decisions/DECISIONS-2026-12-03.md`. Generated outputs may only come from their generators and genuine CI inputs; `trust/checks.json` remains untouched. No B1, real data, red rerun, weakened test, or red merge is authorized. Earlier S0/S1 restrictions below are retained as history, not current instructions.
 
 This file is the authoritative programme ledger. The previous ledger at `tasks/PROGRESS.md` and the historical CHANGELOG entries are retained unchanged as history; their old next-task instructions do not override this charter. The accepted baseline above subsumes all prior main commits through f856996; no earlier phase is being re-audited.
 
@@ -24,16 +24,17 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-S1 — Real browser authentication (T-1.5) (owner decision required: yes; real browser proven, required CI blocked by existing drill timing failure; S2 not authorized).
+B0 — S1b workflow/evidence re-stamp and main reconciliation (owner decision required: no within this scope; fresh CI run #2 and green merge pending; B1 not authorized).
 
-The preceding S0 run stopped with the instruction: "Do not execute S1 in this run. S0 is closed." The owner subsequently authorized S1 on 2026-12-01. That latest instruction supersedes the S0-only run restriction above. S1 is now Blocked before implementation because an existing test failed in authorization CI; do not proceed or rerun the failure without an explicit owner decision. Next step stays S1, not S2.
+The owner authorized the genuine two-run re-stamp cycle on 2026-12-03 local time. Run #1 `46970913224` failed the unit trust-diff gate with stale-digest evidence; compose-e2e passed using its fresh artifact. The mismatch with the predicted failing compose step is recorded as D02, not hidden. Finish the narrow re-stamp and merge only with green required CI; S2–S5 and B1 are not executed by this authorization.
 
 ## Step log
 
 | Step | Title | Status | Commit | Acceptance command | Evidence |
 |---|---|---|---|---|---|
 | S0 | Environment probe and programme bootstrap | Done | `11384e8dff3163d2a3a54588f223e10f1ee25ff2` (PR #1 main commit; source branch `dc2c12a`) | `test -s PROGRESS.md` plus the eight bootstrap assertions pasted in the S0 PR; `pnpm typecheck && pnpm lint && pnpm test`; `pnpm trust:report` and generated-report diff | Pre-change ledger assertion exit 1; baseline root 270 / web 77 passed; probes below; acceptance 8/8; typecheck/lint/test exit 0; trust/diff exit 0; PR #1 merged; main CI 46694773355 success (test + compose-e2e) |
-| S1 | Real browser authentication (T-1.5) | Blocked | `b4229f8dea832e3de5a931e1def68f5af036e353` (passing live browser source); renewed authority `b443bb1`, implementation `9067469`, fixture `22c1bf7` | `pnpm exec playwright test` in existing compose-e2e CI; seven assertions and both negative controls; real browser evidence consumed by `pnpm trust:report` with selectors untouched; full suite / verify | Prior blocked run retained below. Renewed untouched local baseline root 270 / web 77 passed. Expiry-event and mocked-only trust tests failed first, then passed. Live browser acceptance passed 7/7 and both controls; browser-signin proven in CI 46709644708 and 46709630540; both compose jobs success, required test CI failure from unchanged restore-drill. Imported genuine artifact; local root 281/web 78 and trust 12/0/3 passed. No Done or red merge. |
+| S1 | Real browser authentication (T-1.5) | Partial | `b4229f8` live-proof implementation; `8730004` workflow re-stamp source | `pnpm exec playwright test` in compose CI; seven assertions and both controls; unchanged selectors; full suite and committed-report equality | Genuine new run 46970913224: root 281 / web 78, Chromium 7/7, compose-e2e success, fresh browser-signin proven 11 matches. Unit trust-diff correctly rejects the old digest. Generated outputs refreshed from that run; green second run and main merge pending. Earlier failed runs remain below. |
+| B0 re-stamp | S1b workflow, genuine evidence refresh and main reconciliation | Partial | `8730004a510937d5e5c4fc7d439d7838fe0c2e7b`; follow-up output commit pending | Exact two-workflow delta; genuine CI artifact assessment; byte-identical regeneration; both jobs green; branch-trigger proof; merge/main CI | Run #1 46970913224: stale digest rejected in unit diff, fresh compose proof passed. Before/after digest and immutable manifest hash recorded; generator replay uses unchanged CI-root inputs. No S2–S5 closure or B1 claimed. |
 
 ## S0 plan (declared file scope)
 

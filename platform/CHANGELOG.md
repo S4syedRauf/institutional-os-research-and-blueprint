@@ -9,7 +9,7 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 | Item | State |
 |---|---|
-| Programme ledger (authoritative) | `PROGRESS.md` — S0 Done; owner reauthorized S1 after the disclosed blocked run. S1 live browser proof 7/7 and browser-signin proven; programme closure Blocked by required CI restore-drill timing failure on `step/S1-real-browser-auth` / PR #4. Earlier failed CI remains recorded; no S2/drill repair or flake closure. Older next-task rows are historical. |
+| Programme ledger (authoritative) | `PROGRESS.md` — B0 re-stamp authorized under `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`; S1 close-out pending the new evidence commit's green CI and PR #4 merge. Workflow source `8730004`; genuine evidence run `46970913224`: unit trust-diff fails with stale digest, compose-e2e passes 7/7 live proofs. No red rerun, S2 repair, B1, or Gate 0 closure claim. Older phase instructions are historical. |
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine** (`spec/SPEC-trust-spine.md`), status **Partial**. Governing brief: `tasks/HARDENING-BRIEF.md` (owner, 27 Nov 2026: Phases 0–4; no new features) |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
@@ -38,6 +38,22 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## B0 — 2026-12-03 — S1b workflow and evidence re-stamp (closure pending)
+
+### Changed
+- B0: scoped platform push CI to main and added the authorized SHA-key concurrency block to platform-ci and restore-drill in `8730004`; restore-drill is not part of the browser digest.
+- B0: imported the unchanged browser-evidence artifact from CI `46970913224`, source `8730004`, and regenerated the trust output from that run's raw root/web reports with the unchanged generator.
+- B0: recorded reversible decisions in `tasks/decisions/DECISIONS-2026-12-03.md` and preserved the current owner plan and authorization under `tasks/plans/`.
+
+### Evidence
+- B0: untouched main `66c8f8d` baseline `pnpm typecheck && pnpm lint && pnpm test` exited 0: root 270 / 26 files, web 77 / 12 files; web lint has 4 existing warnings.
+- B0: run `46970913224` has root 281 / web 78 passing; `test` fails at the committed trust-report diff with `browser evidence code digest is stale`; `compose-e2e` passes, Chromium 7/7, both controls, browser-signin proven with 11 matches. No rerun.
+- B0: before digest `f2c84b74f6c5dd049a21a8dd6e04700d8b73044e320ae0c4d8ae8b3611430332`; after digest `c952dd5ffb53abcaff3bc6e2f6d0e0732a366f88a6c98b97819eea1bf1ec3209`.
+- B0: generator reproduction from downloaded inputs at their recorded CI checkout root is byte-identical; trust 12 proven / 0 failing / 3 unverified; immutable input SHA-256 `a95262325d8c66e584ac7426132d65365adaf8b5cb965f602065a05f038eafc5` unchanged.
+
+### Deferred
+- B0: run #2, the branch-trigger experiment, PR merge and main reconciliation remain pending at this commit. S2–S5 are not executed by this re-stamp. B1 and real-data use are not authorized.
 
 ## S1 — 2026-12-01 — Genuine browser evidence imported; required CI Blocked
 
