@@ -2,9 +2,14 @@ name: platform-ci
 
 on:
   push:
+    branches: [main]
     paths: ['platform/**', '.github/workflows/platform-ci.yml']
   pull_request:
     paths: ['platform/**', '.github/workflows/platform-ci.yml']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
