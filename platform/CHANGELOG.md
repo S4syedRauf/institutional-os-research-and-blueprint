@@ -7,6 +7,8 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 ## Resume here (always kept current)
 
+**Later required-CI failure:** documentation head `b81d460`, run `46976217252`, failed both equality gates on the unchanged rollback audit-probe assertion (seq 99/expected 232); fresh browser digest and 7/7 proofs remain valid, live trust is 10/2/3. Prior green re-stamp evidence below is historical acceptance, not permission to merge this red head. B0-F02 is PARKED for authorized remaining B0/S2 investigation; no repair, rerun or generated-output substitution. Merge hold and no-B1 remain in force.
+
 | Item | State |
 |---|---|
 | Programme ledger (authoritative) | `PROGRESS.md` — B0 re-stamp only under `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`. Source `8730004`, genuine output `5c4b182`; run #1 `46970913224` stale unit-envelope rejection; run #2 `46972810296` both jobs/equality gates green, root 281 / web 78 / Chromium 7. **PR #4 merge is held** by `tasks/plans/22-B0-RESTAMP-CORRECTIONS-AND-MERGE-HOLD.md`. No rerun, generator fix, S2–S5 execution, B1, real-data use or Gate 0 closure claim. |
@@ -38,6 +40,14 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## B0 — 2026-12-03 — Later documentation CI red; audit-probe defect parked
+
+**Actual result.** https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46976217252 at `b81d460` failed both trust equality gates. Initial root/web execution passed 281/78, but the existing trust-report execution uploaded root evidence with 280 passed / 1 failed: acknowledged-rollback drill expected exit0, got3, audit probe seq99/expected232 at `db/test/restore-drill.test.ts:333:42`. Fresh/committed browser digests match, Chromium7/7 and browser-signin11 remain proven; actual live trust10/2/3 correctly rejects the failed restore/authz-state evidence.
+
+**Action.** Preserved raw failure/job/browser/trust evidence under `tasks/docs/B0-restamp/docs-*`; updated the morning report/ledger and parked `tasks/follow-ups/B0-F02-restore-audit-probe.md`. Cause UNKNOWN; no runner-contention or empty-context explanation inferred. No test/script/generator/output change and no manual rerun. This documentation-only incident-record push receives a separate automatic CI run, whose actual conclusion is recorded in PR #4; it cannot erase this failure or repair B0-F02.
+
+**Next.** Authorize B0-F02 within remaining B0/S2 investigation, retaining the merge hold. Gate0/S1/fullB0 Partial; no B1 or real-data permission. Earlier successful two-run/trigger proofs are retained below, not promoted to a current-head green claim.
 
 ## B0 — 2026-12-03 — Re-stamp and trigger acceptance proven; merge held
 

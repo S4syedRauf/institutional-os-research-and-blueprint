@@ -2,7 +2,7 @@
 
 ## 1. Result and authorized scope
 
-**The two-run re-stamp and corrected trigger acceptance are proven on the S1 branch. PR #4 is not merged. Gate 0, S1 programme closure and full B0 remain Partial. B1 was not started.** The remaining merge/main-reconciliation action is PARKED under the owner's latest explicit merge hold, not silently treated as authorized by the earlier conditional permission.
+**The two-run re-stamp and corrected trigger acceptance passed, but later documentation CI `46976217252` failed both equality gates on an unchanged restore/rollback audit-probe assertion. PR #4 is not merged and this is not a clean-current-CI closure. Gate 0, S1 programme closure and full B0 remain Partial. B1 was not started.** Merge/main reconciliation remains PARKED under the explicit owner hold; the newly observed drill defect is separately PARKED as B0-F02, not repaired or retried for green.
 
 Repository: https://github.com/S4syedRauf/institutional-os-research-and-blueprint
 
@@ -163,6 +163,26 @@ All seven mandatory proofs passed, with both negative controls and no skipped/re
 
 For this head SHA the actual run list contains **one successful pull_request run, zero push runs and zero cancelled runs**. A cancelled duplicate was predicted, but was not observed; cancellation-by-design is configuration semantics, not an exercised proof in these results. No fresh browser artifact was passed into the unit job to bypass its committed-envelope fallback.
 
+**Later documentation-head failure — not erased by the earlier green run.** Head `b81d460d9462c5a8c9afb9fde212915c1df7c8fd` triggered https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46976217252. `test` failed the committed-report equality gate and `compose-e2e` failed its live-report equality gate. Typecheck, lint and the initial root/web command passed (281/78, root=0/web=0); the existing workflow's subsequent trust-report execution uploaded root evidence with 280 passed / 1 failed. The agent did not manually rerun it.
+
+The raw failure is `restore drill a restore from a dump older than the anchor fails the anchor check until the rollback is acknowledged`, at `db/test/restore-drill.test.ts:333:42`:
+
+```text
+check failed: audit_probe_failed:probe seq 99, expected 232: the chain did not continue
+: expected 3 to be +0 // Object.is equality
+```
+
+Committed and fresh browser digests are identical, and the fresh envelope has 7 passed, 0 failed/skipped/retries/flaky. The browser proof remains proven, but the actual live report is:
+
+```text
+proven     browser-signin         4 mocked selectors and 7 live Chromium proofs passed
+failing    restore-drill          1 of 8 covering tests failed
+failing    authz-state-integrity  1 of 37 covering tests failed
+proven 10 / failing 2 / unverified 3  -> .reports/live-trust-checks.json
+```
+
+This is neither a stale digest nor the old restore timing assertion. The underlying mismatch cause is UNKNOWN; empty GUC context in the post-commit diagnostic is not asserted to be its cause. Original artifacts were downloaded for diagnosis only. No generated output was replaced, no script/test was changed, and no failed run was manually rerun. Exact evidence is under `tasks/docs/B0-restamp/docs-*`; the next investigation is `tasks/follow-ups/B0-F02-restore-audit-probe.md`.
+
 ## 6. Corrected trigger experiment, Git and cleanup
 
 Throwaway head: `a555b1dca09debc9f78f7f0051606a492e3e2f3f`, a docs-only marker on top of `5c4b182`. No PR existed during six observations over **66.366 seconds**; every query returned zero platform-CI runs. This is a bounded observation, not a claim of unlimited future monitoring.
@@ -183,14 +203,15 @@ PR #5 was closed **without merging** (`mergedAt: null`); its remote/local tempor
 
 https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/4
 
-PR #4's existing acceptance text is preserved before the appended B0 proof. CI for the documentation commit containing this report is recorded in PR #4's final close-out comment and the final owner response; that automatic new-head run is separate from the two-run re-stamp and is not a rerun. This report does not predict its own commit's CI conclusion.
+PR #4's existing acceptance text is preserved before the appended B0 proof and subsequent red-incident record. The first documentation run is explicitly recorded as red above. CI for the incident-record commit containing this amended report is recorded separately in PR #4's final close-out comment and the final owner response; that automatic new-head run is not a rerun of the failed workflow and cannot repair or erase B0-F02. This report does not predict its own commit's CI conclusion.
 
 ## 7. Parked items and honest limits
 
 | Item | Exact owner decision or later work | Workaround / blocked step |
 |---|---|---|
-| Merge/main reconciliation — PARKED | Explicitly lift the latest merge hold before merging PR #4 | Keep branch and evidence pushed; leave main unchanged. Blocks S1 main closure; no main CI or merge SHA exists for this re-stamp. |
+| Merge/main reconciliation — PARKED | Retain the hold until required CI is green; owner must separately lift the hold before any merge | Keep branch and evidence pushed; leave main unchanged. Blocks S1 main closure; no main CI or merge SHA exists for this re-stamp. Never merge a red head. |
 | B0-F01 portability — PARKED | Separately authorize a portability negative test, normalization fix and genuine re-stamp | Used the unchanged generator at the recorded CI root. Follow-up: `tasks/follow-ups/B0-F01-trust-report-portability.md`. Not implemented. |
+| B0-F02 audit probe — PARKED | Authorize the remaining B0/S2 drill-isolation investigation of seq99/expected232 | Preserve the failed raw report and gates; no bypass, repair, retry or failing-output import. Follow-up: `tasks/follow-ups/B0-F02-restore-audit-probe.md`. |
 | Full B0 / Gate 0 | Authorize remaining S2–S5 work in order | This cycle does not repair the existing drill timing defect, consolidate versions, close counts globally or declare Gate 0 exit. |
 | Historical restore failure causation | Later evidence must establish the cause | The old `restoreMs > 0` failure with 0 is observed; runner contention as its cause is unproven. Green current runs do not close that separate defect. |
 | Production/domain/frontend completion | Continue the gated backend plan and substantial missing frontend only when authorized | No school-domain module or production-readiness claim is made. No real child data is permitted. |
@@ -201,6 +222,6 @@ The published `institutiono-xj39dusv.manus.space` remains the separately complet
 
 Decision log: `tasks/decisions/DECISIONS-2026-12-03.md`. It records actual gate interpretation, genuine artifact selection, immutable-input discipline, the CI-path workaround, portability parking, corrected trigger acceptance, unexercised cancellation, merge hold, documentation namespace and cleanup, including rejected alternatives and undo paths.
 
-**Single owner need: explicitly lift the PR #4 merge hold when ready.** That instruction alone does not authorize B1. After any later approved merge and genuine main verification, keep Gate 0/B0 Partial until the remaining authorized Gate 0 work is completed; select the next remaining B0 work explicitly rather than jumping to B1.
+**Single owner need: authorize B0-F02 as the next remaining B0/S2 drill-investigation work, retaining the merge hold.** Do not lift the hold as a substitute for fixing a red required gate. B1 remains unauthorized. After any later approved green merge and genuine main verification, keep Gate 0/B0 Partial until all remaining Gate 0 work is completed.
 
 Continuation starts with `git fetch origin`, `platform/PROGRESS.md` from origin/main, this branch's declared evidence and the current owner plan. The lagging main ledger is explained by the deliberate merge hold. Never erase older red history, substitute local results for genuine CI inputs, implement B0-F01 incidentally, or point the fictional demo at real data.

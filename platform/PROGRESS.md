@@ -1,9 +1,9 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-02T21:34:13Z
+Last updated: 2026-12-02T21:44:46Z
 Updated by: B0 re-stamp (S1b)
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last verified acceptance: 5c4b1822e8177d664d7aceadbb76eb93beed1032 (genuine evidence commit; run #2 green in both jobs; this subsequent documentation-only close-out does not claim its own future CI result)
+HEAD at last recorded CI: b81d460d9462c5a8c9afb9fde212915c1df7c8fd (documentation run 46976217252 failed both equality gates on the unchanged rollback audit-probe test; prior genuine re-stamp acceptance remains 5c4b182/run46972810296. This incident-record commit does not predict its own future CI result.)
 
 ## Programme contract
 
@@ -15,7 +15,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 | Gate | Status | Evidence | Blocking |
 |---|---|---|---|
-| 0 Trust Spine | Partial | Accepted baseline f856996; main 66c8f8d; S1 re-stamp PR CI 46972810296: root 281 / 27 files, web 78 / 12 files, Chromium 7/7, both jobs green, browser-signin proven | S1/main placement held by owner; S2 drill isolation/plausibility; S3 supply chain/version consolidation; S4 documentation counts; S5 exit declaration. This is not full B0 closure. |
+| 0 Trust Spine | Partial | Main 66c8f8d; prior re-stamp CI 46972810296 both jobs green, root281/web78/Chromium7. Later documentation CI 46976217252 both equality gates failed on rollback audit probe; fresh browser still proven, live trust10/2/3 | B0-F02 drill investigation awaiting authorization; owner merge hold; remaining S2 isolation/plausibility, S3 version consolidation, S4 counts, S5 exit. No full B0 closure. |
 | 1 Replace the register | Not started | Owner's charter baseline and S13–S17 catalogue | Gate 0 and the S6–S12 prerequisites; first domain step must be S13 |
 | 2 Win the office | Not started | Owner's S6–S12 catalogue; synthetic anchor mechanism is not operational closure | Gate 0; owner authorization before S6 |
 | 3 Win the money | Not started | Owner's S18–S22 catalogue | Gate 2 and S16 |
@@ -24,9 +24,11 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-B0 — S1b merge/main reconciliation PARKED under the latest explicit merge hold; re-stamp and corrected trigger proof complete on the branch. B1 is not authorized; S2–S5 remain unexecuted by this re-stamp.
+B0 — B0-F02 restore audit-probe investigation PARKED pending explicit authorization as part of remaining B0/S2 work; merge/main reconciliation remains held. Re-stamp and corrected trigger proof passed, but later required CI failed. B1 is not authorized; S2–S5 remain unexecuted by this re-stamp.
 
 The owner authorized the genuine two-run re-stamp cycle on 2026-12-03 local time. Run #1 `46970913224` failed the unit trust-diff gate with stale committed-envelope evidence; the separate compose-e2e job reached its fresh artifact and passed. Run #2 `46972810296` passed both jobs and both equality gates. There was exactly one PR run for its SHA, no push run and no cancelled duplicate; cancellation was therefore not exercised. The corrected disposable trigger experiment is proven by run `46974374755`: zero runs before PR, one successful PR run afterward on the same SHA; PR #5 closed unmerged and branch deleted. Final documentation evidence is `tasks/audits/B0-RESTAMP-MORNING-REPORT-2026-12-03.md`, with raw records under `tasks/docs/B0-restamp/`. Do not merge until the owner explicitly lifts the hold, and do not start B1. Parked generator portability is `tasks/follow-ups/B0-F01-trust-report-portability.md`; do not implement it within this cycle.
+
+Later documentation run `46976217252` failed `test` and `compose-e2e` equality gates: the uploaded root report has the unchanged acknowledged-rollback test failing with audit probe seq 99/expected 232 at `db/test/restore-drill.test.ts:333:42`. Initial suite 281/78 passed; the workflow's existing trust-report execution produced 280 passed / 1 failed. Browser digest is unchanged, all 7 live proofs pass, and live trust is honestly 10 proven / 2 failing / 3 unverified. No manual rerun, generated-output replacement or S2 repair occurred. B0-F02 is `tasks/follow-ups/B0-F02-restore-audit-probe.md`; this is not the old timing failure and its cause is UNKNOWN. The following incident-record commit's CI is recorded separately in PR #4, never inferred from the watcher exit code.
 
 ## Step log
 

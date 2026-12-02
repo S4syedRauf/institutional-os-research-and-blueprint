@@ -1,0 +1,17 @@
+proven     tenant-isolation       7 covering tests passed
+proven     org-scope              3 covering tests passed
+proven     relationship-access    6 covering tests passed
+proven     forged-context         3 covering tests passed
+proven     no-escalation          3 covering tests passed
+proven     audit-tamper           3 covering tests passed
+proven     bearer-auth            9 covering tests passed
+proven     default-deny           8 covering tests passed
+proven     browser-signin         4 mocked selectors and 7 live Chromium proofs passed
+unverified config-versioning      no covering test exists
+unverified consent                no covering test exists
+unverified classification         no covering test exists
+failing    restore-drill          1 of 8 covering tests failed
+proven     audit-anchor           16 covering tests passed
+failing    authz-state-integrity  1 of 37 covering tests failed
+
+proven 10 / failing 2 / unverified 3  -> .reports/live-trust-checks.json
