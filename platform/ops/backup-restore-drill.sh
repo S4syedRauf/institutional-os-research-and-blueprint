@@ -79,8 +79,14 @@ run_client() {
 }
 sql() { run_client psql "$1" -v ON_ERROR_STOP=1 -tAc "$2"; }
 
+# Resolve before the first timing sample. Each caller checks failure (this script does not use set -e).
+tsx_bin="node_modules/.bin/tsx"
+[ -x "$tsx_bin" ] || tsx_bin="pnpm exec tsx"
+clock() { timeout "$CMD_TIMEOUT" $tsx_bin scripts/monotonic-clock.ts "$@"; }
+# These same-host monotonic intervals include end-helper startup, not pure postgres syscall latency.
+
 # --- 1. produce the dump (unless one was handed to us) ----------------------------------------------------
-started_ms=$(date +%s%3N)
+started_ns=$(clock now) || die invalid_monotonic_time "could not capture drill start" 3
 scratch_db="ios_drill_$(date +%s)_$$"
 tmp_dump=""
 cleanup() {
@@ -106,17 +112,15 @@ else
   tmp_dump="$(mktemp -t ios-drill-XXXXXX.dump)"
   dump="$tmp_dump"
   log "dumping $SOURCE_URL (as the role in that URL: must be superuser or BYPASSRLS)"
-  dump_start=$(date +%s%3N)
+  dump_start=$(clock now) || die invalid_monotonic_time "could not capture dump start" 3
   run_client pg_dump --format=custom "$SOURCE_URL" > "$dump" || die dump_failed "pg_dump exited non-zero"
-  dump_ms=$(( $(date +%s%3N) - dump_start ))
+  dump_ms=$(clock elapsed-ms "$dump_start") || die invalid_monotonic_time "could not measure dump" 3
   log "dump size: $(wc -c < "$dump") bytes in ${dump_ms} ms"
 fi
 dump_bytes=$(wc -c < "$dump")
 dump_sha=$(sha256sum "$dump" | cut -d' ' -f1)
 
 # --- 1b. the manifest: what the dump is supposed to contain ----------------------------------------------
-tsx_bin="node_modules/.bin/tsx"
-[ -x "$tsx_bin" ] || tsx_bin="pnpm exec tsx"
 manifest=""
 if [ -n "$MANIFEST_IN" ]; then
   [ -f "$MANIFEST_IN" ] || die bad_usage "no such manifest: $MANIFEST_IN" 2
@@ -172,7 +176,7 @@ end
 
 # --- 4. restore (no --no-owner, no --disable-triggers) ---------------------------------------------------
 log "restoring into $scratch_db"
-restore_start=$(date +%s%3N)
+restore_start=$(clock now) || die invalid_monotonic_time "could not capture restore start" 3
 restore_err=$(mktemp -t ios-drill-restore-XXXXXX.log)
 if ! run_client pg_restore --dbname="$scratch_url" --exit-on-error --single-transaction < "$dump" 2>"$restore_err"; then
   echo "--- pg_restore stderr (first 20 lines) ---"
@@ -181,7 +185,7 @@ if ! run_client pg_restore --dbname="$scratch_url" --exit-on-error --single-tran
   die restore_failed "pg_restore could not restore the dump" 4
 fi
 rm -f "$restore_err"
-restore_ms=$(( $(date +%s%3N) - restore_start ))
+restore_ms=$(clock elapsed-ms "$restore_start") || die invalid_monotonic_time "could not measure restore" 3
 log "restore completed in ${restore_ms} ms"
 
 # --- 5. checks -------------------------------------------------------------------------------------------
@@ -213,7 +217,7 @@ elif [ -n "$APP_PASSWORD" ]; then
 fi
 [ -n "$app_url" ] && log "app role connection: ios_app @ $scratch_db"
 check_args=(--scratch-url "$scratch_url" --dump "$dump" --manifest "$manifest"
-            --started-ms "$started_ms" --dump-ms "$((dump_ms))" --restore-ms "$((restore_ms))" --result "$RESULT")
+            --started-ns "$started_ns" --dump-ms "$dump_ms" --restore-ms "$restore_ms" --result "$RESULT")
 [ -n "$app_url" ] && check_args+=(--app-url "$app_url")
 # The restore must also agree with the audit anchor (ADR-0012). A dump taken before the last anchor restores
 # a shorter chain — the shape of a truncation — so the drill reports it and the operator must acknowledge it.

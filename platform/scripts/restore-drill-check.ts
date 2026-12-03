@@ -12,6 +12,11 @@
  *                          migrate CLI: an empty or stale restore must never be "repaired" into a pass
  *   (default)              compare a restored database against the manifest, then prove it still works
  *
+ * Elapsed contract: --started-ns is an unsigned decimal same-host monotonic endpoint; absent means
+ * checker-only time sampled on entry. Legacy --started-ms is rejected, never reinterpreted as monotonic.
+ * --dump-ms and --restore-ms are finite nonnegative decimal durations, including fractional milliseconds.
+ * UTC timestamps and probe identity remain wall-clock values, separate from elapsed measurements.
+ *
  * A restore is only a restore if the SECURITY came back with the data:
  *   1. every table exists with the same row count AND the same content digest (counts alone miss an edit
  *      that keeps the row count, which is exactly what a quiet corruption looks like),
@@ -32,6 +37,7 @@ import { join, resolve } from 'node:path';
 import pg from 'pg';
 import { assertLeastPrivilege, loadMigrationFiles } from '../packages/db/src/index.js';
 import { captureRestoreProbe } from './restore-probe-diagnostics.js';
+import { monotonicNowNs, elapsedMilliseconds, parseMonotonicNs, parseDurationMs } from './monotonic-clock.js';
 
 /** The eight tables that carry tenant data and must come back with RLS forced. */
 export const TENANT_TABLES = ['tenant', 'org_unit', 'tenant_idp', 'person', 'account', 'role_grant', 'relationship', 'audit_event'] as const;
@@ -66,7 +72,7 @@ export interface DrillResult {
   newAuditEvent?: { tenantId: string; seq: number; verified: boolean };
   failures: string[];
   /** Present only when the drill was given an anchor store (--anchor-store/--anchor-keys). */
-  anchor?: { checked: boolean; ok: boolean; failures: string[] };
+  anchor?: { checked: boolean; ok: boolean; failures: string[]; ms: number };
   /**
    * T-1.5: the restored tables must equal the state the restored ledger implies. A backup that captured a
    * row without its event, or an event whose row did not come back, is not a faithful backup even when the
@@ -129,7 +135,7 @@ export async function readManifest(url: string, dump: { bytes: number; sha256: s
       `select tablename, count(*)::text as n from pg_policies where schemaname = 'public' group by tablename`);
     const policyBy = new Map(policy.rows.map((r) => [r.tablename, Number(r.n)]));
     const tables: Record<string, TableShape> = {};
-    const digestStart = Date.now();
+    const digestStart = monotonicNowNs();
     for (const r of shape.rows) {
       const { rows } = await c.query<{ n: string; d: string }>(DIGEST_SQL(r.relname));
       tables[r.relname] = {
@@ -140,7 +146,7 @@ export async function readManifest(url: string, dump: { bytes: number; sha256: s
         policies: policyBy.get(r.relname) ?? 0,
       };
     }
-    const digestMs = Date.now() - digestStart;
+    const digestMs = elapsedMilliseconds(digestStart);
 
     // to_regclass, not ::regclass: a dump with no schema at all must be reported as missing tables, not
     // crash the checker with "relation does not exist" (an empty dump is one of the failing proofs).
@@ -153,14 +159,14 @@ export async function readManifest(url: string, dump: { bytes: number; sha256: s
       ? await c.query<{ id: string }>('select id::text from tenant order by id')
       : { rows: [] as { id: string }[] };
 
-    const chainStart = Date.now();
+    const chainStart = monotonicNowNs();
     const chain: Manifest['chain'] = {};
     for (const t of tenants.rows) {
       const { rows } = await c.query<{ broken: string | null; max: string | null }>(
         'select app.verify_audit_chain($1)::text as broken, (select max(seq)::text from audit_event where tenant_id = $1) as max', [t.id]);
       chain[t.id] = { brokenAt: rows[0]?.broken ? Number(rows[0].broken) : null, maxSeq: Number(rows[0]?.max ?? '0') };
     }
-    const chainVerifyMs = Date.now() - chainStart;
+    const chainVerifyMs = elapsedMilliseconds(chainStart);
 
     const hasLedger = await c.query<{ t: string | null }>("select to_regclass('public.schema_migrations')::text as t");
     const ledger = hasLedger.rows[0]?.t
@@ -309,6 +315,13 @@ export async function firstAccountId(url: string, tenantId: string): Promise<str
 }
 
 async function main(): Promise<void> {
+  const checkerStartNs = monotonicNowNs();
+  if (flag('started-ms')) throw new Error('invalid_monotonic_time:--started-ms_removed_use_--started-ns');
+  const startedNs = flag('started-ns') ? parseMonotonicNs(arg('started-ns') ?? '') : checkerStartNs;
+  // Reject bad timing inputs before any dump/DB work; an absent duration alone means unmeasured zero.
+  elapsedMilliseconds(startedNs, checkerStartNs);
+  const dumpMs = flag('dump-ms') ? parseDurationMs(arg('dump-ms') ?? '') : 0;
+  const restoreMs = flag('restore-ms') ? parseDurationMs(arg('restore-ms') ?? '') : 0;
   const migrationsDir = arg('migrations-dir') ?? resolve(import.meta.dirname, '../db/migrations');
   const dumpPath = required('dump');
 
@@ -360,12 +373,6 @@ async function main(): Promise<void> {
   // --- mode 3: compare a restored database -----------------------------------------------------
   const scratchUrl = required('scratch-url');
   const resultPath = arg('result') ?? 'drill-result.json';
-  // Wall clock, and the drill spans two processes (bash records the start, node finishes). A backwards NTP step
-  // between them made `durationMs` -121 ms in CI and failed a `> 0` assertion: that is a measurement artifact,
-  // so the elapsed time is clamped at 0 and the clamp is named here rather than hidden.
-  const startedMs = Number(arg('started-ms') ?? Date.now());
-  const dumpMs = Math.max(0, Number(arg('dump-ms') ?? 0));
-  const restoreMs = Math.max(0, Number(arg('restore-ms') ?? 0));
   const appUrl = arg('app-url');
   const anchorStore = arg('anchor-store');
   const anchorKeys = arg('anchor-keys');
@@ -392,7 +399,7 @@ async function main(): Promise<void> {
   // --- reconciliation (T-1.5) ------------------------------------------------------------------
   // Runs BEFORE the probe insert: the probe writes an audit event that is not a row change, so it would
   // not break reconciliation, but a reconciliation that saw it would be judging a state nobody dumped.
-  const authzStart = Date.now();
+  const authzStart = monotonicNowNs();
   let authz: DrillResult['authz'];
   try {
     const { reconcileAuthzState } = await import('./authz-state-lib.js');
@@ -404,11 +411,11 @@ async function main(): Promise<void> {
       schemaFingerprint: r.schemaFingerprint,
       tenants: r.tenants.map((t) => ({ tenantId: t.tenantId, headSeq: t.headSeq, rows: t.rows, status: t.status, diffs: t.diffs.length, unattributed: t.unattributed.length })),
       failures: r.failures,
-      ms: Date.now() - authzStart,
+      ms: elapsedMilliseconds(authzStart),
     };
     for (const f of r.failures) failures.push(`authz_check:${f}`);
   } catch (e) {
-    authz = { checked: true, ok: false, digestVersion: 0, schemaFingerprint: '', tenants: [], failures: [e instanceof Error ? e.message : String(e)], ms: Date.now() - authzStart };
+    authz = { checked: true, ok: false, digestVersion: 0, schemaFingerprint: '', tenants: [], failures: [e instanceof Error ? e.message : String(e)], ms: elapsedMilliseconds(authzStart) };
     failures.push('authz_check_failed:the restored database could not be reconciled');
   }
 
@@ -432,11 +439,27 @@ async function main(): Promise<void> {
   // The restore must also agree with the audit anchor. A dump taken BEFORE the last anchor restores a
   // shorter chain, which is exactly what a truncation looks like: the drill reports it, and the operator
   // acknowledges it in the store (scripts/anchor-acknowledge.ts) before the restored database takes traffic.
+  let anchor: DrillResult['anchor'];
+  if (anchorStore && anchorKeys) {
+    const anchorStart = monotonicNowNs();
+    try {
+      const { verifyAnchors, LocalDirectoryPublisher } = await import('./anchor-lib.js');
+      const anchors = await verifyAnchors({ databaseUrl: scratchUrl, store: new LocalDirectoryPublisher(anchorStore), publicKeysDir: anchorKeys });
+      anchor = { checked: true, ok: anchors.ok, failures: anchors.failures, ms: elapsedMilliseconds(anchorStart) };
+      if (!anchors.ok) failures.push(`anchor_check:${anchors.failures[0]}`);
+    } catch (e) {
+      anchor = { checked: true, ok: false, failures: [e instanceof Error ? e.message : String(e)], ms: elapsedMilliseconds(anchorStart) };
+      failures.push('anchor_check_failed:the anchor store could not be read');
+    }
+  }
+
+  // One endpoint after every check, including optional anchor verification; exclude serialization/cleanup.
+  const totalMs = elapsedMilliseconds(startedNs);
   const result: DrillResult = {
     ok: failures.length === 0,
     checkedAt: new Date().toISOString(),
-    durationMs: Math.max(0, Date.now() - startedMs),
-    timings: { dumpMs, restoreMs, digestMs: restoredRead.digestMs, chainVerifyMs: restoredRead.chainVerifyMs, totalMs: Math.max(0, Date.now() - startedMs) },
+    durationMs: totalMs,
+    timings: { dumpMs, restoreMs, digestMs: restoredRead.digestMs, chainVerifyMs: restoredRead.chainVerifyMs, totalMs },
     dump: manifest.dump,
     manifestSha256: sha256File(manifestPath),
     scratchDatabase: new URL(scratchUrl).pathname.replace(/^\//, ''),
@@ -449,21 +472,9 @@ async function main(): Promise<void> {
     chain: Object.fromEntries(Object.entries(restored.chain).map(([k, v]) => [k, { verified: v.brokenAt === null, brokenAt: v.brokenAt }])),
     ...(probe ? { newAuditEvent: { tenantId: probeTenant ?? '', seq: probe.seq, verified: probe.verified } } : {}),
     ...(authz ? { authz } : {}),
+    ...(anchor ? { anchor } : {}),
     failures,
   };
-
-  if (anchorStore && anchorKeys) {
-    const { verifyAnchors, LocalDirectoryPublisher } = await import('./anchor-lib.js');
-    try {
-      const anchors = await verifyAnchors({ databaseUrl: scratchUrl, store: new LocalDirectoryPublisher(anchorStore), publicKeysDir: anchorKeys });
-      result.anchor = { checked: true, ok: anchors.ok, failures: anchors.failures };
-      if (!anchors.ok) failures.push(`anchor_check:${anchors.failures[0]}`);
-    } catch (e) {
-      result.anchor = { checked: true, ok: false, failures: [e instanceof Error ? e.message : String(e)] };
-      failures.push('anchor_check_failed:the anchor store could not be read');
-    }
-    result.ok = failures.length === 0;
-  }
 
   writeFileSync(resultPath, `${JSON.stringify(result, null, 2)}\n`);
 
