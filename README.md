@@ -1,5 +1,21 @@
 # Institutional OS: School, College and University Management Platforms Research, Rankings and Blueprints (v1, v2, v3)
 
+## Platform build status
+
+Institution OS is an open-source school, college and university management platform being built from the research below.
+
+**COMPLETED:** 1 of 14 formal master phases (P0), not 7.14% of features or production readiness; ledger https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/PROGRESS.md and changelog https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/CHANGELOG.md .
+
+**IN PROGRESS:** partial P1 transaction work is pushed separately as **DRAFT / NOT MERGEABLE**, PR9 https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/9 ; P1 is not accepted or merged.
+
+**NEXT:** P1 request spine — https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/HANDOFF.md#6-to-do-next--start-at-p1 .
+
+**Resume entry point:** https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/HANDOFF.md . Read it first, then platform/PROGRESS.md; confirm live main/CI before work.
+
+**Not production ready; holds no real student data. No real student data may be loaded.**
+
+<!-- Original research index begins below, unchanged. -->
+
 Research by Manus AI, November 2026 (evidence checked 24–27 November 2026). The repository contains:
 
 - a ranked **top 20 worldwide** and a separate **top 10 India** list of school, college and university management platforms (SIS, MIS, school ERP, campus ERP);

@@ -5,6 +5,23 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 ---
 
+
+## [Unreleased — P0 repository handoff] - 2026-12-03
+
+### Added
+- Add root HANDOFF.md as the single11-section entry point with exact resume prompt, verified full reading URLs and P1–P13gates.
+- Preserve all five read-only recon lanes, parent re-verification, PR provenance and original P0/main receipts losslessly.
+- Copy the owner's controlled-handoff instruction byte-identically to tasks/plans/P0-HANDOFF.md; name four unavailable originals without reconstruction.
+- Add a build-status section immediately after the root README title while keeping the entire research index byte-identical.
+- Append P0closure at main8c/CI47053229874 to PROGRESS.md without rewriting history; Next step remains P1.
+- Preserve partial P1 documentary evidence/directive and draftPR9 atc33be09; no P1runtime/test changes enter this docs-only main PR.
+- Record current accepted main298/31root+78/12web, Chromium7/7, trust12/0/3 and1/14formal phases, not production ready.
+- Require exact-head CI, green-only merge, actual merge-main green and merged-main HTTP200 receipts; no rerun for luck.
+
+**Current resume receipt takes precedence over historical snapshots below:** read ROOT /HANDOFF.md, then authoritative platform/PROGRESS.md. P0accepted, partialP1draft/unaccepted; no real data. Handoff PR's final append-only receipt supplies its actual merge/mainCI/HTTP evidence after it exists.
+
+Skills: Applied evidence documentation, verified Git integration and owner single-writer handoff rules; unrelated skills retain their individual scan reasons.
+
 ## Resume here (always kept current)
 
 **Current work:** Master24 P0 is DONE on verified main9ffbc58/CI47051398643 SUCCESS/bothjobsSUCCESS. PR7 exactfinalhead42562d6/CI47050650203 green-only merged at06:36:57Z; NEW ten298/78full greens/326non-doc hashes unchanged proven. This docs-only ledger follow-up records the actual merge/main evidence, then P1 Request spine starts without another approval pause. WiderGate0 remainsPartial; no production claim or real data. Numeric/main timing red history remains preserved unchanged.

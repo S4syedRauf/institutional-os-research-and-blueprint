@@ -1,0 +1,138 @@
+# Mandatory installed-skill scan — P1 request-spine preparation, 3 December 2026
+
+Complete installed inventory scanned BEFORE P1 code inspection, planning or directive. P0 source/ten/final/main gates are proven at9ffbc58; ledger follow-up main CI remains separately observed before P1 source work. Every skill has one disposition; APPLY bodies must be loaded before action. Parent already reloaded the retained20P0 bodies this run; newly applicable5bodies are loaded next. No retroactive application claim.
+
+- accessibility — APPLY — Keyboard, semantic forms and live error feedback.
+- agent-development — NOT APPLICABLE — No persistent plugin agent definitions being created.
+- agent-md-refactor — NOT APPLICABLE — No agent instruction refactor requested.
+- agentic-eval — NOT APPLICABLE — No evaluator pipeline is being built.
+- ai-seo — NOT APPLICABLE — No search visibility work in P1.
+- automation-and-scheduling — APPLY — Distinguish finite CI observation from recurring automation.
+- azure-role-selector — NOT APPLICABLE — No Azure permissions being assigned.
+- backtesting-frameworks — NOT APPLICABLE — No trading strategy backtesting.
+- builtin-llm-models — NOT APPLICABLE — No bulk LLM or application LLM calls.
+- careful — APPLY — Protect scratch cleanup and preserve shared resources.
+- chrome-devtools — NOT APPLICABLE — Browser proof uses existing CI Playwright.
+- ci-cd-and-automation — APPLY — Enforce genuine CI quality and evidence gates.
+- claude-md-improver — NOT APPLICABLE — No CLAUDE.md maintenance requested.
+- code-documenter — APPLY — Validate reproducible technical evidence documentation.
+- code-reviewer — APPLY — Independent backend and frontend contract reviews.
+- color-palette — NOT APPLICABLE — No palette or branding changes.
+- content-modeling-best-practices — NOT APPLICABLE — No Sanity content model.
+- cowork-plugin-customizer — NOT APPLICABLE — Not customizing a Cowork plugin.
+- data-analysis — NOT APPLICABLE — Test verification, not an analytical data deliverable.
+- data-api — NOT APPLICABLE — No external structured-data retrieval.
+- data-backup-restoration — NOT APPLICABLE — No Manus service-change backup question.
+- debugging-and-error-recovery — APPLY — Preserve failures and verify minimal root-cause repair.
+- deep-research — NOT APPLICABLE — Pinned architecture requires no external facts yet.
+- dispatching-parallel-agents — APPLY — Separate read-only review from exclusive DB execution.
+- edtech-platform-research — NOT APPLICABLE — No competitive platform research in P1.
+- emil-design-eng — NOT APPLICABLE — No separate animation or interface-polish request.
+- example-skill — NOT APPLICABLE — No skill template requested.
+- excalidraw — NOT APPLICABLE — No Excalidraw artifact requested.
+- excalidraw-diagram-generator — NOT APPLICABLE — No editable diagram requested.
+- excel-generator — NOT APPLICABLE — No spreadsheet deliverable.
+- final-release-review — NOT APPLICABLE — Not releasing openai-agents-python.
+- finance-pro-playbooks — NOT APPLICABLE — No investment analysis or financial modeling.
+- financial-analysis — NOT APPLICABLE — No market or financial API retrieval.
+- finishing-a-development-branch — APPLY — Green-only PR integration after acceptance.
+- game-asset-catalog — NOT APPLICABLE — No game assets or game development.
+- gemini-api — NOT APPLICABLE — No Gemini API integration.
+- gemini-live-api-dev — NOT APPLICABLE — No Gemini realtime application.
+- git-attribution — NOT APPLICABLE — Device-only attribution condition is false.
+- git-commit — APPLY — Stage atomic changes and preserve pushed history.
+- git-workflow-and-versioning — APPLY — Reviewable branches, commits, changelog and integration.
+- github-gem-seeker — NOT APPLICABLE — Extend existing request patterns, no replacement tooling.
+- github-integration — APPLY — Use authorized connector CLI and repository scope.
+- google-cloud-waf-cost-optimization — NOT APPLICABLE — No Google Cloud cost assessment.
+- google-cloud-waf-operational-excellence — NOT APPLICABLE — No Google Cloud workload operations.
+- google-workspace-integration — NOT APPLICABLE — No Google Workspace operation.
+- gsap-core — NOT APPLICABLE — No animation implementation.
+- gsap-plugins — NOT APPLICABLE — No GSAP plugin use.
+- gws-best-practices — NOT APPLICABLE — No gws CLI operation.
+- handoff — NOT APPLICABLE — No transfer between execution devices.
+- huggingface-datasets — NOT APPLICABLE — No Hugging Face dataset management.
+- hyperframes-keyframes — NOT APPLICABLE — No HyperFrames composition.
+- image-processing — NOT APPLICABLE — No image processing required.
+- imagegen — NOT APPLICABLE — Reuse existing Spike assets, no original visuals.
+- internet-skill-finder — NOT APPLICABLE — Inventory installed skills, not discover external skills.
+- ios-step — APPLY — Authoritative ledger and evidence-first continuous owner loop.
+- kkday — NOT APPLICABLE — No travel booking in P1.
+- knowledge-synthesis — NOT APPLICABLE — No multi-source search synthesis.
+- langchain-architecture — NOT APPLICABLE — No LangChain or LangGraph application.
+- lesson-learned — NOT APPLICABLE — No engineering retrospective requested.
+- manus-api — NOT APPLICABLE — No Manus API application integration.
+- manus-config — NOT APPLICABLE — No connector, agent or schedule configuration.
+- manus-tasks — NOT APPLICABLE — No Manus task management requested.
+- marketing-ideas — NOT APPLICABLE — No marketing campaign work.
+- memory-recall — NOT APPLICABLE — Git ledger supplies authoritative programme history.
+- mermaid-diagrams — NOT APPLICABLE — No new diagram required for P1.
+- microsoft-code-reference — NOT APPLICABLE — No Microsoft SDK or API work.
+- microsoft-docs — NOT APPLICABLE — No Microsoft product documentation needed.
+- ml-pipeline — NOT APPLICABLE — No machine learning pipeline.
+- mongodb-schema-design — NOT APPLICABLE — Database is PostgreSQL, not MongoDB.
+- mongodb-search-and-ai — NOT APPLICABLE — No MongoDB search or vectors.
+- muapi-cinema-director — NOT APPLICABLE — No cinematic video generation.
+- music-prompter — NOT APPLICABLE — No music generation.
+- n8n-mcp-tools-expert — NOT APPLICABLE — No n8n workflow operation.
+- n8n-node-configuration — NOT APPLICABLE — No n8n node configuration.
+- nothing-design — NOT APPLICABLE — Nothing design was not requested.
+- office — NOT APPLICABLE — No Office document editing.
+- office-documents — NOT APPLICABLE — Markdown evidence, not Office artifacts.
+- payment — NOT APPLICABLE — No checkout or payment submission.
+- performance-optimization — NOT APPLICABLE — Bounded query correctness, not measured performance regression.
+- persistent-computing — NOT APPLICABLE — Finite sandbox jobs; no persistent service deployment.
+- plantuml-ascii — NOT APPLICABLE — No PlantUML conversion requested.
+- prompt-engineer — NOT APPLICABLE — Execute supplied prompt; do not redesign it.
+- puppeteer-skill — NOT APPLICABLE — Existing CI Playwright provides browser proof.
+- push-to-github — APPLY — Verify tests, lint and types before pushes.
+- read-special-images — NOT APPLICABLE — No dense image reading required.
+- refactor — APPLY — Targeted transaction and request-boundary extraction only.
+- remotion — NOT APPLICABLE — No React video production.
+- secops-hunt — NOT APPLICABLE — No SIEM threat hunt or incident triage.
+- selenium-skill — NOT APPLICABLE — Existing CI Playwright, not Selenium.
+- session-self-config — NOT APPLICABLE — Existing authorized GitHub connector already works.
+- similarity-search-patterns — NOT APPLICABLE — No vector similarity search.
+- similarweb-analytics — NOT APPLICABLE — No website traffic research.
+- skill-creator — NOT APPLICABLE — No skill creation or modification requested.
+- slides — NOT APPLICABLE — No presentation creation or editing.
+- slo-implementation — NOT APPLICABLE — No SLO definition or alerting change.
+- spark-optimization — NOT APPLICABLE — No Apache Spark workload.
+- spec-driven-development — APPLY — Define request-spine contracts before implementation.
+- sql-optimization-patterns — APPLY — Bound cursor query work without unrelated optimization.
+- sql-queries — APPLY — Parameterised cursor queries and tenant transaction correctness.
+- stable-baselines3 — NOT APPLICABLE — No reinforcement learning task.
+- supabase — NOT APPLICABLE — Plain PostgreSQL, not Supabase.
+- support-policy — NOT APPLICABLE — No Manus billing or product-support request.
+- sympy — NOT APPLICABLE — No symbolic mathematics.
+- systematic-debugging — APPLY — Cause before correction; retain genuine reproductions.
+- tailscale-network — NOT APPLICABLE — No tailnet connection required.
+- tailwind-design-system — NOT APPLICABLE — Spike/MUI only; no Tailwind work.
+- test-driven-development — APPLY — Genuine request-spine negative tests before implementation.
+- ticketmaster — NOT APPLICABLE — No live event discovery.
+- torch-geometric — NOT APPLICABLE — No graph neural network work.
+- touchpoint-contacts — NOT APPLICABLE — No email, phone or verification-code use.
+- triggers — NOT APPLICABLE — No future condition monitoring configured.
+- trip — NOT APPLICABLE — No travel planning in P1.
+- tts-prompter — NOT APPLICABLE — No speech generation.
+- typst-pdf-maker — NOT APPLICABLE — No PDF deliverable requested.
+- vector-index-tuning — NOT APPLICABLE — No vector index.
+- verification-before-completion — APPLY — Fresh output before passing or completion claims.
+- video-generation — NOT APPLICABLE — No video creation or editing.
+- vscode-ext-localization — NOT APPLICABLE — No VS Code extension localization.
+- web-design-engineer — APPLY — Build Spike-backed request-spine frontend slice.
+- web-design-reviewer — NOT APPLICABLE — Building feature slice, not requested layout audit.
+- web-perf — NOT APPLICABLE — No Core Web Vitals audit.
+- webdev — APPLY — Use matching tools for existing frontend development.
+- webdev-seo — NOT APPLICABLE — No public search indexing changes.
+- webdev-worklocally — NOT APPLICABLE — Ordinary sandbox, not Local First development.
+- workflow — NOT APPLICABLE — No Vercel Workflow DevKit service.
+- workflow-composer — APPLY — Route independent reviews; serial shared DB execution.
+- writing-plans — APPLY — Directive and vertical-slice plan precede source edits.
+- writing-skills — NOT APPLICABLE — No installed skill editing or deployment.
+
+## Precedence and operation boundaries
+
+Specific continuous master24 overrides ios-step one-step STOP and generic routine approval menus; keep genuine baseline/test-first/review/green-only merge. Actual pg17/NestJS/Fastify/Zod/Vitest/React/MUI/Spike patterns override generic ORM/framework replacement examples. Use genuine generators only; immutable trust input unchanged. Existing fictional hosted demo is not the production codebase and must not be edited or substituted as P1 proof. Ordinary sandbox does not trigger Local First. Prior parked P0-F03 deadline remains P12, not an unsupported reviewer before-P1 deadline. No skills are being created or edited.
+
+**Skills:** 25APPLY skills are individually named above and must be loaded for P1. The other103skills are individually NOT APPLICABLE with reasons at most8words and require re-evaluation before new triggers.
