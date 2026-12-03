@@ -41,6 +41,12 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## P0 — 2026-12-03 — Genuine timing-source evidence refresh; gates pending
+
+Sourcee91aa1b/PR7 CI47046487235: test job FAILS equality with exact `browser evidence code digest is stale`, after genuine root298/web78 all passing; compose SUCCESS, real Chromium7/7/both controls/live12/0/3/equality/readiness/recovery/edited-history green. No manual rerun. Copy only same-run passing browser envelope byte-identically at new digestbaf85981f2e0dd8ead8c98b1ef1d858fbc2afe570e6ef6da92fe6789b2a6fd2f and regenerate trust through unchanged generator at recorded CI root/e91 (metadatae91/date05:57:59Z,12/0/3,replay byte-identical). Preserve genuine raw source CI/replays/archiveSHAc942b631…; previous26f replay worktree moved intact, not discarded. Protected input/source/tests/workflows remain unchanged. Post-import full verification and next-head CI are separately checked; NEW ten-suite gate/green main still required. P1 NOT STARTED, no production claim.
+
+**Skills:**20APPLY skills govern genuine evidence, generator-only outputs and verified Git updates. All108NOTAPPLICABLE skills retain their individual reasons in the timing scan; no local browser result is invented.
+
 ## P0 — 2026-12-03 — Main verification failure; separate timing continuation
 
 PR6 final-head3d260 CI47042851289 passed both jobs and mergedf926 at05:33:50Z. Main push CI47043501543 then FAILED on existing restore-drill.test.ts:225 restoreMs0 during its trust-report rerun: root282pass/1fail, web78pass, actual Chromium7/7; honest live10/2/3 causes both equality gates to fail. No rerun or failed-output import. GitHub automatically marked PR3/PR4 merged through shared history, with heads/original PR4 body byte-identical. Full raw merge/main evidence is losslessly preserved in new archive/audit; prior numeric audit is unchanged.

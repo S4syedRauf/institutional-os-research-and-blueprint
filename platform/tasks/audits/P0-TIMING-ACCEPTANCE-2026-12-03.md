@@ -83,3 +83,41 @@ Independent review `../docs/P0/P0-TIMING-IMPLEMENTATION-REVIEW.md.gz`: **Approve
 First staging attempt stopped before commit/push at `git diff --cached --check`: the independent design report's Markdown line3 has its original trailing spaces. No functional test or CI run occurred in this preflight. Store both independent reviewer reports as lossless `.md.gz` instead of trimming authentic bytes; decompressed contents compared byte-for-byte with external originals. The timing evidence tar already contains original report bytes. Source/tests and measured green results are unchanged.
 
 **Skills:** Applied Git hygiene and evidence-preserving debugging to this documentation-only preflight; no red was retried or miscounted. The remaining108 skills stay NOT APPLICABLE for the reasons in the complete scan.
+
+## Genuine source CI and generator-only output refresh — 2026-12-03T06:04Z
+
+Source `e91aa1b834268404ca6ce34069bdf5b162e91d2b` pushed; PR7 https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/7. Actual source CI https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/47046487235 completed FAILURE: test144047424488 failed ONLY committed-report equality after both full suites/trust execution; compose144047424881 SUCCESS including real Chromium7/7/both controls, live trust12/0/3/equality, DB-down/recovery/edited-history and teardown. Unit build/audit skipped after equality failure; no manual rerun. Watcher completion exit0 is not CI success.
+
+Exact stale-evidence negative control:
+
+```text
+unverified browser-signin browser evidence code digest is stale
++ "reason": "browser evidence code digest is stale"
+```
+
+Same-run downloaded unit reports: root298passed/0failed/0skipped; web78passed/0failed/0skipped. Genuine envelope sourcee91aa1b/run47046487235/digest `baf85981f2e0dd8ead8c98b1ef1d858fbc2afe570e6ef6da92fe6789b2a6fd2f`; Chromium7/7,0failed/skipped/retries/flaky,errors[]. Digest before timing repair wasd064044c2fb9c47720a45a69856b84cc89cf395d8d1b1f777e8da9cdb095b272. Existing fingerprint filter and immutable trust manifest unchanged.
+
+Only this same-run passing browser envelope is copied byte-for-byte. Regenerate trust with unchanged scripts/trust-report.ts from its genuine root/web reports at their exact absolute CI checkout root, detached sourcee91. The previous26f replay worktree (including its modified genuine caches) was MOVED intact to `/home/ubuntu/institutionos-review/p0/ci-replay-original-26f35b8`; no force/reset or data deletion. New exact-root source checkout retains full source ancestry. Clean generator output binds commite91/date2026-12-03T05:57:59.000Z/totals12/0/3; second generator replay byte-identical. No local/failing unit trust output or locally stamped browser evidence is imported.
+
+```text
+browser-signin = proven; 4 mocked selectors and 7 live Chromium proofs passed; matched11.
+GENUINE_REPLAY_BYTE_IDENTICAL: e91aa1b, 2026-12-03T05:57:59.000Z, proven12/failing0/unverified3.
+envelope SHA256 07b6bcb0a7551fa25b6a0588ec9df5b15e29eed45560ffc6f18caf6855caf6f9
+trust SHA256 d6f69b50c701718be937b36729e8167e906d4f4fbb24d9f96f2bae3d52ff1205
+```
+
+Post-import full local verification is separate and currently running; no assumption of its success. New-head CI, NEW ten-run unchanged-source acceptance and green main remain open; P1 unstarted.
+
+**Skills:** Applied genuine-CI/verification/Git/research-free debugging guidance from20APPLY scan to assess source artifacts and replay outputs without forgery. The108NOTAPPLICABLE skills remain individually justified; no local browser or production guarantee is claimed.
+
+## Post-import verification receipt — 2026-12-03T06:07Z
+
+```text
+root31files/298passed, failed0/skipped0, exit0.
+web12files/78passed, failed0/skipped0, exit0.
+pnpm typecheck exit0; pnpm lint exit0 (four existing web warnings, zero errors).
+```
+
+Genuine source CI/replay archive `../docs/P0/P0-timing-source-CI.tar.gz` SHA256 `c942b631b49abf04f6c183ca5cc48161e8385c15432020d7a0c571f6c757bc47`: extracted source CI directory recursively byte-identical and replay output compared successfully. Only genuine generated outputs and related evidence/ledgers changed since sourcee91; protected source/tests/input/workflows unchanged. New-head CI and NEW ten unchanged full suites are next, not yet proven.
+
+**Skills:** Applied fresh verification and evidence-preserving Git disciplines before the output commit. All108NOTAPPLICABLE skills retain individually recorded reasons; no production or local browser claim.
