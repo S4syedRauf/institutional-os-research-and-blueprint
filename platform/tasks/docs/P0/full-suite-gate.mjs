@@ -10,7 +10,7 @@ const out = resolve(process.argv[3] ?? '/home/ubuntu/institutionos-review/p0/sta
 mkdirSync(out, { recursive: true });
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const repo = git('rev-parse', '--show-toplevel');
-const files = git('ls-files', '-z').split('\0').filter(Boolean).filter(p => !p.endsWith('.md') && !p.startsWith('docs/') && !p.includes('/docs/'));
+const files = git('-C', repo, 'ls-files', '-z').split('\0').filter(Boolean).filter(p => !p.endsWith('.md') && !p.startsWith('docs/') && !p.includes('/docs/'));
 const hashes = () => Object.fromEntries(files.map(p => [p, createHash('sha256').update(readFileSync(join(repo, p))).digest('hex')]));
 const fixed = hashes();
 const unchanged = () => {

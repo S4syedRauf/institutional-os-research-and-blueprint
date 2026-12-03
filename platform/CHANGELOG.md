@@ -41,6 +41,12 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## P0 — 2026-12-03 — Acceptance-harness preflight correction
+
+The first ten-run harness invocation failed BEFORE any tests: its platform-relative `git ls-files` paths were joined to the repository root, causing ENOENT for `.dockerignore`. No acceptance run was counted or omitted. Reproduced386missing paths; root-working-directory inventory resolves them and includes root workflow/config files. Correct only the harness inventory command to `git -C <repo> ls-files`; preserve the raw preflight error/diagnosis for final archive. Product code/tests/config/generated caches and browser digest remain unchanged. Post-import full local root283/web78/typecheck0/lint0 had passed; genuine re-stampdf42e39 is pushed and its CI is being captured, not predicted. Ten-run gate remains pending.
+
+**Skills:**20APPLY skills govern cause-first debugging, evidence-preserving verification and reviewable commits, as individually listed in tasks/docs/P0/SKILL-SCAN-2026-12-03.md. The108NOTAPPLICABLE skills retain their individual phase-specific reasons there and are re-evaluated before new triggers.
+
 ## P0 — 2026-12-03 — Genuine corrected-source browser re-stamp (gate pending)
 
 ### Changed
