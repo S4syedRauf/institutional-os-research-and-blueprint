@@ -6,6 +6,22 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 ---
 
 
+## [Unreleased — P0 repository handoff] - 2026-12-03
+
+### Added
+- Add root HANDOFF.md as the single11-section entry point with exact resume prompt, verified full reading URLs and P1–P13gates.
+- Preserve all five read-only recon lanes, parent re-verification, PR provenance and original P0/main receipts losslessly.
+- Copy the owner's controlled-handoff instruction byte-identically to tasks/plans/P0-HANDOFF.md; name four unavailable originals without reconstruction.
+- Add a build-status section immediately after the root README title while keeping the entire research index byte-identical.
+- Append P0closure at main8c/CI47053229874 to PROGRESS.md without rewriting history; Next step remains P1.
+- Preserve partial P1 documentary evidence/directive and draftPR9 atc33be09; no P1runtime/test changes enter this docs-only main PR.
+- Record current accepted main298/31root+78/12web, Chromium7/7, trust12/0/3 and1/14formal phases, not production ready.
+- Require exact-head CI, green-only merge, actual merge-main green and merged-main HTTP200 receipts; no rerun for luck.
+
+**Current resume receipt takes precedence over historical snapshots below:** read ROOT /HANDOFF.md, then authoritative platform/PROGRESS.md. P0accepted, partialP1draft/unaccepted; no real data. Handoff PR's final append-only receipt supplies its actual merge/mainCI/HTTP evidence after it exists.
+
+Skills: Applied evidence documentation, verified Git integration and owner single-writer handoff rules; unrelated skills retain their individual scan reasons.
+
 ## [Unreleased — P1 draft preservation] - 2026-12-03
 
 ### Added
@@ -762,3 +778,9 @@ RLS enabled+forced on every `tenant_id` table (guard test) · app role is not su
 - `lsb_release` is absent in the sandbox; use `/etc/os-release` `VERSION_CODENAME` for the PGDG apt line.
 
 S1 pre-second-push wiring proof: live-output metadata stabilization regression failed first (missing seed) then passed all 14 trust-report tests. The live output is seeded from the genuine committed report before regenerating: unchanged verdicts/evidence retain valid git metadata, changed or failing results still diff. This fixes a CI-output path issue without changing selectors or weakening metadata validation. The fixture correction commit 22c1bf7 passed all eight local gate steps.
+
+## P1 — 2026-12-03 — Resume preserved transaction draft; genuine evidence refresh
+
+Preserve current-main handoff and draft history through a non-rewriting documentation reconciliation. Fresh draft baseline306root/32files+78web/12files, failed0/pending0; static/DBbuild/APIbuild/webbuild checks exit0. Independently reviewed transaction findings remain remediated; no transaction rebuild. Import genuine run47057353033 envelope byte-identically and regenerate only through unchanged trust generator/exact-CI-root workaround:12/0/3, deterministic replay, valid stabilized e91metadata, no product trust diff. Adversarial digest/run/raw-evidence inputs refuse. Original run remains red/attempt1; no rerun, source/fingerprint/selector/migration/dependency/workflow/UI change. Strict verify, clean-clone and next-head CI are separately required before acceptance of this subgate. Full P1 remains partial/unmerged; idempotency/clamp/permissions/lint/typederrors/Spikevertical remain. Latest owner limits continuation to P1; no P2/real data. Raw proof and original independent reports are preserved under tasks/docs/P1/resume-0841Z; audit P1-EVIDENCE-REFRESH-2026-12-03.md.
+
+Skills: Applied ios-step, github-integration, workflow-composer and repository trust-first rules. Other installed skills retain individual reasons in the fresh48-entry scan; no absent-skill loading claim.

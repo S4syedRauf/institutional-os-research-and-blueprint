@@ -248,3 +248,25 @@ Main remains8c849f3344bbdadab781aa5a6a6e218946795089, accepted P0/CI47053229874 
 Next step: P1. No P2 or next feature under controlled-stop scope.
 
 Skills: Applied current test/review/verification/Git skills; individual unrelated dispositions remain in the P1 scan. Latest owner handoff authority supersedes generic completion/approval menus.
+
+## P0 controlled repository handoff — 2026-12-03
+
+This append-only receipt supersedes older continuation snapshots for the controlled-stop session; it does not rewrite prior verdicts. P0 closure confirmed at current accepted main8c849f3344bbdadab781aa5a6a6e218946795089, PR8merged06:51:12Z, exact-head47052582877 SUCCESS and actual main47053229874 SUCCESS/test144070110747 SUCCESS/compose144070111204 SUCCESS. Mainroot298/31files+web78/12files, zero failed/pending; CIChromium7/7/bothnegativecontrols; trust12proven/0failing/3unverified. Thirteen migrations/highest0013,8domain tables, next0014. P0 alone1/14formal phases; widerGate0Partial, not production ready/no real data.
+
+Root HANDOFF.md is the single new entry point, with all11owner sections, full verified reading links, exact resume prompt and P1–P13gates. Owner instruction copy is tasks/plans/P0-HANDOFF.md. Requested20-BUILD-PROMPT.md,26-MASTER-BUILD-PROMPT.md,27-TECHNICAL-ARCHITECTURE-GUIDE.md and28-SKILL-FIRST-RULE.md are genuinely unavailable; owner must supply originals. Existing18/24/25remain unchanged.
+
+Partial P1 was preserved separately, not merged: branch step/P1-request-spine, pushedc33be09a23fa7c022c5615f5e8924eb39e24534d, draftPR9 DRAFT / NOT MERGEABLE. Last locally proven sub-item transaction boundary:8tests, finalroot306/32files+web78/12files, zero failed/pending, static/DBbuild/APIbuild/webbuild0. Original red/mutation/reviews are preserved; no full P1 gate or local browser claim. New-source cached digest is stale; draft's actual CI receipt is separate. This docs-only main branch carries its documentary evidence/directive but no P1runtime/test changes. Errors/clamp/cursor/idempotency/permissions/lint/SpikeUI/e2e remain; frontend binding and replay storage/classification/numbering blockers are explicit in HANDOFF. B0-F01/P0-F03remain parked; oldB0-F02status is a preserved superseded snapshot, not reopened numeric failure.
+
+Next step: P1. Complete docs-only handoff exact-head green CI, green-only merge and actual merge-main CI plus HTTP200 reading-link proof before any next feature. Its future merge SHA/main CI belong in an append-only PR receipt, not a fabricated self-hash.
+
+Skills: Applied in-repo trust-first rules and parent documentation/Git/verification/review/testing guidance. Full128recon table is preserved verbatim with parent scope corrections; unrelated skills remain explicitly dispositioned.
+
+## P1-only resumption and genuine evidence refresh — 2026-12-03T08:45Z
+
+Latest owner authorizes P1 only; no P2 or real student data. Verified main2b4d4d903320a4704f7f2151014d185b01bc18e4/mainCI47059597580SUCCESS, PR9draftc33be09 and syedr313push=true. Preserved uncommitted main-document reconciliation and proved both branch histories retained. Independent transaction review approves bounded refresh; original findings/remediation/red/mutation remain intact. Fresh full draft baseline306/32root+78/12web, failed0/pending0, typecheck/lint/DBbuild/APIbuild/webbuild/diffcheck0. Original redCI47057353033 remains attempt1/failure; no rerun.
+
+Genuine same-run envelope imported byte-identically at unchanged digestd2820613072c2b2d92c53c50b269f06cc74ad78947082a06d3966bb62ddb85de; unchanged generator at exact CI root yields12proven/0failing/3unverified and byte-identical replay. Product trust output retains valid e91metadata by generator stabilization, not hand edits. Digest-mutated/missing-run/raw-removed inputs refuse. Audit: tasks/audits/P1-EVIDENCE-REFRESH-2026-12-03.md; fresh48entry scan/raw archive/reviews under tasks/docs/P1. Strict verify, clean-clone proof and exact new-head CI are pending at initial receipt; append actual results later. This is branch progress, not accepted main/P1 completion. No runtime/test/migration/workflow/dependency/UI changes during refresh.
+
+Remaining P1: typed stable errors, real all-list clamp/cursor follow, permission enforcement/metadata, direct-pool lint, durable exact-body one-row replay with classified erasable retention/RLS/restore and explicit migration allocation, exactly-one audit contract transition, matching Spike UI/contract/e2e. PR9 remains draft/not mergeable as complete P1. Next permitted gate only after refresh is proven green; do not start P2.
+
+Skills: Applied ios-step, github-integration and workflow-composer with repository trust-first-builder; all45non-applicable installed entries retain individual reasons in the fresh scan, and unavailable historical skills are not claimed loaded.
