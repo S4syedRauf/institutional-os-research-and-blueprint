@@ -1,13 +1,13 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-03T04:48:17Z
-Updated by: B0-F02 proven diagnosis, no repair
+Last updated: 2026-12-03T04:58:50Z
+Updated by: P0 in progress under newly authorized continuous P0–P13 master build
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last verified CI: c963c1d2ffe36c0e17ddcf5ddd5d7e95feb1db11 (run47037176400 failure: test suite red on genuine regression, compose-e2e success; no repair. Historical e6c9ced green46978050420 and b81d460 red46976217252 preserved)
+HEAD at last verified CI: 00c67201ef5179f85696c55d9dadbf2a7b69e0db (run47038046106 failure: root282pass/1fail, web78pass, compose success7/7; historical unfixed diagnosis, not current P0 correction proof)
 
 ## Programme contract
 
-The current owner plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`. The latest authorization is **B0-F02 diagnosis first**, in `tasks/plans/23-B0-F02-AUTHORISATION.md`, continuing from `step/S1-real-browser-auth`. The merge hold and B1 prohibition remain; B0-F01 portability stays parked. Instrument one failing probe transaction before commit, print manifest/restored/expectation side by side, then test the named candidates in order; do not repair before diagnosis. Three mismatch reproductions and ten consecutive post-fix full suites are required for closure, not a single green run. Never rerun CI 46976217252, import its failing report into cached output, edit trust/checks.json/applied migrations, or weaken a check. Prior re-stamp and overnight instructions below remain history except where this latest authorization explicitly continues them.
+Latest owner authority is `tasks/plans/24-MASTER-BUILD-PROMPT.md`, with `25-TECHNICAL-ARCHITECTURE-GUIDE.md`; plan18 supplies deeper schema context. Execute P0–P13 continuously in order, prove each phase gate, merge only when every job is green, then proceed without another owner-approval stop. This explicitly supersedes authorization23's diagnosis-only/no-fix/merge hold and old no-B1 boundary. Preserve all past verdicts. P0 is IN PROGRESS on step/P0-restore-probe, which was created from main and fast-forward-imported prerequisite00c6720 without rewriting history. No phase completion or main integration is claimed on this feature branch. Never rerun red CI for luck, edit immutable trust/checks.json/applied migrations, weaken tests or hand-edit generated evidence. B0-F01 remains parked unless separately needed; its established CI-root workaround is retained.
 
 This file is the authoritative programme ledger. The previous ledger at `tasks/PROGRESS.md` and the historical CHANGELOG entries are retained unchanged as history; their old next-task instructions do not override this charter. The accepted baseline above subsumes all prior main commits through f856996; no earlier phase is being re-audited.
 
@@ -15,7 +15,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 | Gate | Status | Evidence | Blocking |
 |---|---|---|---|
-| 0 Trust Spine | Partial | B0-F02 diagnosis: six pre-commit mismatches, triple231:231:232, INSERT232/read99; actual SQL plan sorts projected text, numeric observation232. Genuine restored-database regression remains red. Historical e6c9ced green and b81d460 red preserved | No repair under diagnosis-first instruction; regression green, ten post-fix full suites, genuine re-stamp/final green CI and specific S2 plausibility control remain outstanding; owner merge hold; S3–S5 unfinished. No full B0 closure. |
+| 0 Trust Spine | Partial | Diagnosis proven, historical red regression and CI preserved; new P0 numeric-column correction under verification, no gate completion yet | P0 regression/full-suite green, ten unchanged-code runs, genuine re-stamp and final both-jobs-green integration/main CI pending. Wider historical S2 plausibility/S3–S5 claims not silently certified; master P0–P13 order now controls progression. |
 | 1 Replace the register | Not started | Owner's charter baseline and S13–S17 catalogue | Gate 0 and the S6–S12 prerequisites; first domain step must be S13 |
 | 2 Win the office | Not started | Owner's S6–S12 catalogue; synthetic anchor mechanism is not operational closure | Gate 0; owner authorization before S6 |
 | 3 Win the money | Not started | Owner's S18–S22 catalogue | Gate 2 and S16 |
@@ -24,7 +24,9 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-B0-F02 — diagnosis PROVEN / closure PARTIAL; awaiting permission to apply the reviewed numeric-order correction under the current "Do not fix anything yet" boundary. Six genuine pre-commit mismatches and ordered candidate measurements are preserved in `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`; real-restore regression deliberately remains red. Ten post-fix greens/re-stamp/final green CI are not done. Specific S2 no-op/plausibility control is not implemented, not falsely claimed intact. Merge/main held; B0-F01 parked; B1 unauthorized.
+P0 — complete ten serial unchanged-code full-suite greens, genuine CI browser re-stamp and green-only integration. Directive: `tasks/directives/P0-restore-probe.md`. Fresh pre-change baseline root282pass/1fail of283, web78pass; only named restored-ordering regression fails. Independently reviewed one-line numeric ORDER BY correction now passes real regression1/1, full root283/web78, typecheck0/lint0 (four existing web warnings). No migration. This first green is not the ten-run gate. After P0 merges and main CI is green, begin P1 request spine under master24 without asking again. Specific S2 no-op/plausibility control remains absent, not falsely claimed intact; wider production hardening stays unproven.
+
+The following paragraphs and prior step rows preserve earlier authorization23/re-stamp history; their old stop/hold wording does not override master24. Immutable previous diagnosis audit is `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`.
 
 Diagnostic sourcec963c1d is pushed. Genuine CI47037176400: test failure(root282pass/1fail, web78pass), compose-e2e success(Chromium7/7,bothcontrols,live trust12/0/3,equalitypassed). CI additionally reproduces the same pre-COMMIT triple/INSERT232/read99 in scratchios_f02_restored_10981. Immutable selectors do not cover the supplemental new regression; trust green is not full-suite green. No cached output import/re-stamp or fix claimed. This ledger is a declared docs-only evidence follow-up; its own CI is recorded separately in PR4/final handoff. Main66c8f8d/merge hold unchanged.
 

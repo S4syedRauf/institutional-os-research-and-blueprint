@@ -7,17 +7,17 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 ## Resume here (always kept current)
 
-**Current B0-F02 result:** diagnosis proven, closure Partial. Six genuine pre-commit mismatches show `231 : 231 : 232`, INSERT232 but original SELECT99. PostgreSQL's actual plan sorts `seq::text`; numeric-column observation returns232. Random valid fixture actor/RLS visibility explains intermittence without a concurrent writer. No repair made under `23-B0-F02-AUTHORISATION.md`; real-restore regression remains red. Report: `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`. Earlier green/red CI history remains below; merge hold and no-B1 stay in force.
+**Current work:** P0 IN PROGRESS under continuous master24 and architecture guide25. The latest authorization supersedes the old no-fix/ask/merge hold: prove P0, integrate only on all-green CI, then continue P1–P13 without another approval stop. After fresh targeted-red baseline and independent review, original ORDER BY now qualifies numeric `audit_event.seq` while retaining text projection, app-role path and every assertion. First fixed regression/full root283/web78/typecheck/lint all pass; ten-run/re-stamp/integration gate pending. The historical diagnosis report and all red CI remain unchanged, not rewritten as past success. No production or phase-completion claim.
 
 | Item | State |
 |---|---|
-| Programme ledger (authoritative) | `PROGRESS.md` — B0-F02 diagnosis first under `tasks/plans/23-B0-F02-AUTHORISATION.md` and backend plan18. Observation-only code and genuine red regression; no correction or generated-output import. **PR #4 merge held**, main66c8f8d; B1 and B0-F01 prohibited. Historical re-stamp/source/output/CI remain below, not closure of this defect. |
+| Programme ledger (authoritative) | `PROGRESS.md` — continuous master24, technical guide25; P0 correction/ten-run/re-stamp gate in progress on step/P0-restore-probe. Main66c8f8d until all-green integration. PR4 prerequisite history imported without rewriting; PR3 untouched. No phase Done on an unmerged branch. |
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine**, status **Partial**. Current governing plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`; older hardening briefs remain history, not executable next-step authority. |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
-| Next task | Await permission for the independently reviewed one-line numeric-order correction, then complete B0-F02 closure evidence; specific S2 no-op/plausibility negative control is absent and cannot be called intact. Merge/main held; remaining S2–S5 not closed; **B1 unauthorized**. Next migration0014, but this diagnosis creates none. |
+| Next task | Complete P0 directive `tasks/directives/P0-restore-probe.md`: real regression green, ten consecutive unchanged-code full suites, genuine browser/trust re-stamp, green-only integration/main verification; then P1 without another approval stop. Specific S2 no-op/plausibility control absent, wider S2–S5/production hardening not silently certified. Next migration0014; P0 creates none. |
 | Parked follow-up | `tasks/follow-ups/B0-F01-trust-report-portability.md` — genuine CI artifacts depend on the checkout's absolute root; reproduced using an unchanged generator at the recorded CI root. Fix only in a separately authorized follow-up with its own negative test and re-stamp. |
-| Then | Complete full B0/Gate 0 and follow the B1–B12 order in the current backend plan only when authorized. The substantial missing domain backend and frontend are not completed by this narrow trust-evidence work. The published fictional demo stays separate. |
+| Then | Follow new master P1–P13 gates continuously; plan18 supplies deeper schema detail. Substantial missing backend and frontend remain unbuilt until their own vertical/e2e gates. Fictional hosted demo stays separate; no real data until a proven P13 verdict. |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
 | UI rule | Every screen is built on the **Spike Admin UI System**, Spike Admin group only, upstream commit `9d6b5f2`. Read `apps/web/SPIKE-PROVENANCE.md` before touching `apps/web`; never hand-edit vendored files, change `scripts/adapt-spike-core.py` instead |
 | Open decisions (owner) | name (v3 §2, codename until cleared) · licence AGPL vs open-core (v3 Q4) · wedge/state (v3 Q2–Q3) |
@@ -40,6 +40,14 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## P0 — 2026-12-03 — Authorized numeric-order correction (verification in progress)
+
+### Fixed
+P0/B0-F02: qualify only the original probe ORDER BY as `audit_event.seq DESC`, avoiding the projected `seq::text` alias. Preserve returned text, ios_app/actor/RLS context, expected restored head and every original verification/assertion. No migration, input-selector, workflow, dependency, UI or cached-output change in this source correction.
+
+### Evidence and authority
+Master24/guide25 authorize continuous P0–P13 and green-only integration; prior diagnosis-only/ask/hold instruction is historical. Fresh full pre-change baseline root282passed/1failed of283 and web78passed; the sole red is genuine restored staff-actor regression, seq99/expected232. Independent read-only reviewer approves the one-line correction. Actual first post-fix: real regression1/1, root283/29files, web78/12files, typecheck0/lint0 (four existing web warnings). Raw initial red/green bundle is `tasks/docs/P0/P0-red-green-initial.tar.gz`. Ten-run gate, genuine re-stamp and final CI remain pending; no phase completion predicted. Diagnosis report and all old red evidence are preserved unchanged.
 
 ## B0-F02 — 2026-12-03 — Cause proven by pre-commit instrumentation; no repair
 

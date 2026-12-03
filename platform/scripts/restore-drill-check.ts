@@ -257,7 +257,7 @@ export async function probeNewAuditEvent(appUrl: string, tenantId: string, accou
        returning seq::text, id::text, tenant_id::text, actor_id::text`,
       [`probe-${Date.now()}`]);
     const { rows } = await client.query<{ seq: string; tenant: string }>(
-      'select seq::text, tenant_id::text as tenant from audit_event where tenant_id = $1 order by seq desc limit 1', [tenantId]);
+      'select seq::text, tenant_id::text as tenant from audit_event where tenant_id = $1 order by audit_event.seq desc limit 1', [tenantId]);
     const seq = Number(rows[0]?.seq ?? '0');
     const landedIn = rows[0]?.tenant ?? '(no row visible to the app role)';
     const { rows: v } = await client.query<{ broken: string | null }>('select app.verify_audit_chain($1)::text as broken', [tenantId]);
