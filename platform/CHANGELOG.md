@@ -22,6 +22,19 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 Skills: Applied evidence documentation, verified Git integration and owner single-writer handoff rules; unrelated skills retain their individual scan reasons.
 
+## [Unreleased — P1 draft preservation] - 2026-12-03
+
+### Added
+- Preserve partial P1 on step/P1-request-spine as DRAFT / NOT MERGEABLE, never P1 acceptance; Next step remains P1.
+- Add canonical tenant transaction helper/compatibility alias and reject aborted COMMIT success; discard rollback-cleanup failures without losing original error.
+- Add8 tests: original real-PG behavioral red and later discard mutation retained, final root306/32files + web78/12files with zero failed/pending.
+- Preserve full raw baseline/red/green/mutation/final logs and independent reports in tasks/docs/P1 with manifest/round-trip hashes.
+- Record typecheck/lint/DBbuild/APIbuild/webbuild exits0, four known web warnings, stale browser evidence and unproven fullP1/CI boundary.
+
+**Current receipt supersedes historical resume snapshots below:** P0 alone accepted on main8c/CI47053229874; this partial work is not on main. No real data. Root HANDOFF.md will be supplied by a separate docs-only P0-handoff PR.
+
+Skills: Applied evidence-preserving Git/review/testing/verification guidance; unrelated skills retain individual scan reasons.
+
 ## Resume here (always kept current)
 
 **Current work:** Master24 P0 is DONE on verified main9ffbc58/CI47051398643 SUCCESS/bothjobsSUCCESS. PR7 exactfinalhead42562d6/CI47050650203 green-only merged at06:36:57Z; NEW ten298/78full greens/326non-doc hashes unchanged proven. This docs-only ledger follow-up records the actual merge/main evidence, then P1 Request spine starts without another approval pause. WiderGate0 remainsPartial; no production claim or real data. Numeric/main timing red history remains preserved unchanged.
@@ -765,3 +778,15 @@ RLS enabled+forced on every `tenant_id` table (guard test) · app role is not su
 - `lsb_release` is absent in the sandbox; use `/etc/os-release` `VERSION_CODENAME` for the PGDG apt line.
 
 S1 pre-second-push wiring proof: live-output metadata stabilization regression failed first (missing seed) then passed all 14 trust-report tests. The live output is seeded from the genuine committed report before regenerating: unchanged verdicts/evidence retain valid git metadata, changed or failing results still diff. This fixes a CI-output path issue without changing selectors or weakening metadata validation. The fixture correction commit 22c1bf7 passed all eight local gate steps.
+
+## P1 — 2026-12-03 — Resume preserved transaction draft; genuine evidence refresh
+
+Preserve current-main handoff and draft history through a non-rewriting documentation reconciliation. Fresh draft baseline306root/32files+78web/12files, failed0/pending0; static/DBbuild/APIbuild/webbuild checks exit0. Independently reviewed transaction findings remain remediated; no transaction rebuild. Import genuine run47057353033 envelope byte-identically and regenerate only through unchanged trust generator/exact-CI-root workaround:12/0/3, deterministic replay, valid stabilized e91metadata, no product trust diff. Adversarial digest/run/raw-evidence inputs refuse. Original run remains red/attempt1; no rerun, source/fingerprint/selector/migration/dependency/workflow/UI change. Strict verify, clean-clone and next-head CI are separately required before acceptance of this subgate. Full P1 remains partial/unmerged; idempotency/clamp/permissions/lint/typederrors/Spikevertical remain. Latest owner limits continuation to P1; no P2/real data. Raw proof and original independent reports are preserved under tasks/docs/P1/resume-0841Z; audit P1-EVIDENCE-REFRESH-2026-12-03.md.
+
+Skills: Applied ios-step, github-integration, workflow-composer and repository trust-first rules. Other installed skills retain individual reasons in the fresh48-entry scan; no absent-skill loading claim.
+
+### P1 refresh verification receipt — 2026-12-03T08:57Z
+
+Non-rewriting merge0e74ccc has both preserved draft/current-main parents. Product strict verify and separate clean-clone frozen install/DB-before-API builds/strict verify both exit0,8steps, root306/web78, trust12/0/3, no known vulnerabilities, clean tree. Independent audit finds no source/provenance/history/metadata blocker. Lossless proof archive/index and fresh scan rationale correction accompany this evidence-only follow-up; original scan/reports/redCI remain preserved. Final-head local/clean-clone/new exact-head CI are still required; final SHA/run/jobs are appended through PR9 receipt without changing original body or fabricating self-hashes. No full P1/P2/production claim, runtime/test/migration/dependency/workflow/selector changes or incomplete merge.
+
+Skills: Applied ios-step, github-integration, workflow-composer and repository trust-first rules; other45installed entries retain individual≤8word reasons in the fresh scan.

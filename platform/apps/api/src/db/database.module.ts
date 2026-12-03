@@ -1,12 +1,12 @@
 import { Global, Inject, Injectable, Module, type DynamicModule } from '@nestjs/common';
 import type pg from 'pg';
-import { withTenant } from '@ios/db';
+import { withTenantTx } from '@ios/db';
 import type { AccountKind, RequestContext } from '../identity/request-context.js';
 
 const PG_POOL = Symbol('PG_POOL');
 
 /**
- * The ONLY way a handler reaches tenant data. Wraps withTenant(): one transaction,
+ * The ONLY way a handler reaches tenant data. Wraps withTenantTx(): one transaction,
  * context set with SET LOCAL semantics, RLS applied because the pool connects as
  * ios_app. The pool itself is private to this module on purpose: nothing else can
  * be injected with a raw connection.
@@ -15,7 +15,7 @@ const PG_POOL = Symbol('PG_POOL');
 export class TenantDb {
   constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
   run<T>(ctx: RequestContext, fn: (tx: pg.PoolClient) => Promise<T>): Promise<T> {
-    return withTenant(this.pool, { tenantId: ctx.tenantId, accountId: ctx.accountId }, fn);
+    return withTenantTx(this.pool, { tenantId: ctx.tenantId, accountId: ctx.accountId }, fn);
   }
 }
 

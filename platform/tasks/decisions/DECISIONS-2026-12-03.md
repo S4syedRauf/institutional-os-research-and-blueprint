@@ -80,6 +80,19 @@ Chosen: preserve all NEW ten raw runs at42daf98 (298root/78web/zero fail or skip
 
 **Skills:** Reloaded current Git, review, test-first, debugging and verification skills. Recon A-R5 dispositions describe its read-only lane, not a claim that the parent performs no review/commit. Generic menus yield to the owner's exact draft/docs-PR method; unrelated UI/media/finance/automation skills remain uninvoked.
 
+
 - D55 — Parent reverified five completed read-only recon lanes before assembly. Created root11-section HANDOFF, kept READMEresearch byte-identical and PROGRESS/decisions append-only, copied exact owner instruction, named four unavailable originals instead of reconstructing. PR9firstCI47057353033 intentionally refuses stale cached digest at unit equality while306/78tests and compose7/7pass; preserve unchanged original body and append receipt7371019923, no rerun/import/redmerge. Handoff docs branch from main8c excludes allP1runtime/tests/workflows/deps/migrations and must pass strict local+exactheadCI+actualmainCI+postmergeHTTP. Undo through a new docs correction, not historical edits.
 
 **Skills:** Applied current evidence documentation and verified Git workflow; recon table remains verbatim with explicit parent applicability corrections. Unrelated phase/media/finance skills remain uninvoked.
+
+## P1-only resume decisions — 2026-12-03T08:45Z
+
+- D56 — Latest owner authorizes P1 only, superseding skill-only pause and wider continuous P2–P13 execution. Preserve existing draft and staged merge of current main2b4d4d9; prove both complete document histories retained instead of ours/theirs/reset or pushed-history rewriting. Runtime remains c33be09fingerprint. Undo only via reviewed new commits retaining original records.
+- D57 — Independently remediated transaction findings need no rebuild. Choose genuine same-run47057353033 passing306/78reports and7/7envelope, unchanged exact-CI-root generator, byte-identity/replay checks and adversarial refusals. Preserve original red run attempt1; reject hand-edited metadata, stale unit-report success import, fake local stamping or fingerprint narrowing. Generator legitimately retains e91metadata because verdicts/evidence are unchanged. Undo only through regeneration from separately verified evidence.
+- D58 — Keep PR9draft/unmerged even when this evidence subgate becomes green; full P1 lacks remaining backend and Spike vertical contracts. Strict local/clean-clone/exact-head CI gates precede next dependent contract. Do not allocate0014replay or begin P2 within this refresh. Record remaining storage/classification/retention/numbering/UI constraints honestly; do not treat new GitHubwriteaccess as frontend binding proof. Undo only through separately proven full phase gates or new explicit owner scope.
+
+Skills: Applied ios-step, github-integration and workflow-composer; repository trust-first-builder supplies the evidence/mutation/history doctrine. Other45installed entries remain individually NOT APPLICABLE in the fresh scan; unavailable historical custom skills are not claimed loaded.
+
+- D59 — Record actual0e74ccc local+clean-clone strict gates and independent review in a documentation/evidence-only follow-up, correct only the fresh scan's false no-commit rationale while preserving original bytes, then verify that final head locally and in the clean clone before push. Exact new-head CI/actual SHA/raw acceptance are recorded in an append-only PR9 comment and external evidence; reject editing original PR body, claiming future self-hashes or an endless series of receipt commits. No source/verdict rewrite or full P1 acceptance. Revoke only through a separately reviewed new receipt, not history rewriting.
+
+Skills: Applied ios-step, github-integration and workflow-composer with repository trust-first-builder. Other45installed entries remain individually NOT APPLICABLE; Device-only attribution condition is false in this Sandbox.

@@ -241,6 +241,14 @@ Both workflows nevertheless failed the required unit trust-diff gate: raw root r
 The imported artifact/generated report plus this ledger/CHANGELOG are a declared S1 evidence-only follow-up, excluded from the code fingerprint to avoid a circular self-hash. The follow-up SHA is obtained with git log -1 --format=%H -- PROGRESS.md. Latest owner request to parallelize was fulfilled by separate read-only scope and evidence-index agents while parent handled CI; no extra backend step was authorized or implemented. Gate 0 remains Partial; no S2 started.
 
 
+## 2026-12-03 controlled-stop partial P1 preservation
+
+Main remains8c849f3344bbdadab781aa5a6a6e218946795089, accepted P0/CI47053229874 success. This branch preserves an unmerged P1 transaction sub-item, NOT P1 Done: canonical withTenantTx, aborted-COMMIT refusal, rollback-failure discard,8 new tests. Original red5pass/2fail; focusedgreen7; review mutation1fail/7pass; finalfocused8pass; fullroot306/32files + web78/12files, failed0/pending0; typecheck/lint/DBbuild/APIbuild/webbuild/diffcheck exits0 (four known web warnings). Raw evidence archive and original Request Changes review plus parent response are in tasks/docs/P1. No local browser/compose claim; unchanged cached genuine evidence is stale for new source, so strict local verify/P1 acceptance are NOT claimed. Owner E4 requires pushed DRAFT / NOT MERGEABLE preservation; no red merge. P0 remains1/14formal phases, not production ready. Remaining fullP1 errors/clamp/cursor/idempotency/permission/lint/SpikeUI/e2e are unbuilt. Frontend execution binding and durable replay classification/number allocation are blocked as detailed in the partial audit.
+
+Next step: P1. No P2 or next feature under controlled-stop scope.
+
+Skills: Applied current test/review/verification/Git skills; individual unrelated dispositions remain in the P1 scan. Latest owner handoff authority supersedes generic completion/approval menus.
+
 ## P0 controlled repository handoff — 2026-12-03
 
 This append-only receipt supersedes older continuation snapshots for the controlled-stop session; it does not rewrite prior verdicts. P0 closure confirmed at current accepted main8c849f3344bbdadab781aa5a6a6e218946795089, PR8merged06:51:12Z, exact-head47052582877 SUCCESS and actual main47053229874 SUCCESS/test144070110747 SUCCESS/compose144070111204 SUCCESS. Mainroot298/31files+web78/12files, zero failed/pending; CIChromium7/7/bothnegativecontrols; trust12proven/0failing/3unverified. Thirteen migrations/highest0013,8domain tables, next0014. P0 alone1/14formal phases; widerGate0Partial, not production ready/no real data.
@@ -252,3 +260,21 @@ Partial P1 was preserved separately, not merged: branch step/P1-request-spine, p
 Next step: P1. Complete docs-only handoff exact-head green CI, green-only merge and actual merge-main CI plus HTTP200 reading-link proof before any next feature. Its future merge SHA/main CI belong in an append-only PR receipt, not a fabricated self-hash.
 
 Skills: Applied in-repo trust-first rules and parent documentation/Git/verification/review/testing guidance. Full128recon table is preserved verbatim with parent scope corrections; unrelated skills remain explicitly dispositioned.
+
+## P1-only resumption and genuine evidence refresh — 2026-12-03T08:45Z
+
+Latest owner authorizes P1 only; no P2 or real student data. Verified main2b4d4d903320a4704f7f2151014d185b01bc18e4/mainCI47059597580SUCCESS, PR9draftc33be09 and syedr313push=true. Preserved uncommitted main-document reconciliation and proved both branch histories retained. Independent transaction review approves bounded refresh; original findings/remediation/red/mutation remain intact. Fresh full draft baseline306/32root+78/12web, failed0/pending0, typecheck/lint/DBbuild/APIbuild/webbuild/diffcheck0. Original redCI47057353033 remains attempt1/failure; no rerun.
+
+Genuine same-run envelope imported byte-identically at unchanged digestd2820613072c2b2d92c53c50b269f06cc74ad78947082a06d3966bb62ddb85de; unchanged generator at exact CI root yields12proven/0failing/3unverified and byte-identical replay. Product trust output retains valid e91metadata by generator stabilization, not hand edits. Digest-mutated/missing-run/raw-removed inputs refuse. Audit: tasks/audits/P1-EVIDENCE-REFRESH-2026-12-03.md; fresh48entry scan/raw archive/reviews under tasks/docs/P1. Strict verify, clean-clone proof and exact new-head CI are pending at initial receipt; append actual results later. This is branch progress, not accepted main/P1 completion. No runtime/test/migration/workflow/dependency/UI changes during refresh.
+
+Remaining P1: typed stable errors, real all-list clamp/cursor follow, permission enforcement/metadata, direct-pool lint, durable exact-body one-row replay with classified erasable retention/RLS/restore and explicit migration allocation, exactly-one audit contract transition, matching Spike UI/contract/e2e. PR9 remains draft/not mergeable as complete P1. Next permitted gate only after refresh is proven green; do not start P2.
+
+Skills: Applied ios-step, github-integration and workflow-composer with repository trust-first-builder; all45non-applicable installed entries retain individual reasons in the fresh scan, and unavailable historical skills are not claimed loaded.
+
+## P1 refresh local gates receipt — 2026-12-03T08:57Z
+
+Bounded refresh at local non-rewriting merge0e74ccc308d357b2a90cf8cd58611e7f490277cb passed product strict `pnpm verify` exit0 and independent clean-clone frozen-install/DB-before-API-build/strict verify exit0. Both actual `VERIFY OK: 8 steps, 0e74ccc`, root306/32files+web78/12files, no failed/pending, trust12/0/3, audit no known vulnerabilities, clean tree. Independent audit finds no source/provenance/history/metadata blocker; raw reviews, complete scans, verification logs and micro-audit preserved under tasks/docs/P1/resume-0841Z. Original red47057353033 remains attempt1/failure. Source/fingerprint/selector unchanged; no P2/runtime changes.
+
+This receipt-only follow-up still requires final clean-head local and clean-clone verification before push, then exact-head CI. Final SHA/actual run/jobs/acceptance must be appended to PR9 without editing its original body; use that receipt rather than inventing a self-hash or endlessly committing receipts. This is branch progress, not accepted main/P1 completion. Single next gate is final-head refresh verification/CI; next backend contract may begin only after it is proven green. PR9 remains draft/not mergeable as full P1; remaining contracts and dependency blockers are unchanged above.
+
+Skills: Applied ios-step, github-integration, workflow-composer and repository trust-first-builder. Other45installed entries retain individual reasons in the fresh48-entry scan; attribution is inapplicable because Device-only condition is false, not because commits were absent.
