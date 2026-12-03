@@ -8,6 +8,8 @@
  *   tsx scripts/drill-seed.ts --url postgres://... --persons 5000 --audit-events 500
  */
 import pg from 'pg';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export interface SeedOptions {
   persons: number;
@@ -97,6 +99,21 @@ export async function seedDrillData(url: string, opts: SeedOptions): Promise<See
            from generate_series(1, $2) g`, [tenant, opts.auditEvents]);
     }
     await c.query('commit');
+    const commitReturnedAt = new Date().toISOString();
+    const diagnosticDir = process.env.IOS_RESTORE_DIAGNOSTICS_DIR;
+    if (diagnosticDir) {
+      const identity = (await c.query<{ database: string; role: string; pid: number; observed_at: string }>(
+        'select current_database() as database, current_user as role, pg_backend_pid() as pid, clock_timestamp()::text as observed_at')).rows[0];
+      const heads = (await c.query<{ tenant_id: string; count: string; max_seq: string | null }>(
+        `select tenant_id::text, count(*)::text as count, max(seq)::text as max_seq
+          from public.audit_event where tenant_id = any($1::uuid[]) group by tenant_id order by tenant_id`, [ids])).rows;
+      const capture = { phase: 'seed_commit_returned_then_direct_committed_read',
+        intendedInputs: { persons: opts.persons, explicitAuditEventsPerTenant: opts.auditEvents, tenants: tenantCount },
+        commitReturnedAt, identity, perTenant: heads };
+      mkdirSync(diagnosticDir, { recursive: true });
+      writeFileSync(join(diagnosticDir, `${identity?.database ?? 'unknown'}-${process.pid}-seed.json`), `${JSON.stringify(capture, null, 2)}\n`);
+      console.log(`B0_F02_SEED_CAPTURE ${JSON.stringify(capture)}`);
+    }
     const { rows } = await c.query<{ n: string }>('select count(*)::text as n from person');
     const { rows: ev } = await c.query<{ n: string }>('select count(*)::text as n from audit_event');
     return { tenants: ids, persons: Number(rows[0]?.n ?? '0'), auditEvents: Number(ev[0]?.n ?? '0') };

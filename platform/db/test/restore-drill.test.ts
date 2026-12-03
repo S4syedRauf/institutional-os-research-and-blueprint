@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { loadMigrationFiles } from '../../packages/db/src/index.js';
 import { migrate } from '../../packages/db/src/migrate.js';
 import { seedDrillData } from '../../scripts/drill-seed.js';
@@ -78,6 +78,14 @@ function runDrill(args: string[], resultFile: string): DrillRun {
     result = JSON.parse(readFileSync(resultFile, 'utf8')) as Record<string, unknown>;
   } catch {
     // No result file: the drill failed before it reached the checks (restore_failed, bad usage).
+  }
+  const diagnosticDir = process.env.IOS_RESTORE_DIAGNOSTICS_DIR;
+  if (diagnosticDir) {
+    mkdirSync(diagnosticDir, { recursive: true });
+    const name = basename(resultFile);
+    writeFileSync(join(diagnosticDir, `${name}.stdout-stderr.log`), `${output}\n`);
+    writeFileSync(join(diagnosticDir, `${name}.run.json`), `${JSON.stringify({ status: r.status, signal: r.signal,
+      error: r.error?.message ?? null, result }, null, 2)}\n`);
   }
   return { status: r.status, output, result };
 }

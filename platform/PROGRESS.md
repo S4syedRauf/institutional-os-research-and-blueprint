@@ -1,13 +1,13 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-02T21:44:46Z
-Updated by: B0 re-stamp (S1b)
+Last updated: 2026-12-03T04:35:25Z
+Updated by: B0-F02 proven diagnosis, no repair
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last recorded CI: b81d460d9462c5a8c9afb9fde212915c1df7c8fd (documentation run 46976217252 failed both equality gates on the unchanged rollback audit-probe test; prior genuine re-stamp acceptance remains 5c4b182/run46972810296. This incident-record commit does not predict its own future CI result.)
+HEAD at last verified CI: e6c9ced04c9ef5bae69137bae746b66799fcbb2b (run 46978050420 green in both jobs, not a B0-F02 fix; red run 46976217252 at b81d460 remains preserved)
 
 ## Programme contract
 
-The current owner plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`. The current authorization is **B0 re-stamp only**, documented in `tasks/plans/19-B0-RESTAMP-AUTHORISATION.md`, on the existing `step/S1-real-browser-auth` branch. Latest corrections and the **explicit merge hold** are preserved in `tasks/plans/22-B0-RESTAMP-CORRECTIONS-AND-MERGE-HOLD.md`; this supersedes the earlier conditional merge permission. Reversible decisions within that scope follow `tasks/plans/21-OVERNIGHT-OPERATING-INSTRUCTIONS.md` and are recorded in `tasks/decisions/DECISIONS-2026-12-03.md`. Generated outputs may only come from their generators and genuine CI inputs; `trust/checks.json` remains untouched. No B1, real data, rerun, weakened test, or merge is authorized. Earlier S0/S1 restrictions below are retained as history, not current instructions.
+The current owner plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`. The latest authorization is **B0-F02 diagnosis first**, in `tasks/plans/23-B0-F02-AUTHORISATION.md`, continuing from `step/S1-real-browser-auth`. The merge hold and B1 prohibition remain; B0-F01 portability stays parked. Instrument one failing probe transaction before commit, print manifest/restored/expectation side by side, then test the named candidates in order; do not repair before diagnosis. Three mismatch reproductions and ten consecutive post-fix full suites are required for closure, not a single green run. Never rerun CI 46976217252, import its failing report into cached output, edit trust/checks.json/applied migrations, or weaken a check. Prior re-stamp and overnight instructions below remain history except where this latest authorization explicitly continues them.
 
 This file is the authoritative programme ledger. The previous ledger at `tasks/PROGRESS.md` and the historical CHANGELOG entries are retained unchanged as history; their old next-task instructions do not override this charter. The accepted baseline above subsumes all prior main commits through f856996; no earlier phase is being re-audited.
 
@@ -15,7 +15,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 | Gate | Status | Evidence | Blocking |
 |---|---|---|---|
-| 0 Trust Spine | Partial | Main 66c8f8d; prior re-stamp CI 46972810296 both jobs green, root281/web78/Chromium7. Later documentation CI 46976217252 both equality gates failed on rollback audit probe; fresh browser still proven, live trust10/2/3 | B0-F02 drill investigation awaiting authorization; owner merge hold; remaining S2 isolation/plausibility, S3 version consolidation, S4 counts, S5 exit. No full B0 closure. |
+| 0 Trust Spine | Partial | B0-F02 diagnosis: six pre-commit mismatches, triple231:231:232, INSERT232/read99; actual SQL plan sorts projected text, numeric observation232. Genuine restored-database regression remains red. Historical e6c9ced green and b81d460 red preserved | No repair under diagnosis-first instruction; regression green, ten post-fix full suites, genuine re-stamp/final green CI and specific S2 plausibility control remain outstanding; owner merge hold; S3–S5 unfinished. No full B0 closure. |
 | 1 Replace the register | Not started | Owner's charter baseline and S13–S17 catalogue | Gate 0 and the S6–S12 prerequisites; first domain step must be S13 |
 | 2 Win the office | Not started | Owner's S6–S12 catalogue; synthetic anchor mechanism is not operational closure | Gate 0; owner authorization before S6 |
 | 3 Win the money | Not started | Owner's S18–S22 catalogue | Gate 2 and S16 |
@@ -24,7 +24,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-B0 — B0-F02 restore audit-probe investigation PARKED pending explicit authorization as part of remaining B0/S2 work; merge/main reconciliation remains held. Re-stamp and corrected trigger proof passed, but later required CI failed. B1 is not authorized; S2–S5 remain unexecuted by this re-stamp.
+B0-F02 — diagnosis PROVEN / closure PARTIAL; awaiting permission to apply the reviewed numeric-order correction under the current "Do not fix anything yet" boundary. Six genuine pre-commit mismatches and ordered candidate measurements are preserved in `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`; real-restore regression deliberately remains red. Ten post-fix greens/re-stamp/final green CI are not done. Specific S2 no-op/plausibility control is not implemented, not falsely claimed intact. Merge/main held; B0-F01 parked; B1 unauthorized.
 
 The owner authorized the genuine two-run re-stamp cycle on 2026-12-03 local time. Run #1 `46970913224` failed the unit trust-diff gate with stale committed-envelope evidence; the separate compose-e2e job reached its fresh artifact and passed. Run #2 `46972810296` passed both jobs and both equality gates. There was exactly one PR run for its SHA, no push run and no cancelled duplicate; cancellation was therefore not exercised. The corrected disposable trigger experiment is proven by run `46974374755`: zero runs before PR, one successful PR run afterward on the same SHA; PR #5 closed unmerged and branch deleted. Final documentation evidence is `tasks/audits/B0-RESTAMP-MORNING-REPORT-2026-12-03.md`, with raw records under `tasks/docs/B0-restamp/`. Do not merge until the owner explicitly lifts the hold, and do not start B1. Parked generator portability is `tasks/follow-ups/B0-F01-trust-report-portability.md`; do not implement it within this cycle.
 

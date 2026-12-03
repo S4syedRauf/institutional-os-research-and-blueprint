@@ -26,11 +26,12 @@
  *
  * Exit 0 = every check held. Exit 3 = a check failed (DRILL CHECK FAILED [reason]).
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import pg from 'pg';
 import { assertLeastPrivilege, loadMigrationFiles } from '../packages/db/src/index.js';
+import { captureRestoreProbe } from './restore-probe-diagnostics.js';
 
 /** The eight tables that carry tenant data and must come back with RLS forced. */
 export const TENANT_TABLES = ['tenant', 'org_unit', 'tenant_idp', 'person', 'account', 'role_grant', 'relationship', 'audit_event'] as const;
@@ -231,10 +232,18 @@ export function checkReadiness(m: Manifest, shipped: { name: string; checksum: s
  * This is the check that catches a restore which dropped the trigger: without it the insert would be
  * accepted with whatever hash the caller supplied.
  */
-export async function probeNewAuditEvent(appUrl: string, tenantId: string, accountId: string, expectedSeq: number): Promise<{ seq: number; verified: boolean }> {
+interface ProbeDiagnosticOptions {
+  scratchUrl: string;
+  manifestHeads: Record<string, number>;
+  restoredHeads: Record<string, number>;
+  directory: string;
+}
+export async function probeNewAuditEvent(appUrl: string, tenantId: string, accountId: string, expectedSeq: number, diagnostics?: ProbeDiagnosticOptions): Promise<{ seq: number; verified: boolean }> {
   const pool = new pg.Pool({ connectionString: appUrl, max: 1, connectionTimeoutMillis: 10_000 });
   const client = await pool.connect();
+  let observer: pg.Client | undefined;
   try {
+    if (diagnostics) observer = await connect(diagnostics.scratchUrl);
     await client.query('begin');
     // Transaction-local context: app.tenant_id() is what both the audit trigger and verify_audit_chain()
     // read. Verifying on the same connection is required — as ios_app the function refuses to verify a
@@ -242,15 +251,29 @@ export async function probeNewAuditEvent(appUrl: string, tenantId: string, accou
     // Both halves of the context: tenant AND actor. Without the actor the audit_read policy (actor_id =
     // app.account_id()) hides the row from the role that just wrote it, which is the correct behaviour.
     await client.query("select set_config('app.tenant_id', $1, true), set_config('app.account_id', $2, true)", [tenantId, accountId]);
-    await client.query(
+    const inserted = await client.query<{ seq: string; id: string; tenant_id: string; actor_id: string | null }>(
       `insert into audit_event (tenant_id, seq, occurred_at, action, object_type, object_id, detail, hash)
-       values (app.tenant_id(), 0, now(), 'drill.restore_probe', 'restore_drill', $1, '{}'::jsonb, '\\x')`,
+       values (app.tenant_id(), 0, now(), 'drill.restore_probe', 'restore_drill', $1, '{}'::jsonb, '\\x')
+       returning seq::text, id::text, tenant_id::text, actor_id::text`,
       [`probe-${Date.now()}`]);
     const { rows } = await client.query<{ seq: string; tenant: string }>(
       'select seq::text, tenant_id::text as tenant from audit_event where tenant_id = $1 order by seq desc limit 1', [tenantId]);
     const seq = Number(rows[0]?.seq ?? '0');
     const landedIn = rows[0]?.tenant ?? '(no row visible to the app role)';
     const { rows: v } = await client.query<{ broken: string | null }>('select app.verify_audit_chain($1)::text as broken', [tenantId]);
+    if (diagnostics && observer) {
+      const returned = inserted.rows[0];
+      if (!returned) throw new Error('diagnostic INSERT RETURNING did not return its row');
+      const capture = await captureRestoreProbe(client, observer, {
+        tenantId, manifestHeads: diagnostics.manifestHeads, restoredHeads: diagnostics.restoredHeads,
+        expectedSeq, returned, existingVisibleLatest: { seq: rows[0]?.seq, tenant: rows[0]?.tenant },
+      });
+      mkdirSync(diagnostics.directory, { recursive: true });
+      const path = join(diagnostics.directory, `${capture.scratchDatabase}-${process.pid}-probe.json`);
+      writeFileSync(path, `${JSON.stringify(capture, null, 2)}\n`);
+      console.log(`B0_F02_PROBE_CAPTURE ${JSON.stringify(capture)}`);
+      console.log(`B0_F02_CAPTURE_FILE ${path}`);
+    }
     await client.query('commit');
     const verified = v[0]?.broken === null;
     if (!verified) throw new Error(`chain broke at ${v[0]?.broken} after the probe insert`);
@@ -268,6 +291,7 @@ export async function probeNewAuditEvent(appUrl: string, tenantId: string, accou
     }
     return { seq, verified };
   } finally {
+    await observer?.end();
     client.release();
     await pool.end();
   }
@@ -394,7 +418,12 @@ async function main(): Promise<void> {
     try {
       const actor = await firstAccountId(scratchUrl, probeTenant);
       if (!actor) throw new Error('the restored database has no account to act as');
-      probe = await probeNewAuditEvent(appUrl, probeTenant, actor, restored.chain[probeTenant]?.maxSeq ?? 0);
+      const diagnosticDir = process.env.IOS_RESTORE_DIAGNOSTICS_DIR;
+      probe = await probeNewAuditEvent(appUrl, probeTenant, actor, restored.chain[probeTenant]?.maxSeq ?? 0,
+        diagnosticDir ? { scratchUrl, directory: diagnosticDir,
+          manifestHeads: Object.fromEntries(Object.entries(manifest.chain).map(([t, h]) => [t, h.maxSeq])),
+          restoredHeads: Object.fromEntries(Object.entries(restored.chain).map(([t, h]) => [t, h.maxSeq])),
+        } : undefined);
     } catch (e) {
       failures.push(`audit_probe_failed:${e instanceof Error ? e.message : String(e)}`);
     }

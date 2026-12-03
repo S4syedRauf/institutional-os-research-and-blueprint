@@ -1,0 +1,186 @@
+{
+  "runs": [
+    {
+      "run": "reproduction-01",
+      "root_passed": 8,
+      "root_failed": 0,
+      "root_total": 8,
+      "root_files": 1,
+      "web_passed": null,
+      "web_failed": null
+    },
+    {
+      "run": "reproduction-02",
+      "root_passed": 8,
+      "root_failed": 0,
+      "root_total": 8,
+      "root_files": 1,
+      "web_passed": null,
+      "web_failed": null
+    },
+    {
+      "run": "reproduction-03",
+      "root_passed": 8,
+      "root_failed": 0,
+      "root_total": 8,
+      "root_files": 1,
+      "web_passed": null,
+      "web_failed": null
+    },
+    {
+      "run": "reproduction-04",
+      "root_passed": 8,
+      "root_failed": 0,
+      "root_total": 8,
+      "root_files": 1,
+      "web_passed": null,
+      "web_failed": null
+    },
+    {
+      "run": "reproduction-05",
+      "root_passed": 8,
+      "root_failed": 0,
+      "root_total": 8,
+      "root_files": 1,
+      "web_passed": null,
+      "web_failed": null
+    },
+    {
+      "run": "reproduction-06",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-07",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-08",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-09",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-10",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-11",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-12",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-13",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-14",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-15",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-16",
+      "root_passed": 282,
+      "root_failed": 0,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-17",
+      "root_passed": 281,
+      "root_failed": 1,
+      "root_total": 282,
+      "root_files": 28,
+      "web_passed": 78,
+      "web_failed": 0
+    },
+    {
+      "run": "reproduction-18",
+      "root_passed": 282,
+      "root_failed": 1,
+      "root_total": 283,
+      "root_files": 29,
+      "web_passed": 78,
+      "web_failed": 0
+    }
+  ],
+  "actor_outcomes": [
+    {
+      "kind": "student",
+      "mismatch": false,
+      "captures": 52
+    },
+    {
+      "kind": "staff",
+      "mismatch": true,
+      "captures": 6
+    }
+  ],
+  "genuine_failures": [
+    "/home/ubuntu/institutionos-review/b0-f02/reproduction-17/ios_drill_1796271980_452962-453144-probe.json",
+    "/home/ubuntu/institutionos-review/b0-f02/reproduction-17/ios_drill_1796271983_453168-453343-probe.json",
+    "/home/ubuntu/institutionos-review/b0-f02/reproduction-18/ios_f02_restored_457931-457931-probe.json",
+    "/home/ubuntu/institutionos-review/b0-f02/candidate-a/ios_f02_restored_455331-455331-probe.json",
+    "/home/ubuntu/institutionos-review/b0-f02/candidate-b/ios_f02_restored_455564-455564-probe.json",
+    "/home/ubuntu/institutionos-review/b0-f02/candidate-c/ios_f02_restored_455740-455740-probe.json"
+  ]
+}

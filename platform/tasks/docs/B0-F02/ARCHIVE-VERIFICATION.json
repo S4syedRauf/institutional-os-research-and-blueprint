@@ -1,0 +1,11 @@
+{
+  "files": 632,
+  "source_bytes": 4275843,
+  "archive_bytes": 1266750,
+  "archive_sha256": "8f84ade632946c5157c7604830b9602c5f12d218469655dd2b280d5a435eea2a",
+  "lossless_verified": true,
+  "credentials": "only explicitly public synthetic test-fixture defaults",
+  "excluded": [
+    "STATE.md: private working-state note"
+  ]
+}

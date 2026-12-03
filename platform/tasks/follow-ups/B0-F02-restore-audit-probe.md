@@ -1,6 +1,14 @@
 # B0-F02 — Restore/rollback audit-probe mismatch
 
-Status: PARKED for separately authorized B0/S2 drill investigation. Not repaired by the B0 re-stamp; not permission to start B1 or merge PR #4.
+Status: DIAGNOSIS PROVEN / CLOSURE PARTIAL under owner authorization23. Six genuine pre-commit mismatches, real restored-database regression red, no repair. Report: `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`; evidence: `tasks/docs/B0-F02/`. Merge hold/B1/F01 prohibitions remain. Earlier parked status and UNKNOWN interpretations below are historical snapshots, not current cause claims.
+
+## Current proven cause — 3 December 2026
+
+Actual failing triple231:231:232; INSERT RETURNING232 but original latest SELECT99. Source post-COMMIT head231 matches manifest and direct restored committed head231, so neither the proposed stale intended count nor lost restore rows explains these reproductions. The same ios_app transaction sees aggregate max232; PostgreSQL's actual EXPLAIN binds unqualified ORDER BY seq to projected seq::text and sorts text (`((audit_event.seq)::text) DESC`). A read-only qualified numeric-column control returns232. Six fresh scratch transactions reproduce the mismatch; no expected value, original query, RLS, actor context or check has been corrected.
+
+Valid random fixture account selection controls RLS visibility: staff/group_admin can see the complete ledger (99 sorts textually above232), while sampled student actors see their own new event. CandidateC reproduces it with only probe/observer sessions and correct role attributes; a concurrent writer is not required. The only catalog sequence owns audit_event.id (last_value254), not the tenant seq; no invented seq sequence is reported.
+
+Future reviewed correction: qualify the original ORDER BY to audit_event.seq DESC, preserving seq::text output and all checks. Current "Do not fix anything yet" boundary is retained pending owner permission. Regression remains red; no ten post-fix full suites, re-stamp or final fix-head green CI exists. Existing negative tests are unchanged, but the specifically planned S2 restore_implausibly_fast/no-op control is absent, not falsely claimed intact.
 
 ## Actual observation
 
