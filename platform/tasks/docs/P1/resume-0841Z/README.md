@@ -1,0 +1,23 @@
+# P1 resumption — lossless proof index
+
+This directory preserves the bounded genuine-evidence refresh, not full P1 acceptance. Latest owner scope is P1 only; PR9 remains draft/unmerged and no real data is authorized. Root HANDOFF and platform/PROGRESS remain the entry point/authoritative ledger. Current audit is `tasks/audits/P1-EVIDENCE-REFRESH-2026-12-03.md` relative to platform.
+
+## Archives and independent reports
+
+`refresh-raw-evidence.tar.gz` contains48regular files: fresh draft baseline commands/logs/exits/root-web JSON, genuine original CI47057353033 unit/browser/compose artifacts, original red and actual main CI logs, PR9original body, reconciliation diff, unchanged-generator assessment/replay/product logs, fresh generator output and adversarial refusals. SHA256 `ab273fc7ed5612635defc9a8eb7958269cec38712a634c9c0c602c62abea4eff`; companion manifest lists every member/hash. Raw reports retain their actual absolute CI paths. No input/output/provenance field was edited.
+
+`independent-transaction-review.md.gz` and `reconciliation-finding.md.gz` decompress byte-identically to their authored originals, preserving Markdown trailing whitespace rather than rewriting the reports. `independent-refresh-audit.md.gz` preserves the later read-only review at0e74ccc; `independent-refresh-skill-scan.md` records that reviewer's48entries/2APPLY/46NOTAPPLICABLE separately from the parent's scan. Historical original Request Changes, parent response and transaction mutation remain in the unchanged earlier96-file P1 archive.
+
+`local-verification-evidence.tar.gz` preserves first strict product verify and separate clean-clone install/DB-before-API-build/verify logs, raw micro-audit output, and original pre-correction08:41Zparent scan. Companion manifest/checksum files identify each exact byte. The current fresh scan at `../P1-RESUME-SKILL-SCAN-0841Z.md` retains48individual entries/3APPLY/45NOTAPPLICABLE; only the false no-commit attribution reason was corrected to its actual false Device-only condition and the08:48Zrevalidation appended. Older historical scans remain unchanged.
+
+To inspect original reports use `gzip -dc <report>.md.gz`. To inspect archive members without altering originals use `tar -tzf <archive>` and `tar -xOf <archive> <member>`. Extraction should occur outside the product tree. JSON manifests use relative member paths and SHA256 values; legacy checksum output retains its original generating path.
+
+## Proven versus pending
+
+Local non-rewriting commit0e74ccc308d357b2a90cf8cd58611e7f490277cb has parents c33be09 and2b4d4d9. Product strict verify and separate clean-clone strict verify both exited0,8steps, root306/32files+web78/12files, failed/pending0, trust12proven/0failing/3unverified, audit no known vulnerabilities, clean tree. Independent review found no source/provenance/history/metadata blocker. Fingerprinted247files remain digestd2820613072c2b2d92c53c50b269f06cc74ad78947082a06d3966bb62ddb85de. Genuine imported envelope SHAa467aa8602bfb7cc9b555cb9cc5631de856a963f77e55d4bf690765549aab240. Product trust retains valid e91metadata by unchanged-generator stabilization, not manual stamping.
+
+This receipt/index follow-up requires final-head product and clean-clone verification before push. Exact-head CI must then prove both jobs and genuine Chromium7/7/bothnegativecontrols on the new head; the original red47057353033 remains attempt1/failure and is never rerun. Final exact SHA/run/job/raw acceptance is recorded in an append-only PR9receipt rather than an impossible self-hash or endless receipt commits. Locate PR9 at https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/9 and inspect the newest receipt; original PR body must remain unchanged. A successful watcher is not substituted for actual run/job conclusions.
+
+Full P1 remains incomplete: typed stable errors, actual all-list clamp/cursor follow, durable exact-body one-row replay, permissions/every-route metadata, direct-pool lint and correctly bound Spike UI/contract/e2e. Replay allocation/classification/erasable retention/RLS/restore and exactly-one audit/oversize contract transitions remain their explicit prerequisites. No incomplete merge, new runtime/tests/migrations/dependencies/workflows/selectors, P2, UI publication or real data occur in this refresh.
+
+Skills: Applied ios-step for P1-only provenance and green gate order, github-integration for authorized exact-repository operations, and workflow-composer for independent review/serial synthetic DB boundaries, plus repository trust-first-builder. Other45installed entries have individual reasons in the parent's fresh scan; independent reviewer applicability is separately preserved and unavailable historical skills are not claimed loaded.

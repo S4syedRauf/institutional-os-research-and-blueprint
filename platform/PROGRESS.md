@@ -270,3 +270,11 @@ Genuine same-run envelope imported byte-identically at unchanged digestd28206130
 Remaining P1: typed stable errors, real all-list clamp/cursor follow, permission enforcement/metadata, direct-pool lint, durable exact-body one-row replay with classified erasable retention/RLS/restore and explicit migration allocation, exactly-one audit contract transition, matching Spike UI/contract/e2e. PR9 remains draft/not mergeable as complete P1. Next permitted gate only after refresh is proven green; do not start P2.
 
 Skills: Applied ios-step, github-integration and workflow-composer with repository trust-first-builder; all45non-applicable installed entries retain individual reasons in the fresh scan, and unavailable historical skills are not claimed loaded.
+
+## P1 refresh local gates receipt — 2026-12-03T08:57Z
+
+Bounded refresh at local non-rewriting merge0e74ccc308d357b2a90cf8cd58611e7f490277cb passed product strict `pnpm verify` exit0 and independent clean-clone frozen-install/DB-before-API-build/strict verify exit0. Both actual `VERIFY OK: 8 steps, 0e74ccc`, root306/32files+web78/12files, no failed/pending, trust12/0/3, audit no known vulnerabilities, clean tree. Independent audit finds no source/provenance/history/metadata blocker; raw reviews, complete scans, verification logs and micro-audit preserved under tasks/docs/P1/resume-0841Z. Original red47057353033 remains attempt1/failure. Source/fingerprint/selector unchanged; no P2/runtime changes.
+
+This receipt-only follow-up still requires final clean-head local and clean-clone verification before push, then exact-head CI. Final SHA/actual run/jobs/acceptance must be appended to PR9 without editing its original body; use that receipt rather than inventing a self-hash or endlessly committing receipts. This is branch progress, not accepted main/P1 completion. Single next gate is final-head refresh verification/CI; next backend contract may begin only after it is proven green. PR9 remains draft/not mergeable as full P1; remaining contracts and dependency blockers are unchanged above.
+
+Skills: Applied ios-step, github-integration, workflow-composer and repository trust-first-builder. Other45installed entries retain individual reasons in the fresh48-entry scan; attribution is inapplicable because Device-only condition is false, not because commits were absent.

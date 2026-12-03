@@ -13,7 +13,7 @@ Scope: P1 only. First prove preserved transaction/evidence-refresh gate before t
 - finance-pro-playbooks — NOT APPLICABLE — No finance or investment analysis.
 - financial-analysis — NOT APPLICABLE — No market or company financial retrieval.
 - game-asset-catalog — NOT APPLICABLE — No game assets or development.
-- git-attribution — NOT APPLICABLE — No commit; Device-only condition also false.
+- git-attribution — NOT APPLICABLE — Explicit Device-only applicability condition is false.
 - github-integration — APPLY — Verify permissions, exact-head CI, and safe pushes.
 - google-workspace-integration — NOT APPLICABLE — No Google Workspace operation.
 - gws-best-practices — NOT APPLICABLE — No gws CLI operation.
@@ -58,3 +58,9 @@ APPLY bodies loaded: ios-step and github-integration in this resume; workflow-co
 Latest P1-only authorization supersedes skill-only pause and master24 continuous P2–P13 scope. The full per-entry scan is mandatory. Preserve staged current-main reconciliation rather than checkout/pull/reset over it. Specific repository trust/evidence rules override generic tooling assumptions. Spike governs any UI slice; no unrelated demo edits.
 
 Skills: Applied ios-step for P1-only evidence gates, github-integration for authorized exact-repository operations, and workflow-composer for independent review boundaries. Not applied: the 45 individually marked entries above, for their individual reasons.
+
+## Revalidation — 2026-12-03T08:48Z
+
+Re-enumerated all48installed SKILL.md paths after context handoff before resumed repository reading/planning; every entry remains individually listed above with the same disposition. Reloaded ios-step, github-integration and workflow-composer, and separately read git-attribution to verify its explicit Device-only condition is false. Attribution is NOT APPLICABLE for that condition, despite authorized commits occurring. Original pre-correction scan bytes remain losslessly archived; historical P1 scans are not edited. Repository-local trust-first-builder and root handoff/authoritative ledger/directive/master24/guide25 were reloaded in the required order. No skill modification request or creation operation is part of this evidence refresh.
+
+Skills: Applied ios-step, github-integration and workflow-composer, plus repository-local trust-first-builder. The45NOTAPPLICABLEinstalled entries retain their individual≤8word reasons above; read-to-check attribution does not falsely claim its unmet applicability.

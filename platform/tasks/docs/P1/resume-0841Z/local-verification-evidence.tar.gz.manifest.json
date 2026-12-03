@@ -1,0 +1,41 @@
+{
+  "archive": "local-verification-evidence.tar.gz",
+  "sha256": "5e7b0876ab11c9a9461f3cebda9bb2c84d17b3eb41a3421b9e5f2de35e27e272",
+  "members": [
+    {
+      "path": "verify-refresh-first.log",
+      "bytes": 30444,
+      "sha256": "f8db16e77c9332f57c4f1b56f79412cae4de8834b6afeeb0f91f82e72454496e"
+    },
+    {
+      "path": "verify-refresh-first-console.log",
+      "bytes": 31283,
+      "sha256": "29ebad8704f918abb8236d0a31962bebde48d6bae34f7cfdf3cda57553960a9f"
+    },
+    {
+      "path": "clean-clone-first.log",
+      "bytes": 1200,
+      "sha256": "18655d542d66f8e9692951df8e42952963f270840b9749f0a2df4f5a5396b1d4"
+    },
+    {
+      "path": "clean-clone-first-verify.log",
+      "bytes": 30336,
+      "sha256": "96b5dc35f0d7945cecd3fb233788d47c6e863457825e851a20e9509519e967e7"
+    },
+    {
+      "path": "clean-clone-first-verify-console.log",
+      "bytes": 31166,
+      "sha256": "876f62c196ef0e21ab533c28a7cfe4eb94381423849f1a12ebff13b87d3abf0b"
+    },
+    {
+      "path": "P1-REFRESH-MICRO-AUDIT.log",
+      "bytes": 4807,
+      "sha256": "a05034ac45fd7484f8c5cf1c3a2cc928f5971523038fb923b3b158df2871ffaf"
+    },
+    {
+      "path": "P1-RESUME-SKILL-SCAN-0841Z.md",
+      "bytes": 5332,
+      "sha256": "baa6698ff39be96cb95ff3c15f6224b20610d500f22e439fa017ddecdf7df314"
+    }
+  ]
+}

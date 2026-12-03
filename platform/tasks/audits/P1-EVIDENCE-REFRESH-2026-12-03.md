@@ -75,3 +75,24 @@ Typed stable-error contracts, all-list cursor clamp/follow, live permissions/eve
 Matching product-bound frontend execution remains unverified; historical unrelated-demo binding is not assumed fixed by new GitHub access. No UI edit or publication occurs in this refresh. No full P1 gate/production readiness is claimed. No real student data may be loaded.
 
 Skills: Applied ios-step for P1-only evidence-first execution, github-integration for live provenance and safe integration, and workflow-composer for independent-review/serial-state boundaries; repository trust-first-builder was read and followed. Other45installed entries retain individual non-applicability reasons in the fresh48-entry scan; absent historical custom skills are not claimed loaded.
+
+## Local and clean-clone receipt — 2026-12-03T08:57Z
+
+Non-rewriting local merge commit `0e74ccc308d357b2a90cf8cd58611e7f490277cb` has parents c33be09a23fa7c022c5615f5e8924eb39e24534d and 2b4d4d903320a4704f7f2151014d185b01bc18e4. Original branch histories and evidence remain intact. Strict product `pnpm verify` exited0; separate `git clone --no-local --branch step/P1-request-spine` into `/home/ubuntu/p1-refresh-clean-clone-0e74ccc`, frozen install, DB-before-API builds and strict `pnpm verify` also exited0. No simultaneous DB suites. Both actual tails:
+
+```text
+Test Files 32 passed (32)
+Tests 306 passed (306)
+Test Files 12 passed (12)
+Tests 78 passed (78)
+proven 12 / failing 0 / unverified 3
+No known vulnerabilities found
+--- ok: working tree clean
+VERIFY OK: 8 steps, 0e74ccc
+```
+
+Independent read-only refresh audit conditionally approves pushing after these two gates, with no source/provenance/preservation/metadata blocker. Its original bytes are gzip-preserved, alongside its separate complete scan. Micro-audit raw output: M1 only declared inherited-main docs/new docs/evidence cache; M2 original refusal/proven/replay/negative controls retained; M3 unchanged source/tests/workflow, no removed assertion/skip/bypass; M4 no migration diff; M5 no dependency diff; M6 high-signal changed-text credential matches0, genuine envelope byte identity, original masked evidence retained (not a production secret certification); M7 both strict gates0; M8 actual306/78 and trust12/0/3. Immutable selector/generator/envelope SHAs match initial audit. The fresh scan's git-attribution explanation is corrected to the explicit false Device-only condition, not the now-false no-commit rationale; original scan bytes remain archived. Historical scans and past verdicts are unchanged.
+
+These proof receipts, index and scan clarification are an evidence-only follow-up. Final receipt-head local/clean-clone verification and exact-head new CI remain required before declaring this bounded gate closed. They are not inferred from 0e74ccc. Final exact SHA/CI jobs and raw acceptance belong in the append-only PR9 receipt to avoid impossible self-hashes or endless evidence-only commits. PR9 remains draft, full P1 incomplete/unmergeable; no P2/real data.
+
+Skills: Applied ios-step, github-integration and workflow-composer plus repository trust-first-builder. All48installed entries were re-enumerated at08:48Z before resumed repository work; three applied bodies and git-attribution applicability body were reloaded. The45non-applicable entries retain individual≤8word reasons in the fresh scan; no skill creation, UI development, external research or persistent service deployment occurred.
