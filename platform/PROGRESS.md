@@ -1,9 +1,9 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-03T04:35:25Z
+Last updated: 2026-12-03T04:48:17Z
 Updated by: B0-F02 proven diagnosis, no repair
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last verified CI: e6c9ced04c9ef5bae69137bae746b66799fcbb2b (run 46978050420 green in both jobs, not a B0-F02 fix; red run 46976217252 at b81d460 remains preserved)
+HEAD at last verified CI: c963c1d2ffe36c0e17ddcf5ddd5d7e95feb1db11 (run47037176400 failure: test suite red on genuine regression, compose-e2e success; no repair. Historical e6c9ced green46978050420 and b81d460 red46976217252 preserved)
 
 ## Programme contract
 
@@ -25,6 +25,8 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 ## Next step
 
 B0-F02 — diagnosis PROVEN / closure PARTIAL; awaiting permission to apply the reviewed numeric-order correction under the current "Do not fix anything yet" boundary. Six genuine pre-commit mismatches and ordered candidate measurements are preserved in `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`; real-restore regression deliberately remains red. Ten post-fix greens/re-stamp/final green CI are not done. Specific S2 no-op/plausibility control is not implemented, not falsely claimed intact. Merge/main held; B0-F01 parked; B1 unauthorized.
+
+Diagnostic sourcec963c1d is pushed. Genuine CI47037176400: test failure(root282pass/1fail, web78pass), compose-e2e success(Chromium7/7,bothcontrols,live trust12/0/3,equalitypassed). CI additionally reproduces the same pre-COMMIT triple/INSERT232/read99 in scratchios_f02_restored_10981. Immutable selectors do not cover the supplemental new regression; trust green is not full-suite green. No cached output import/re-stamp or fix claimed. This ledger is a declared docs-only evidence follow-up; its own CI is recorded separately in PR4/final handoff. Main66c8f8d/merge hold unchanged.
 
 The owner authorized the genuine two-run re-stamp cycle on 2026-12-03 local time. Run #1 `46970913224` failed the unit trust-diff gate with stale committed-envelope evidence; the separate compose-e2e job reached its fresh artifact and passed. Run #2 `46972810296` passed both jobs and both equality gates. There was exactly one PR run for its SHA, no push run and no cancelled duplicate; cancellation was therefore not exercised. The corrected disposable trigger experiment is proven by run `46974374755`: zero runs before PR, one successful PR run afterward on the same SHA; PR #5 closed unmerged and branch deleted. Final documentation evidence is `tasks/audits/B0-RESTAMP-MORNING-REPORT-2026-12-03.md`, with raw records under `tasks/docs/B0-restamp/`. Do not merge until the owner explicitly lifts the hold, and do not start B1. Parked generator portability is `tasks/follow-ups/B0-F01-trust-report-portability.md`; do not implement it within this cycle.
 
