@@ -121,3 +121,45 @@ pnpm typecheck exit0; pnpm lint exit0 (four existing web warnings, zero errors).
 Genuine source CI/replay archive `../docs/P0/P0-timing-source-CI.tar.gz` SHA256 `c942b631b49abf04f6c183ca5cc48161e8385c15432020d7a0c571f6c757bc47`: extracted source CI directory recursively byte-identical and replay output compared successfully. Only genuine generated outputs and related evidence/ledgers changed since sourcee91; protected source/tests/input/workflows unchanged. New-head CI and NEW ten unchanged full suites are next, not yet proven.
 
 **Skills:** Applied fresh verification and evidence-preserving Git disciplines before the output commit. All108NOTAPPLICABLE skills retain individually recorded reasons; no production or local browser claim.
+
+## New unchanged-source ten-suite gate and green CI — 2026-12-03T06:26Z
+
+Output-only commit `42daf980bac1e47136efaa88e1016b64b098c649` is pushed on PR7. Actual CI https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/47047664562 completed SUCCESS: test144051360250 SUCCESS; compose-e2e144051361129 SUCCESS. Typecheck, root max-warnings0 lint, both full-suite executions, both trust equality gates, build and production dependency audit passed. Genuine Chromium7/7, both negative controls, no retries/flaky/skips, live12/0/3/browserproven11, DB-down/recovery/no-restart and edited-history refusal passed. No local browser or production deployment claim.
+
+```text
+P0 RUN 1 RESULT {"run":1,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 2 RESULT {"run":2,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 3 RESULT {"run":3,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 4 RESULT {"run":4,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 5 RESULT {"run":5,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 6 RESULT {"run":6,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 7 RESULT {"run":7,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 8 RESULT {"run":8,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 9 RESULT {"run":9,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 RUN 10 RESULT {"run":10,"exits":{"root":0,"web":0,"trust":0},"root":{"passed":298,"failed":0,"skipped":0},"web":{"passed":78,"failed":0,"skipped":0},"trust":{"proven":12,"failing":0,"unverified":3},"browser":{"status":"proven","matched":11}}
+P0 TEN-CONSECUTIVE-FULL-SUITES GATE PASSED; not a merge or production verdict.
+```
+
+All326tracked non-documentation files, including source, tests, configuration, workflows and generated caches, remained hash-identical throughout the NEW streak. Final inventory independently matches the complete current tracked inventory; every actual raw root/web JSON confirms298/78, success=true, failed0/skipped0. Harness SHA256 `50fa3640104eccd7070148c8d1133c29dea851d7b8bc593722f79d91ffcb2538` unchanged. New-source browser fingerprint remains `baf85981f2e0dd8ead8c98b1ef1d858fbc2afe570e6ef6da92fe6789b2a6fd2f`; generated browser/trust outputs and immutable manifest unchanged from42daf98. All attempts are retained; the earlier numeric streak is not counted here.
+
+Fresh CI also exposes invalid readiness timing, preserved under P0-F03: `ASSERT OK: the API never restarted (RestartCount 0, StartedAt unchanged) and 503 arrived in -125ms`. HTTP503/no-restart checks are genuine, but negative elapsed is NOT latency evidence; cause UNKNOWN. Do not attribute it to NTP or claim this monotonic restore repair changed the untouched workflow timing. Resolve that separately before P12.
+
+**Current integration verdict:** required local ten-suite and new-head CI gates are proven; final documentation-head CI, exact-head green-only merge and actual main push CI remain pending. P0 is NOT CLOSED and P1 is NOT STARTED at this receipt. Original red CI and prior audit verdicts are unchanged.
+
+**Skills:** The reloaded20APPLY skills govern fresh verification, independent evidence review, safe Git integration and accurate records. Every108NOTAPPLICABLE skill retains its individual reason in the complete timing scan; no unrelated implementation or production claim.
+
+## Final documentation preparation — 2026-12-03T06:29Z
+
+Fresh final-static pnpm typecheck/lint/build each exit0; shell syntax, diff and protected source/test/input/cache checks exit0. Ten RESULT lines in this audit were byte-compared against the raw console and all10match exactly. Independent evidence review accepts the stated local/new-head scope with no critical/major evidence defect; original review and parent response are preserved separately. Its one unsupported before-P1 deadline for parkedP0-F03 does not override the owner/recorded P12 deadline, and negative readiness remains invalid latency evidence.
+
+A PR body preservation preflight stopped because the local source draft contains raw ANSI ESC controls but the actual API body uses literal `^[` display text. This is a comparison-fixture mismatch, not evidence of a changed PR or failed CI. After exactly that escaping transformation the text agrees. Preserve the actual API body byte-for-byte now before an append-only acceptance comment; do not edit either original or pretend the unavailable historical API body was compared. All earlier source/red/green evidence remains intact.
+
+**Skills:** Applied cause-first verification, spec-compliance review and evidence-preserving Git documentation. All108unrelated skills retain individually recorded NOTAPPLICABLE reasons; no new source or output change.
+
+## Lossless timing acceptance archive
+
+`../docs/P0/P0-timing-ten-run-and-green-CI.tar.gz` preserves826completed raw files plus its manifest: all ten numbered runs/reports/logs/commands/exits/probe captures, fixed hashes/final validation, actual green CI47047664562/logs/artifacts, post-import/final static checks, unchanged accepted harness, original independent review/parent response and actual PR API body/comparison receipts. SHA256 `a3152f00839f0142627dec275244e9c3184cabd5e15c9ab5a7672a9a553e2b71`; extraction recursively compared every selected file byte-for-byte successfully, private-key marker scan clean. Earlier numeric/main-failure/local-red/source-CI archives remain unchanged.
+
+Original evidence reviewer report is additionally stored losslessly at `../docs/P0/P0-TIMING-ACCEPTANCE-EVIDENCE-REVIEW.md.gz`, decompression compared to original; parent scope clarification is `../docs/P0/P0-TIMING-ACCEPTANCE-REVIEW-RESPONSE.md`. This archive supports only the verified local/new-head scope; final documentation-head/integration/main execution are still pending.
+
+**Skills:** Applied verification and source-preserving Git documentation before this final evidence commit. All108NOTAPPLICABLE dispositions remain individually reasoned; no real-data/production or local-browser claim.

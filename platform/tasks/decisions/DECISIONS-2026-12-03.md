@@ -52,3 +52,9 @@ Scope: completed B0 re-stamp history and subsequently authorized B0-F02 diagnosi
 - D44 — Chose genuine sourcee91 CI47046487235 passing root298/web78 and Chromium7/7 envelope for generator-only re-stamp; rejected importing its stale-browser unit trust report, any local browser stamp or rerunning red CI. Actual test job fails equality; compose passes with live12/0/3. Preserve exact failure and all artifacts; move prior26f replay worktree intact rather than force-clean, then replay unchanged generator at exact CI root/e91 to bind genuine metadata and verify byte identity. Undo only by regeneration from separately identified real evidence, never output editing or narrowed fingerprint.
 
 **Skills:** Applied the20APPLY verification/evidence/Git disciplines;108NOTAPPLICABLE skills retain individual phase-specific reasons in the timing scan.
+
+## D45 — Timing gate passed; integrate only after exact final-head CI
+
+Chosen: preserve all NEW ten raw runs at42daf98 (298root/78web/zero fail or skip/exits0/trust12-0-3/browserproven11,326non-doc hashes+harness unchanged), actual greenCI47047664562/bothjobs, independent evidence review and fresh invalid readiness-125ms in a lossless archive. Append acceptance, push docs, then require actual final-head CI before exact-head PR7 merge and actual main push CI before P1. Rejected: reusing old numeric ten runs, calling green branch completed main, importing later evidence unnecessarily, treating negative readiness as credible latency, or rerunning red CI. Undo: a new reviewed revert commit/new CI; preserve archives and pushed history. Owner input:none; master24 supplies continuous authorization.
+
+**Skills:** Applied verification, documentation and Git integration guidance preserves genuine gates and historical decisions. Unrelated skills retain all108individual NOTAPPLICABLE reasons in the complete timing scan.

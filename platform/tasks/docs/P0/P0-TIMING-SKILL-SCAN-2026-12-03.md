@@ -154,3 +154,9 @@ Before P1 or a newly relevant operation, pause that operation, load its governin
 All 20 APPLY skill bodies were reloaded before further source operations; the test-quality reference was also reloaded. `git-attribution` was checked separately: its skill body applies only to Device-only non-Cue sessions, so its recorded NOT APPLICABLE disposition remains correct for this sandbox. The earlier generic one-line-correction descriptions are historical; the current scope is the separately directed elapsed-time repair, not an unrelated refactor or optimization. The 128 individual classifications remain the complete scan; none is silently omitted.
 
 **Skills:** The 20 individually marked APPLY skills govern this resumed P0 repair and verification. The other 108 skills remain NOT APPLICABLE for their recorded triggers, including the verified conditional attribution rule.
+
+## Resume revalidation — 2026-12-03T06:11Z
+
+The complete128individual scan was re-read, all20APPLY skill bodies reloaded, plus test-quality and TypeScript documentation references. Conditional git-attribution was rechecked and remains NOT APPLICABLE for this sandbox. Master24, guide25, timing directive and current ledger were reloaded before further acceptance/integration work. No new implementation trigger or skill modification; P1 reclassification remains required before its own work.
+
+**Skills:** All20APPLY bodies govern this resumed P0 evidence/integration scope. All108NOTAPPLICABLE entries retain their own reason and are not silently grouped or omitted from the complete inventory.
