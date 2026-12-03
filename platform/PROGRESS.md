@@ -3,7 +3,7 @@
 Last updated: 2026-12-03T04:58:50Z
 Updated by: P0 in progress under newly authorized continuous P0–P13 master build
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last verified CI: 00c67201ef5179f85696c55d9dadbf2a7b69e0db (run47038046106 failure: root282pass/1fail, web78pass, compose success7/7; historical unfixed diagnosis, not current P0 correction proof)
+HEAD at last verified CI: 26f35b85aecd6f166cda9ed5d71f7e35cb5904e4 (run47039584685: test FAILURE only at trust equality with browser digest stale, full root283/web78 pass; compose SUCCESS7/7/live12/0/3. Genuine artifact now regenerated/imported, next-head verification pending)
 
 ## Programme contract
 
@@ -25,6 +25,8 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 ## Next step
 
 P0 — complete ten serial unchanged-code full-suite greens, genuine CI browser re-stamp and green-only integration. Directive: `tasks/directives/P0-restore-probe.md`. Fresh pre-change baseline root282pass/1fail of283, web78pass; only named restored-ordering regression fails. Independently reviewed one-line numeric ORDER BY correction now passes real regression1/1, full root283/web78, typecheck0/lint0 (four existing web warnings). No migration. This first green is not the ten-run gate. After P0 merges and main CI is green, begin P1 request spine under master24 without asking again. Specific S2 no-op/plausibility control remains absent, not falsely claimed intact; wider production hardening stays unproven.
+
+Genuine P0 source CI47039584685 now supplies passing root283/web78 reports and Chromium7/7 at corrected digestd064044c…; unit job correctly rejected old cached browser digest at equality. Exact CI envelope copied byte-for-byte and trust regenerated only via existing generator at recorded CI root;12/0/3, browser proven11matches, replay identical. Post-import full local root283/web78,typecheck0/lint0 passed; new-head CI/ten-run/integration gates remain open. Skills scan128/20APPLY/108NOTAPPLICABLE and conflicts are in tasks/docs/P0/SKILL-SCAN-2026-12-03.md. This is an in-progress branch record, not a completed phase on main.
 
 The following paragraphs and prior step rows preserve earlier authorization23/re-stamp history; their old stop/hold wording does not override master24. Immutable previous diagnosis audit is `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`.
 

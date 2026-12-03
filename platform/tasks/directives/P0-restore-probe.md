@@ -34,8 +34,8 @@ The staff actor must see full ledger, not a substituted privileged probe. Numeri
 
 ## Task 2 — Genuine re-stamp and unchanged-code stability
 
-- [ ] Push/open new P0 PR; inspect actual fresh CI conclusions, never retry red CI.
-- [ ] Preserve stale-digest rejection if emitted. Obtain genuine new-source Chromium artifact, import envelope byte-for-byte and regenerate trust output with unchanged generator and same-run reports; do not hand-edit either output.
+- [x] Push/open new P0 PR; inspect actual fresh CI conclusions, never retry red CI. PR6/source26f35b8/run47039584685: test fails only stale-output equality; full root283/web78 pass, compose success7/7.
+- [x] Preserve stale-digest rejection if emitted. Obtain genuine new-source Chromium artifact, import envelope byte-for-byte and regenerate trust output with unchanged generator and same-run reports; do not hand-edit either output. Genuine envelope SHA7228b4b8…; generator/replay identical12/0/3/browser proven11matches, metadata source26f35b8/date05:01:26Z.
 - [ ] Commit generated outputs and verify new-head CI both jobs green.
 - [ ] With all source/test/config/cache files unchanged, run ten serial root+web full-suite pairs, no gaps; emit every command/exit/count and generate external trust report12/0/3/browser proven for each using genuine matching-digest CI evidence. Abort the streak on any failure; diagnose, never omit it.
 
@@ -47,3 +47,7 @@ The staff actor must see full ledger, not a substituted privileged probe. Numeri
 ## Append-only findings
 
 2026-12-03: New owner master prompt explicitly authorizes smallest P0 fix and continuous phase execution. Existing diagnosis source and docs CI both genuinely fail only the new restored regression while compose passes. Guide's `.max(100)` describes rejection, not clamping; P1 must implement actual clamping as required rather than copy this inaccurate explanation. No production claim is made.
+
+2026-12-03T05:09Z: Preserved genuine source CI rejection `browser evidence code digest is stale`; no rerun. Authentic matching-digest envelope imported, unchanged generator used with same-run passing reports at their recorded CI root; replay identical. Post-import full verification root283/29files, web78/12files, typecheck0/lint0 (four existing web warnings). Raw source-CI/restamp archive is losslessly verified. Ten-run streak and integration remain pending.
+
+**Skills:**20APPLY skills are loaded and individually recorded in tasks/docs/P0/SKILL-SCAN-2026-12-03.md and govern this phase. The108NOTAPPLICABLE dispositions retain individual reasons, with recorded precedence choices and mandatory re-evaluation before new triggers.

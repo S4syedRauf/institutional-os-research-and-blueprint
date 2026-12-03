@@ -41,6 +41,16 @@ cd platform && pnpm install && pnpm test
 
 ---
 
+## P0 — 2026-12-03 — Genuine corrected-source browser re-stamp (gate pending)
+
+### Changed
+P0: import byte-identical browser envelope generated in genuine source26f35b8 CI47039584685 and regenerate the trust output with the unchanged generator from that run's passing root/web reports at their actual CI checkout root. Generated trust metadata is source26f35b8/date2026-12-03T05:01:26Z, totals12/0/3 and browser-signin proven11matches. Immutable trust input unchanged; no fingerprint filter or source change. Regeneration replay byte-identical. Source archive/evidence index and complete128-skill scan are preserved under tasks/docs/P0/.
+
+### Actual CI and remaining gate
+Source run https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/47039584685: test FAILURE at committed-report equality, exact reason `browser evidence code digest is stale`; both actual full root283/web78 executions pass. Compose-e2e SUCCESS, Chromium7/7/no retries/skips/flaky, fresh digestd064044c2fb9c47720a45a69856b84cc89cf395d8d1b1f777e8da9cdb095b272, live12/0/3 and equality passed. This preserved red is the deliberate stale-evidence barrier, not a retry or regression failure. Post-import full verification, next-head CI, ten-run gate, integration/main CI remain pending here; no phase completion claimed.
+
+**Skills:**20APPLY skills and108NOTAPPLICABLE skills are individually classified in tasks/docs/P0/SKILL-SCAN-2026-12-03.md; relevant loaded skills govern this evidence-only import. Inapplicable skills remain excluded for P0 and must be re-evaluated before later triggers; precedence choices are recorded in that scan and D37.
+
 ## P0 — 2026-12-03 — Authorized numeric-order correction (verification in progress)
 
 ### Fixed
