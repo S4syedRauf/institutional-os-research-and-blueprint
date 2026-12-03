@@ -6,6 +6,16 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 ---
 
 
+## [Unreleased — R0.2 transaction boundary] - 2026-12-03
+
+Existing `withTenant` returns success only after PostgreSQL reports command `COMMIT`; a swallowed SQL error followed by command `ROLLBACK` is refused. Failed rollback cleanup explicitly discards the real pooled client while retaining the original callback/commit error. No helper rename, API/export, migration, dependency, timeout, workflow, trust or frontend change. `withoutTenant` remains unchanged; PR9 stays untouched.
+
+Nine real-PG transaction regressions: original RED6passed/3failed; fixed focused9/9. First full local root318/33files and web78/12files, failed/pending0; typecheck/lint/DB-before-API/web builds/production audit EXIT0. Mutation controls fail causally: COMMIT guard1, explicit discard2; a strengthened transport-observation control fails1 rather than accepting a timeout. Exact bytes restored, final focused9/9. Independent review has no blocking source/causal-test issue; its low characterization finding was strengthened. Four existing web lint warnings remain. Strict clean-tree verification, exact-head required CI and actual merge/main acceptance are recorded on the separate PR; no evidence archive in Git.
+
+R0.1 PR11 is accepted at main66dfb62/actual-main CI47158076292 SUCCESS, both required jobs SUCCESS. Next permitted slice is F1–F7 access refusal only after R0.2's actual main gate. School-user outcome: no new school workflow; false transaction success and reuse after failed cleanup are prevented. NOT PRODUCTION READY; no real student data.
+
+Skills: Applied ios-step, github-integration, automation-and-scheduling and workflow-composer for scoped transaction proof and native protected serial integration. All44 non-applicable installed entries have individual reasons in the external refreshed scan; owner R0 scope overrides historical P1 ceremony.
+
 ## [Unreleased — R0.1 browser CI separation] - 2026-12-03
 
 Owner-approved R0 supersedes the whole-P1 work below; PR #9 stays draft and untouched. Real Chromium sign-in keeps all seven assertions and both negative controls in the independent `browser-signin` CI check on every PR. Unit trust reports and raw browser results are ignored build outputs/CI artifacts, not committed inputs; no evidence re-stamp or report-equality loop remains. Other unit trust selectors and access rules are unchanged. Local no-report web builds remain valid and show unverified, not invented passing checks.

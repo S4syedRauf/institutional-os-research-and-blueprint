@@ -25,6 +25,7 @@ export async function withTenant<T>(
     throw new Error('invalid tenant context');
   }
   const client = await pool.connect();
+  let discard = false;
   try {
     await client.query('begin');
     await client.query(
@@ -32,13 +33,20 @@ export async function withTenant<T>(
       [ctx.tenantId, ctx.accountId],
     );
     const result = await fn(client);
-    await client.query('commit');
+    const committed = await client.query('commit');
+    // COMMIT on an aborted transaction resolves with a ROLLBACK command tag.
+    if (committed.command !== 'COMMIT') throw new Error('tenant transaction did not commit');
     return result;
   } catch (err) {
-    await client.query('rollback').catch(() => undefined);
+    try {
+      await client.query('rollback');
+    } catch {
+      // Cleanup failure must not replace the original error or return an uncertain client.
+      discard = true;
+    }
     throw err;
   } finally {
-    client.release();
+    client.release(discard);
   }
 }
 
