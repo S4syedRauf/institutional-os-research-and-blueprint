@@ -15,8 +15,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * vanish at COMMIT/ROLLBACK and a pooled connection can never carry one
  * tenant's context into the next request — then runs `fn`.
  * The pool must connect as ios_app (NOBYPASSRLS), so RLS always applies.
+ * Rejects an aborted COMMIT and discards a client if rollback cleanup fails.
  */
-export async function withTenant<T>(
+export async function withTenantTx<T>(
   pool: pg.Pool,
   ctx: DbContext,
   fn: (tx: pg.PoolClient) => Promise<T>,
@@ -25,6 +26,7 @@ export async function withTenant<T>(
     throw new Error('invalid tenant context');
   }
   const client = await pool.connect();
+  let discard = false;
   try {
     await client.query('begin');
     await client.query(
@@ -32,15 +34,23 @@ export async function withTenant<T>(
       [ctx.tenantId, ctx.accountId],
     );
     const result = await fn(client);
-    await client.query('commit');
+    const committed = await client.query('commit');
+    if (committed.command !== 'COMMIT') throw new Error('tenant transaction did not commit');
     return result;
   } catch (err) {
-    await client.query('rollback').catch(() => undefined);
+    try {
+      await client.query('rollback');
+    } catch {
+      discard = true;
+    }
     throw err;
   } finally {
-    client.release();
+    client.release(discard);
   }
 }
+
+/** Compatibility alias; all callers share the same transaction implementation. */
+export const withTenant = withTenantTx;
 
 /** Unauthenticated, context-free access as ios_app (used only for login lookup and health). */
 export async function withoutTenant<T>(pool: pg.Pool, fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {

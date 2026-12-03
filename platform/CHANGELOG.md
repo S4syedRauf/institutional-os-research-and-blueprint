@@ -5,6 +5,20 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 ---
 
+
+## [Unreleased — P1 draft preservation] - 2026-12-03
+
+### Added
+- Preserve partial P1 on step/P1-request-spine as DRAFT / NOT MERGEABLE, never P1 acceptance; Next step remains P1.
+- Add canonical tenant transaction helper/compatibility alias and reject aborted COMMIT success; discard rollback-cleanup failures without losing original error.
+- Add8 tests: original real-PG behavioral red and later discard mutation retained, final root306/32files + web78/12files with zero failed/pending.
+- Preserve full raw baseline/red/green/mutation/final logs and independent reports in tasks/docs/P1 with manifest/round-trip hashes.
+- Record typecheck/lint/DBbuild/APIbuild/webbuild exits0, four known web warnings, stale browser evidence and unproven fullP1/CI boundary.
+
+**Current receipt supersedes historical resume snapshots below:** P0 alone accepted on main8c/CI47053229874; this partial work is not on main. No real data. Root HANDOFF.md will be supplied by a separate docs-only P0-handoff PR.
+
+Skills: Applied evidence-preserving Git/review/testing/verification guidance; unrelated skills retain individual scan reasons.
+
 ## Resume here (always kept current)
 
 **Current work:** Master24 P0 is DONE on verified main9ffbc58/CI47051398643 SUCCESS/bothjobsSUCCESS. PR7 exactfinalhead42562d6/CI47050650203 green-only merged at06:36:57Z; NEW ten298/78full greens/326non-doc hashes unchanged proven. This docs-only ledger follow-up records the actual merge/main evidence, then P1 Request spine starts without another approval pause. WiderGate0 remainsPartial; no production claim or real data. Numeric/main timing red history remains preserved unchanged.

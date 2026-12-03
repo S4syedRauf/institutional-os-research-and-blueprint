@@ -239,3 +239,12 @@ The exact PR artifact browser-evidence.json is copied losslessly to ops/e2e/evid
 Both workflows nevertheless failed the required unit trust-diff gate: raw root report records the unchanged restore-drill happy-path timing assertion at db/test/restore-drill.test.ts:216:32, expected dumpMs > 0 but received 0. CI live totals are honestly 10 proven / 2 failing / 3 unverified (restore-drill and authz-state-integrity share the failed test), unlike the passing local reports. No failing result is replaced by local output, no baseline retry or S2 repair. S1 is Blocked at programme closure, not Done, and PR #4 remains unmerged unless its latest required CI becomes green.
 
 The imported artifact/generated report plus this ledger/CHANGELOG are a declared S1 evidence-only follow-up, excluded from the code fingerprint to avoid a circular self-hash. The follow-up SHA is obtained with git log -1 --format=%H -- PROGRESS.md. Latest owner request to parallelize was fulfilled by separate read-only scope and evidence-index agents while parent handled CI; no extra backend step was authorized or implemented. Gate 0 remains Partial; no S2 started.
+
+
+## 2026-12-03 controlled-stop partial P1 preservation
+
+Main remains8c849f3344bbdadab781aa5a6a6e218946795089, accepted P0/CI47053229874 success. This branch preserves an unmerged P1 transaction sub-item, NOT P1 Done: canonical withTenantTx, aborted-COMMIT refusal, rollback-failure discard,8 new tests. Original red5pass/2fail; focusedgreen7; review mutation1fail/7pass; finalfocused8pass; fullroot306/32files + web78/12files, failed0/pending0; typecheck/lint/DBbuild/APIbuild/webbuild/diffcheck exits0 (four known web warnings). Raw evidence archive and original Request Changes review plus parent response are in tasks/docs/P1. No local browser/compose claim; unchanged cached genuine evidence is stale for new source, so strict local verify/P1 acceptance are NOT claimed. Owner E4 requires pushed DRAFT / NOT MERGEABLE preservation; no red merge. P0 remains1/14formal phases, not production ready. Remaining fullP1 errors/clamp/cursor/idempotency/permission/lint/SpikeUI/e2e are unbuilt. Frontend execution binding and durable replay classification/number allocation are blocked as detailed in the partial audit.
+
+Next step: P1. No P2 or next feature under controlled-stop scope.
+
+Skills: Applied current test/review/verification/Git skills; individual unrelated dispositions remain in the P1 scan. Latest owner handoff authority supersedes generic completion/approval menus.

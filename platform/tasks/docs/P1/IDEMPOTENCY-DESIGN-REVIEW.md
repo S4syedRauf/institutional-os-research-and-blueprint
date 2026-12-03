@@ -1,0 +1,96 @@
+# P1 Durable Idempotency Storage Design Review
+
+**Date:** 2026-12-03  
+**Repository:** `/home/ubuntu/newrepo/platform`  
+**Scope:** durable idempotency storage only. This is a read-only design review; no source, migration, test, database, browser, Git, or external-research action was performed.
+
+## Verdict
+
+**REQUEST CHANGES / P1 durable replay design is not accepted yet.** The current migration-free application-audit-detail bridge must not be implemented. It conflicts with the recorded architecture and creates a permanent exact-response/PII retention surface in the append-only audit ledger. No existing non-audit table can satisfy durable, exact-response replay safely without changing domain semantics or privileges.
+
+The smallest viable safe design is one new, tenant/account-scoped replay table in a new pre-consent P1 migration `0014_idempotency_replay.sql`, coupled to the domain write in the same `withTenantTx` transaction. That requires an explicit, owner-reversible migration-allocation decision before implementation: P2's currently fixed `0014`–`0016` and P3's `0017`–`0020` allocations must move forward by one (and all later planned ranges must be re-baselined consistently). There is no honest zero-cost option. Until that decision is recorded, P1's durable idempotency acceptance remains **UNVERIFIED / blocked** rather than being satisfied by in-memory state or audit JSONB.
+
+## Governing contract and frozen facts
+
+* The P1 directive requires every write to accept a bounded `Idempotency-Key`, namespace it by verified tenant/account/method/route, return the identical successful body, preserve one domain row and one trigger event, reject same-key/different-body with 409, and record durable storage before implementation (`tasks/directives/P1-request-spine.md:35`). It fixes the mismatch code as `IDEMPOTENCY_CONFLICT` and malformed-key behavior as 422 (`tasks/directives/P1-request-spine.md:59-61`).
+* The directive explicitly says no person creation and selects a role-grant write as the non-person gate (`tasks/directives/P1-request-spine.md:35`). Its acceptance requires exact response replay, one domain row, and one trigger event (`tasks/directives/P1-request-spine.md:63-65`).
+* The current highest applied migration is 0013; master24 says the next number is 0014 and says never reuse or renumber (`tasks/plans/24-MASTER-BUILD-PROMPT.md:18-24`). Master24 currently allocates P2 to `0014`–`0016` and P3 to `0017`–`0020` (`tasks/plans/24-MASTER-BUILD-PROMPT.md:50-56`); the backend plan names those files explicitly (`tasks/plans/18-BACKEND-PRODUCTION-BUILD.md:351-357,435-440`).
+* The migration runner enforces contiguous numbering before touching the database, refuses an unapplied file below the highest applied migration, checks SHA-256 checksums, and says an edited applied migration must be replaced by a new numbered migration (`packages/db/src/migrate.ts:7-18,39-53,78-105`). Health readiness also refuses pending or checksum-mismatched shipped migrations (`apps/api/src/health/health.controller.ts:24-57`). Therefore an applied-history edit, silent number reuse, renumbering, or insertion below 0013 is not a safe option.
+* The parent decision log already rejected the discovery proposal: D51 says the application-audit-detail bridge retains a manually emitted semantic event beside the row-change trigger, conflicts with the exactly-one trigger-chained mutation invariant, is unsuitable for future erasable PII responses, and leaves durable replay/migration numbering to a separate design (`tasks/decisions/DECISIONS-2026-12-03.md:72-73`). This review does not revive that proposal.
+
+## Why the existing audit-detail bridge is rejected
+
+1. **It is the wrong storage contract.** `audit_event` is append-only, hash-chained, tenant-visible audit history; its trigger overwrites tenant, actor, time, sequence, and hashes while serializing writers per tenant (`db/migrations/0003_audit.sql:12-25,38-74,104-136`). A replay cache needs a unique protocol namespace and an exact response record, not a second semantic audit event.
+2. **It compounds the existing audit-count conflict.** The role-grant controller already manually calls `app.audit()` after the insert (`apps/api/src/authz/authz.controller.ts:52-53,68-80`), while the row-change trigger independently emits `authz.row.insert`. The existing red-team proof expects one application event and one trigger row for the grant (`apps/api/test/isolation.redteam.test.ts:253-269`). Adding a replay-specific application event would add another event and would not be a valid way to meet P1's exact trigger-event contract. Trigger evidence must not be suppressed; replay storage must not be disguised as audit evidence.
+3. **It creates an erasure and exposure trap.** The audit ledger cannot be updated or deleted (`db/migrations/0003_audit.sql:61-74,120-136`), and the HTTP audit endpoint returns `detail` to callers allowed to read the ledger (`apps/api/src/audit/audit.controller.ts:7-15,27-46`). Migration 0011 exists because response-like row images in this permanent table previously retained names, dates of birth, and account subjects; it explicitly says personal values must not be copied into `audit_event` and defines erasure around that constraint (`db/migrations/0011_pii_redaction.sql:1-9,14-24,44-69`). A generic exact-response blob would eventually carry person/guardian/health data and could not honor future erasure.
+4. **Lookup is unbounded and semantically coupled to the chain.** The discovery bridge requires JSONB detail predicates for route/key/hash/response. The only dedicated audit index added by 0012 is for `authz.row.*` replay, because the fold deliberately ignores application events (`db/migrations/0012_authz_replay_setbased.sql:13-19,22-38`). A cache lookup over an ever-growing audit ledger has no unique protocol key, no bounded retention policy, and makes every replay payload part of chain, dump, anchor, and restore history.
+5. **It risks reconciliation ambiguity.** Authorization reconciliation uses only the six access-deciding tables and folds only `authz.row.*` events; application events are intentionally outside the state fold (`db/migrations/0010_authz_state.sql:3-16,205-235`; `db/migrations/0012_authz_replay_setbased.sql:13-19`). Replay metadata must remain outside the authorization state model. A new trigger on the replay table using `authz.row.*` would be actively wrong; a manual audit event would be another permanent ledger record without helping state reconciliation.
+
+## Existing non-audit durable storage assessment
+
+| Candidate | Why it cannot safely satisfy P1 replay |
+|---|---|
+| `role_grant` | It is the domain row being protected. Adding key/hash/response columns would mix protocol state into authorization state, alter its row image, affect the 0010/0011 trigger/reconciliation model, and make a replay record indistinguishable from a grant. Its existing RLS and grants are domain-specific (`db/migrations/0002_tenancy_identity_authz.sql:76-87,254-263`). |
+| `account` / `relationship` / `person` | These are identity or person-bearing domain tables, not a request cache. Reusing them would create or mutate unrelated domain data, violate the no-person gate, and expose replay data through existing authorization semantics (`db/migrations/0002_tenancy_identity_authz.sql:46-68,94-107,226-281`). |
+| `schema_migrations` | It is migration metadata created/updated by the migration runner; `ios_app` receives read-only access for readiness and is explicitly denied writes (`packages/db/src/migrate.ts:71-75,108-117`; `db/test/migrate.test.ts:152-173`). It has no tenant/account RLS namespace and must never hold request responses. |
+| `audit_event` | Durable, but rejected above: append-only audit exposure, permanent response retention, JSONB/unbounded lookup, and event-count/reconciliation conflict. |
+| PostgreSQL advisory locks alone | The existing audit trigger demonstrates transaction advisory locking for serialization (`db/migrations/0003_audit.sql:50-56`), but a lock is not durable response storage. It can serialize same-key requests only while a transaction is alive. |
+| Process memory | Lost on restart and cannot provide the required durable replay acceptance. The directive expressly rejects in-memory-only replay (`tasks/directives/P1-request-spine.md:35`). |
+
+The conclusion is negative but decisive: **there is no safe migration-free non-audit store in the frozen schema.**
+
+## Recommended minimal storage design
+
+Create one new table, provisionally `idempotency_replay`, in `0014_idempotency_replay.sql`. This is a design shape, not an implementation patch:
+
+* `tenant_id uuid not null` and `account_id uuid not null`, with a composite foreign key to the already tenant-scoped `account (tenant_id, id)` key established by migration 0005. Both values come from the verified `RequestContext`; neither comes from body, query, header, or an untrusted token claim.
+* `method text not null`, `route text not null`, and a bounded validated key representation. Persist a SHA-256 `key_digest bytea` rather than the caller's raw key; the digest is the key namespace and avoids retaining arbitrary caller text. The route is the canonical route template (for example `/v1/role-grants`), not an uncontrolled URL string.
+* `request_hash bytea not null` containing SHA-256 over the strictly parsed, canonical request body. Do not persist the raw request body.
+* `response_status smallint not null`, `response_content_type text not null`, and `response_body text not null`. `response_body` must remain serialized text, not JSONB, so replay does not parse and reserialize it; this preserves the exact successful response body. Add a bounded response-size check appropriate to the P1 role-grant response.
+* `created_at timestamptz not null default now()`; do not invent an expiry policy in P1. A future TTL/retention decision may add or use an expiry field, but it must not silently make keys reusable.
+* A primary/unique key over `(tenant_id, account_id, method, route, key_digest)`. The request hash is compared after the namespace lookup; it is not part of uniqueness, because same-key/different-body must reach the stable 409 `IDEMPOTENCY_CONFLICT` path.
+
+Required database posture:
+
+* `ios_owner` owns the table; enable **and force** RLS. The policy must require both `tenant_id = app.tenant_id()` and `account_id = app.account_id()` for app reads/inserts. This prevents a caller from replaying another account's response even inside the same tenant. The existing architecture requires forced RLS on every tenant table (`tasks/plans/24-MASTER-BUILD-PROMPT.md:20-24`; current examples at `db/migrations/0002_tenancy_identity_authz.sql:193-207`).
+* Grant `ios_app` only `SELECT, INSERT`; no app `UPDATE` or `DELETE`. A future retention worker must be separately designed and privileged. Do not grant the replay table to `ios_anchor` merely because the anchor/reconciler exists.
+* Do **not** attach the existing `authz_row_change` trigger. Migration 0010 deliberately attaches that trigger only to the six access-deciding tables (`db/migrations/0010_authz_state.sql:102-110`). The replay row is protocol metadata, not authorization state; it must not enter `authz_replay`, `authz_state_digest`, or `authz_state_diff`. Do not call `app.audit()` for the replay insert. The role-grant domain mutation retains its existing trigger evidence; the replay row is not an additional domain/audit event.
+
+## Transaction and concurrency contract
+
+For each write, after bounded-key and strict-body validation, run the entire operation inside the existing `TenantDb.run()` / canonical `withTenantTx` boundary. The current database module makes the pool private and supplies one transaction with transaction-local tenant/account settings (`apps/api/src/db/database.module.ts:8-19,59-67`). The durable flow should be:
+
+1. Derive verified tenant/account, canonical method/route, key digest, and parsed-body hash. Never use a tenant/account supplied by the request.
+2. Acquire a transaction advisory lock over the exact namespace `(tenant, account, method, route, key digest)`. The lock is a concurrency guard only; the unique table key remains the durable correctness constraint.
+3. Look up the replay row under the same RLS transaction. If present and `request_hash` matches, return the stored status/content type/body without touching the domain row. This remains the exact original response even if the created grant has subsequently been revoked; reconstructing the current grant would not be idempotent replay.
+4. If present with a different request hash, return HTTP 409 with the stable `IDEMPOTENCY_CONFLICT` code and make no domain or replay write.
+5. If absent, perform the domain write, construct the successful serialized response, and insert the complete replay row before commit. The domain row, trigger event, and replay row commit atomically.
+6. If authorization, validation, trigger, serialization, or any other part fails, roll back the transaction. No successful replay row is reserved, so the key can be retried. A same-key concurrent request waits on the transaction lock, then either replays the committed row or proceeds after a rollback.
+
+The P1 proof fixture should remain `POST /v1/role-grants`: it has no person columns in its request/response path. Do not use `POST /v1/relationships`; the current route carries person identifiers and its audit detail is explicitly person-bearing (`apps/api/src/authz/authz.controller.ts:115-128`). Revoke must receive its own idempotency namespace; it must not delete or rewrite the create replay row.
+
+## PII/classification and retention risks
+
+* The current role-grant response is non-person in content but includes `accountId`, an identity-linked identifier. Treat `account_id` and the generic `response_body` conservatively as personal/sensitive-capable storage before this table is reused by any future person-bearing route. Store only the body hash, not the raw request body or raw key.
+* The P2 plan requires a `field_classification` row for every personal-data column and requires classification to precede later data (`tasks/plans/18-BACKEND-PRODUCTION-BUILD.md:371-385,394-400`). The current frozen migrations do not yet provide that table. Therefore `0014` must not pretend to complete classification; the shifted classification migration must classify this table's response-bearing and identity-bearing columns before any P3/person route uses it. A future design may choose a narrower response envelope or a separate non-PII replay class, but that is an owner decision, not an assumption.
+* Exact response retention conflicts with future erasure if the body contains PII. The audit redaction design proves why permanent copies are dangerous (`db/migrations/0011_pii_redaction.sql:1-9,16-24`; `db/test/ledger-pii.test.ts:8-16,68-100`). Until consent/classification/retention exists, the table must be limited to the non-person P1 role-grant gate.
+* P1 must not silently apply a TTL. Retain-forever gives exact replay but creates unbounded growth; deleting keys too early makes a retried request eligible to create a second domain row. A later TTL decision must specify the client retry window, expiry comparison, deletion authority, index/cleanup schedule, and the explicit semantic that an expired key is reusable. Cleanup must not be an app request-path update/delete and must not invalidate a still-running transaction.
+* Route/response versioning must be deliberate. If the route's response schema changes while old rows remain, replay must still return the originally stored bytes; a route-version change should use a new canonical route namespace rather than reinterpret old bodies.
+
+## Migration, fingerprint, and restore impact
+
+1. **Migration allocation:** If the owner accepts durable P1 replay, reserve `0014_idempotency_replay.sql` as a new pre-consent migration. Record a reversible decision before creating it, then shift P2 to `0015`–`0017` (`consent`, `classification`, `retention`) and P3 to `0018`–`0021` (`person_extend`, `household`, `guardianship`, `custody`). Reconcile every later planned phase range in the master/plan documents in the same reviewed decision. Do not edit any applied migration or rewrite `schema_migrations`; the runner's checksum and out-of-order refusals are intentional (`packages/db/src/migrate.ts:78-105`). If the owner will not authorize the shift, the correct verdict is to defer durable P1 idempotency—not to claim the audit bridge or a zero-cost workaround.
+2. **Schema fingerprint:** The new RLS policies and table privileges will be inputs to schema fingerprint v2 because it includes policies and table grants (`db/migrations/0013_schema_fingerprint_v2.sql:58-119`). A post-0014 anchor/manifest must therefore be generated from the new schema; an old fingerprint must not be silently reused. The replay table itself is intentionally absent from the authz state fold because it is not one of the six access-deciding tables.
+3. **Restore checks:** The restore manifest already reads every public table and records counts/content digests (`scripts/restore-drill-check.ts:126-187`), and comparison checks source/restored counts, content, RLS, forced RLS, policies, audit triggers, and chain heads (`scripts/restore-drill-check.ts:193-219`). However, the explicit forced-RLS table allowlist is currently the eight-table `TENANT_TABLES` constant (`scripts/restore-drill-check.ts:42-44`). Implementation must extend that allowlist and its restore assertions for `idempotency_replay`; otherwise the table could be present in the digest while its RLS posture is not explicitly gated. Readiness will also require the new migration and checksum (`scripts/restore-drill-check.ts:222-234`). Reconciliation must remain unchanged and must not count replay rows as authorization rows.
+4. **Dump/restore semantics:** Replay records must survive a valid restore along with the domain row and trigger chain. A restore that loses replay rows must fail content-digest comparison even if the audit chain itself is intact. Conversely, replay rows are not audit events and must not be inserted into or used to repair the audit chain.
+
+## Open owner decision
+
+**OD-1 — Approve or reject a pre-consent P1 migration.**
+
+*Recommended: approve `0014_idempotency_replay.sql`, record the one-step shift of P2/P3 and all downstream planned migration ranges, then implement only the non-person role-grant slice under the table/transaction contract above.
+*Rejecting the migration means P1 cannot honestly meet its durable replay gate under the frozen schema. The only alternatives are to change the P1 contract or defer its acceptance; neither should be hidden as a “migration-free” audit solution.
+
+No implementation, migration file, test, database run, browser proof, or Git change is included in this review.
+
+**Skills:** Applied the P1 scan and the `code-reviewer`, `spec-driven-development`, `sql-queries`, and `test-driven-development` disciplines; review remained read-only and evidence-based, with no external research.
