@@ -11,7 +11,7 @@ export default tseslint.config(
   { ignores: ['**/node_modules/**', '**/dist/**', 'apps/web/**', '.reports/**', 'coverage/**'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
-    files: ['apps/api/**/*.ts', 'packages/**/*.ts', 'db/**/*.ts', 'scripts/**/*.ts'],
+    files: ['apps/api/**/*.ts', 'packages/**/*.ts', 'db/**/*.ts', 'scripts/**/*.ts', 'ops/e2e/**/*.ts', 'playwright.config.ts'],
     languageOptions: { ecmaVersion: 2023, globals: globals.node },
     linterOptions: { reportUnusedDisableDirectives: 'error' },
   },

@@ -22,18 +22,22 @@ const user = (over: Partial<User> = {}) => ({ access_token: 'tok', expired: fals
 const fakeManager = (getUser: () => Promise<User | null>) => {
   const signinRedirect = vi.fn(async () => undefined);
   const noop = () => undefined;
-  const manager: AuthManager = {
+  const accessTokenExpiredListeners = new Set<() => void>();
+  const addAccessTokenExpired = vi.fn((cb: () => void) => accessTokenExpiredListeners.add(cb));
+  const removeAccessTokenExpired = vi.fn((cb: () => void) => accessTokenExpiredListeners.delete(cb));
+  const events = { addUserLoaded: noop, removeUserLoaded: noop, addUserUnloaded: noop, removeUserUnloaded: noop, addSilentRenewError: noop, removeSilentRenewError: noop, addAccessTokenExpired, removeAccessTokenExpired };
+  const manager = {
     getUser,
     signinRedirect,
     signinRedirectCallback: vi.fn(),
     signoutRedirect: vi.fn(),
-    events: { addUserLoaded: noop, removeUserLoaded: noop, addUserUnloaded: noop, removeUserUnloaded: noop, addSilentRenewError: noop, removeSilentRenewError: noop },
-  };
-  return { manager, signinRedirect };
+    events,
+  } as AuthManager;
+  return { manager, signinRedirect, addAccessTokenExpired, removeAccessTokenExpired, emitAccessTokenExpired: () => accessTokenExpiredListeners.forEach((cb) => cb()) };
 };
 const renderGuarded = (config: AuthConfig, manager: AuthManager | undefined, url = '/students?term=2') => {
   const router = createMemoryRouter([{ path: '/students', element: <RequireAuth><p>Secret page</p></RequireAuth> }], { initialEntries: [url] });
-  render(<AuthProvider config={config} {...(manager ? { manager } : {})}><RouterProvider router={router} /></AuthProvider>);
+  return render(<AuthProvider config={config} {...(manager ? { manager } : {})}><RouterProvider router={router} /></AuthProvider>);
 };
 
 describe('RequireAuth (route guard)', () => {
@@ -58,6 +62,24 @@ describe('RequireAuth (route guard)', () => {
     renderGuarded(LIVE, manager);
     expect(await screen.findByText('Secret page')).toBeInTheDocument();
     expect(signinRedirect).not.toHaveBeenCalled();
+  });
+
+  it('redirects an authenticated route after accessTokenExpired and removes the listener on unmount', async () => {
+    const { manager, signinRedirect, addAccessTokenExpired, removeAccessTokenExpired, emitAccessTokenExpired } = fakeManager(async () => user());
+    const rendered = renderGuarded(LIVE, manager);
+    expect(await screen.findByText('Secret page')).toBeInTheDocument();
+    const listener = addAccessTokenExpired.mock.calls[0]?.[0];
+    expect(listener).toBeDefined();
+
+    emitAccessTokenExpired();
+    await waitFor(() => expect(signinRedirect).toHaveBeenCalledWith({ state: '/students?term=2' }));
+    expect(screen.queryByText('Secret page')).toBeNull();
+
+    rendered.unmount();
+    expect(removeAccessTokenExpired).toHaveBeenCalledWith(listener);
+    const redirectCount = signinRedirect.mock.calls.length;
+    emitAccessTokenExpired();
+    expect(signinRedirect).toHaveBeenCalledTimes(redirectCount);
   });
 
   it('shows an error (not the page) when the session cannot be read', async () => {

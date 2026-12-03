@@ -1,0 +1,54 @@
+
+Running 7 tests using 1 worker
+
+[1/7] [chromium] › ops/e2e/browser-signin.spec.ts:105:3 › S1 real browser sign-in › redirects to idp.localhost with code and PKCE
+[chromium] › ops/e2e/browser-signin.spec.ts:105:3 › S1 real browser sign-in › redirects to idp.localhost with code and PKCE
+ASSERT 1: actual SPA redirect -> idp.localhost, code + PKCE S256
+
+[2/7] [chromium] › ops/e2e/browser-signin.spec.ts:117:3 › S1 real browser sign-in › Keycloak login form is shown
+[chromium] › ops/e2e/browser-signin.spec.ts:117:3 › S1 real browser sign-in › Keycloak login form is shown
+ASSERT 2: real Keycloak credential form visible
+
+[3/7] [chromium] › ops/e2e/browser-signin.spec.ts:124:3 › S1 real browser sign-in › real credentials return through the SPA callback
+[chromium] › ops/e2e/browser-signin.spec.ts:124:3 › S1 real browser sign-in › real credentials return through the SPA callback
+ASSERT 3: credentials -> actual callback -> real Keycloak token exchange
+
+[4/7] [chromium] › ops/e2e/browser-signin.spec.ts:149:3 › S1 real browser sign-in › Overview renders the real GET /v1/me payload
+[chromium] › ops/e2e/browser-signin.spec.ts:149:3 › S1 real browser sign-in › Overview renders the real GET /v1/me payload
+ASSERT 4: Overview renders fixture identity from real GET /v1/me
+
+[5/7] [chromium] › ops/e2e/browser-signin.spec.ts:166:3 › S1 real browser sign-in › localStorage is empty of tokens and contamination is rejected
+[chromium] › ops/e2e/browser-signin.spec.ts:166:3 › S1 real browser sign-in › localStorage is empty of tokens and contamination is rejected
+NEGATIVE CONTROL: localStorage token contamination was rejected
+
+ASSERT 5: localStorage contains no access/refresh/id token
+
+[6/7] [chromium] › ops/e2e/browser-signin.spec.ts:181:3 › S1 real browser sign-in › sessionStorage contains no access refresh or id token
+[chromium] › ops/e2e/browser-signin.spec.ts:181:3 › S1 real browser sign-in › sessionStorage contains no access refresh or id token
+ASSERT 6: sessionStorage contains no access/refresh/id token
+
+[7/7] [chromium] › ops/e2e/browser-signin.spec.ts:187:3 › S1 real browser sign-in › expired token re-authenticates instead of blanking
+[chromium] › ops/e2e/browser-signin.spec.ts:187:3 › S1 real browser sign-in › expired token re-authenticates instead of blanking
+Expiry proof: awaiting genuine API expiry (15s interval)
+
+Expiry proof: awaiting genuine API expiry (15s interval)
+
+Expiry proof: awaiting genuine API expiry (15s interval)
+
+Expiry proof: awaiting genuine API expiry (15s interval)
+
+Expiry proof: awaiting genuine API expiry (15s interval)
+
+Expiry proof: awaiting genuine API expiry (15s interval)
+
+Expiry proof: awaiting genuine API expiry (15s interval)
+
+Expiry proof: awaiting genuine API expiry (15s interval)
+
+Expiry proof: awaiting genuine API expiry (1s interval)
+
+NEGATIVE CONTROL: genuine expired signed token -> API 401
+
+ASSERT 7: expired token -> real IdP reauthentication form, not a blank/guarded page
+
+  7 passed (2.1m)

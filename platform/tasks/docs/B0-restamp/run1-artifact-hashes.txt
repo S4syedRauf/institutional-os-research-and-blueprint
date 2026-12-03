@@ -1,0 +1,5 @@
+a388f8bd42ad7240cd58a0c09882a5cb12e36e7ff241906ebfb3c75cc7aec5dc  /home/ubuntu/institutionos-review/b0-restamp/run1-artifacts/browser/browser-evidence.json
+7fc0ce6d5288c6119496cd69dafa6d706cdf93a2f9f1380cb5133934df5b2c91  /home/ubuntu/institutionos-review/b0-restamp/run1-artifacts/browser/browser.json
+16d8339237f129c509a9bceb086edcc8cee2664a1eea198f20420aad7472af0e  /home/ubuntu/institutionos-review/b0-restamp/run1-artifacts/browser/live-trust-checks.json
+bc932cc3c5d19670f745051431475f442b1d9299bd92bbadddc86eab21c262cf  /home/ubuntu/institutionos-review/b0-restamp/run1-artifacts/unit/root.json
+16062c6822ca2bab02c893c612c4c667e3ff3496be75e50bb1d2bfdbb7dec1f7  /home/ubuntu/institutionos-review/b0-restamp/run1-artifacts/unit/web.json

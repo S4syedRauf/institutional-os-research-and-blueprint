@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-27T22:23:41.000Z",
-  "commit": "42713dcf6b536596aabcba8df172bc8e97cb4283",
+  "generatedAt": "2026-12-03T05:01:26.000Z",
+  "commit": "26f35b85aecd6f166cda9ed5d71f7e35cb5904e4",
   "totals": {
     "proven": 12,
     "failing": 0,
@@ -142,14 +142,21 @@
       "title": "Browser sign-in (OIDC code + PKCE)",
       "proof": "Unauthenticated user is redirected to the IdP, returns with a token and reaches a guarded page; no token in browser storage (IdP mocked in unit CI; live Keycloak in the T-1.2 compose job)",
       "status": "proven",
-      "matched": 4,
+      "matched": 11,
       "failed": 0,
-      "reason": "4 covering tests passed",
+      "reason": "4 mocked selectors and 7 live Chromium proofs passed",
       "evidence": [
         "apps/web/src/auth/auth.e2e.test.tsx > browser sign-in end to end (mocked IdP) unauthenticated → IdP redirect → token → guarded page renders with a Bearer token, and no token touches browser storage [passed]",
         "apps/web/src/auth/guard.test.tsx > RequireAuth (route guard) redirects an unauthenticated visitor to the IdP, remembering the requested page, and never renders it [passed]",
         "apps/web/src/auth/guard.test.tsx > browser storage rules (source level) auth and data-access code never touch localStorage and never use the retired ios.token key [passed]",
-        "apps/web/src/auth/guard.test.tsx > browser storage rules (source level) the sign-in page has no pseudo sign-in that just navigates to the console [passed]"
+        "apps/web/src/auth/guard.test.tsx > browser storage rules (source level) the sign-in page has no pseudo sign-in that just navigates to the console [passed]",
+        "ops/e2e/browser-signin.spec.ts > Keycloak login form is shown [passed] [live chromium]",
+        "ops/e2e/browser-signin.spec.ts > Overview renders the real GET /v1/me payload [passed] [live chromium]",
+        "ops/e2e/browser-signin.spec.ts > expired token re-authenticates instead of blanking [passed] [live chromium]",
+        "ops/e2e/browser-signin.spec.ts > localStorage is empty of tokens and contamination is rejected [passed] [live chromium]",
+        "ops/e2e/browser-signin.spec.ts > real credentials return through the SPA callback [passed] [live chromium]",
+        "ops/e2e/browser-signin.spec.ts > redirects to idp.localhost with code and PKCE [passed] [live chromium]",
+        "ops/e2e/browser-signin.spec.ts > sessionStorage contains no access refresh or id token [passed] [live chromium]"
       ]
     },
     {

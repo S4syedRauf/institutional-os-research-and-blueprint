@@ -1,0 +1,590 @@
+{
+  "version": 1,
+  "phase": "probe_uncommitted_before_commit",
+  "startedAt": "2026-12-03T04:31:50.265Z",
+  "completedAt": "2026-12-03T04:31:50.291Z",
+  "scratchDatabase": "ios_f02_restored_455740",
+  "tenantId": "00000000-0000-4000-8000-00000000d11a",
+  "manifestHeadSeq": 231,
+  "restoredHeadSeq": 231,
+  "expectationArgumentSeq": 231,
+  "expectedNextSeq": 232,
+  "probeInsert": {
+    "returnedSeq": 232,
+    "id": "254",
+    "tenantId": "00000000-0000-4000-8000-00000000d11a",
+    "actorId": "e050bbc7-4c1f-42cb-855c-6802b7900fb2"
+  },
+  "originalVisibleLatest": {
+    "seq": "99",
+    "tenant": "00000000-0000-4000-8000-00000000d11a"
+  },
+  "orderingObservation": {
+    "originalOrderReplay": {
+      "seq": "99",
+      "tenant": "00000000-0000-4000-8000-00000000d11a"
+    },
+    "qualifiedNumericOrder": {
+      "seq": "232",
+      "tenant": "00000000-0000-4000-8000-00000000d11a"
+    },
+    "projectedSeqType": "text",
+    "originalQueryPlan": [
+      {
+        "QUERY PLAN": [
+          {
+            "Plan": {
+              "Node Type": "Limit",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 8.58,
+              "Total Cost": 8.59,
+              "Plan Rows": 1,
+              "Plan Width": 64,
+              "Plans": [
+                {
+                  "Node Type": "Result",
+                  "Parent Relationship": "InitPlan",
+                  "Subplan Name": "InitPlan 1",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 0,
+                  "Total Cost": 0.26,
+                  "Plan Rows": 1,
+                  "Plan Width": 1
+                },
+                {
+                  "Node Type": "Sort",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Startup Cost": 8.32,
+                  "Total Cost": 8.33,
+                  "Plan Rows": 1,
+                  "Plan Width": 64,
+                  "Sort Key": [
+                    "((audit_event.seq)::text) DESC"
+                  ],
+                  "Plans": [
+                    {
+                      "Node Type": "Result",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Startup Cost": 0.27,
+                      "Total Cost": 8.31,
+                      "Plan Rows": 1,
+                      "Plan Width": 64,
+                      "One-Time Filter": "((NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid = '00000000-0000-4000-8000-00000000d11a'::uuid)",
+                      "Plans": [
+                        {
+                          "Node Type": "Index Scan",
+                          "Parent Relationship": "Outer",
+                          "Parallel Aware": false,
+                          "Async Capable": false,
+                          "Scan Direction": "Forward",
+                          "Index Name": "audit_event_tenant_id_seq_key",
+                          "Relation Name": "audit_event",
+                          "Alias": "audit_event",
+                          "Startup Cost": 0.27,
+                          "Total Cost": 8.3,
+                          "Plan Rows": 1,
+                          "Plan Width": 24,
+                          "Index Cond": "(tenant_id = '00000000-0000-4000-8000-00000000d11a'::uuid)",
+                          "Filter": "((actor_id = (NULLIF(current_setting('app.account_id'::text, true), ''::text))::uuid) OR (InitPlan 1).col1)"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "probeConnectionBeforeCommit": {
+    "database": "ios_f02_restored_455740",
+    "role": "ios_app",
+    "session_user": "ios_app",
+    "pid": 455775,
+    "tenant_setting": "00000000-0000-4000-8000-00000000d11a",
+    "actor_setting": null,
+    "account_setting": "e050bbc7-4c1f-42cb-855c-6802b7900fb2",
+    "tenant_function": "00000000-0000-4000-8000-00000000d11a",
+    "account_function": "e050bbc7-4c1f-42cb-855c-6802b7900fb2",
+    "snapshot": "2466910:2466910:",
+    "xid": "2466910",
+    "role_superuser": false,
+    "role_bypassrls": false
+  },
+  "observerConnection": {
+    "database": "ios_f02_restored_455740",
+    "role": "postgres",
+    "session_user": "postgres",
+    "pid": 455776,
+    "tenant_setting": null,
+    "actor_setting": null,
+    "account_setting": null,
+    "tenant_function": null,
+    "account_function": null,
+    "snapshot": "2466910:2466912:2466910",
+    "xid": null,
+    "role_superuser": true,
+    "role_bypassrls": true
+  },
+  "actorVisibleBeforeCommit": {
+    "includesOwnUncommittedProbeIfRlsPermits": true,
+    "perTenant": {
+      "00000000-0000-4000-8000-00000000d11a": {
+        "count": 232,
+        "maxSeq": 232
+      },
+      "00000000-0000-4000-8000-00000000d11b": {
+        "count": 0,
+        "maxSeq": null
+      }
+    }
+  },
+  "authoritativeCommittedPreProbe": {
+    "excludesUncommittedProbe": true,
+    "directTable": "public.audit_event",
+    "privilegedObserverConfirmed": true,
+    "perTenant": {
+      "00000000-0000-4000-8000-00000000d11a": {
+        "count": 231,
+        "maxSeq": 231
+      },
+      "00000000-0000-4000-8000-00000000d11b": {
+        "count": 22,
+        "maxSeq": 22
+      }
+    }
+  },
+  "sequenceCatalog": {
+    "auditEventSeqOwner": null,
+    "auditEventIdOwner": "public.audit_event_id_seq",
+    "auditEventOwnedObjects": [
+      {
+        "schema": "public",
+        "name": "audit_event_id_seq",
+        "oid": "4185074",
+        "lastValue": "254",
+        "ownedTable": "audit_event",
+        "ownedColumn": "id"
+      }
+    ],
+    "allDatabaseSequenceObjects": [
+      {
+        "schema": "public",
+        "name": "audit_event_id_seq",
+        "oid": "4185074",
+        "lastValue": "254",
+        "ownedTable": "audit_event",
+        "ownedColumn": "id"
+      }
+    ]
+  },
+  "selectedSyntheticAccount": {
+    "kind": "staff",
+    "roles": [
+      "group_admin"
+    ]
+  },
+  "clusterSessionsAtCapture": [
+    {
+      "pid": 455775,
+      "database": "ios_f02_restored_455740",
+      "role": "ios_app",
+      "state": "idle in transaction",
+      "xact_start": "2026-12-03 04:31:50.248798+00",
+      "backend_start": "2026-12-03 04:31:50.232071+00",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead"
+    },
+    {
+      "pid": 455776,
+      "database": "ios_f02_restored_455740",
+      "role": "postgres",
+      "state": "active",
+      "xact_start": "2026-12-03 04:31:50.286351+00",
+      "backend_start": "2026-12-03 04:31:50.241435+00",
+      "wait_event_type": null,
+      "wait_event": null
+    }
+  ],
+  "sharedRoleAttributesAtCapture": [
+    {
+      "oid": "208536",
+      "name": "ios_anchor",
+      "superuser": false,
+      "bypassrls": false,
+      "login": false,
+      "inherit": true
+    },
+    {
+      "oid": "16395",
+      "name": "ios_app",
+      "superuser": false,
+      "bypassrls": false,
+      "login": true,
+      "inherit": true
+    },
+    {
+      "oid": "16394",
+      "name": "ios_definer",
+      "superuser": false,
+      "bypassrls": true,
+      "login": false,
+      "inherit": true
+    },
+    {
+      "oid": "16393",
+      "name": "ios_owner",
+      "superuser": false,
+      "bypassrls": false,
+      "login": false,
+      "inherit": true
+    },
+    {
+      "oid": "10",
+      "name": "postgres",
+      "superuser": true,
+      "bypassrls": true,
+      "login": true,
+      "inherit": true
+    }
+  ],
+  "clusterEndpoint": {
+    "server_address": "::1/128",
+    "server_port": 5432,
+    "postmaster_start": "2026-11-26 23:57:31.961673+00"
+  },
+  "probeAndObserverLocksAtCapture": [
+    {
+      "pid": 455775,
+      "locktype": "advisory",
+      "mode": "ExclusiveLock",
+      "granted": true,
+      "relation": null,
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": "3736574285",
+      "objid": "1430007883",
+      "objsubid": 1
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185135",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185133",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185131",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185167",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185151",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185066",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185103",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "2677",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185163",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185139",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185137",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "4185032",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "2965",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "1260",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "2964",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "2676",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "12000",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "RowExclusiveLock",
+      "granted": true,
+      "relation": "4185074",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "RowExclusiveLock",
+      "granted": true,
+      "relation": "4185032",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "RowShareLock",
+      "granted": true,
+      "relation": "4185161",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "RowShareLock",
+      "granted": true,
+      "relation": "4185159",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "relation",
+      "mode": "RowShareLock",
+      "granted": true,
+      "relation": "4185118",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "transactionid",
+      "mode": "ExclusiveLock",
+      "granted": true,
+      "relation": null,
+      "virtualxid": null,
+      "transactionid": "2466910",
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455775,
+      "locktype": "virtualxid",
+      "mode": "ExclusiveLock",
+      "granted": true,
+      "relation": null,
+      "virtualxid": "30/5462",
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455776,
+      "locktype": "relation",
+      "mode": "AccessShareLock",
+      "granted": true,
+      "relation": "12073",
+      "virtualxid": null,
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    },
+    {
+      "pid": 455776,
+      "locktype": "virtualxid",
+      "mode": "ExclusiveLock",
+      "granted": true,
+      "relation": null,
+      "virtualxid": "46/4647",
+      "transactionid": null,
+      "classid": null,
+      "objid": null,
+      "objsubid": null
+    }
+  ]
+}

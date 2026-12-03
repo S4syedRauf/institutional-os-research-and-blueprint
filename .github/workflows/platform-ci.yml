@@ -2,9 +2,18 @@ name: platform-ci
 
 on:
   push:
+    branches: [main]
     paths: ['platform/**', '.github/workflows/platform-ci.yml']
   pull_request:
     paths: ['platform/**', '.github/workflows/platform-ci.yml']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   test:
@@ -51,9 +60,28 @@ jobs:
           sudo apt-get install -y -qq postgresql-client-17
           pg_dump --version
       - name: "Tests (db - Gate 0 tenant-isolation negative tests; web - data rules, pages, Spike conformance)"
-        run: pnpm test
+        run: |
+          # Same tests, one execution each, with raw reporters for S1. Preserve
+          # every failure; still run web if root fails so browser proof can be
+          # reported independently of the disclosed pre-existing drill failure.
+          set +e
+          mkdir -p .reports
+          pnpm test:db --reporter=default --reporter=json --outputFile=.reports/root.json
+          root_status=$?
+          pnpm test:web --reporter=default --reporter=json --outputFile=../../.reports/web.json
+          web_status=$?
+          echo "UNIT EXIT STATUS: root=$root_status web=$web_status"
+          test "$root_status" = 0 && test "$web_status" = 0
       - name: "Trust checklist (generated from the test reports; a check without a covering test is 'unverified')"
         run: pnpm trust:report
+      - name: "Unit reports for the real-browser trust evidence (same CI run only)"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-reports
+          path: |
+            platform/.reports/root.json
+            platform/.reports/web.json
       - name: "Trust report must equal the committed file (never stale, never hand-edited)"
         run: |
           git add -N apps/web/src/generated/trust-checks.json
@@ -75,6 +103,19 @@ jobs:
         working-directory: platform
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: platform/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: platform/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: "S1 Chromium install (CI only; no sandbox browser claim)"
+        run: pnpm exec playwright install --with-deps chromium
       - name: "Map idp.localhost to loopback (the issuer URL must be identical for the browser, the API container and this runner)"
         run: echo "127.0.0.1 idp.localhost" | sudo tee -a /etc/hosts
       - name: "Coolify compose parses (docker compose config; NOT a deployment)"
@@ -147,6 +188,61 @@ jobs:
           docker compose exec -T web sh -c 'grep -rl "idp.localhost:8081/realms/ios" /usr/share/nginx/html/assets | head -1'
       - name: "Real sign-in against Keycloak, then the API accepts the real token (ops/e2e/login-flow.py)"
         run: python3 ops/e2e/login-flow.py
+      - name: "S1 real Chromium SPA sign-in (seven assertions and both negative controls)"
+        run: |
+          set -euo pipefail
+          mkdir -p .reports
+          pnpm exec playwright test | tee .reports/browser-job.log
+      - name: "Stamp genuine Playwright evidence with CI source and code digest"
+        env:
+          IOS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: pnpm exec tsx scripts/browser-evidence.ts .reports/browser.json --out=.reports/browser-evidence.json
+      - name: "Wait for this run's unit reports (jobs stay independent; browser still runs if unit CI fails)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact_id=""
+          for attempt in $(seq 1 60); do
+            artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "unit-test-reports" and .expired == false) | .id' | head -1)
+            [ -n "$artifact_id" ] && break
+            if [ $((attempt % 5)) = 0 ]; then echo "Waiting for this CI run's unit-test-reports ($attempt/60)"; fi
+            sleep 3
+          done
+          test -n "$artifact_id"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > /tmp/unit-reports.zip
+          unzip -o /tmp/unit-reports.zip -d .reports
+          test -s .reports/root.json
+          test -s .reports/web.json
+      - name: "Trust report consumes the real browser run; browser-signin must be proven"
+        run: |
+          set -euo pipefail
+          # Let stabilise retain genuine committed metadata only if all verdicts
+          # and evidence are identical; failures still change the report and diff.
+          cp apps/web/src/generated/trust-checks.json .reports/live-trust-checks.json
+          pnpm exec tsx scripts/trust-report.ts .reports/root.json .reports/web.json --browser=.reports/browser-evidence.json --out=.reports/live-trust-checks.json | tee .reports/live-trust-report.log
+          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(".reports/live-trust-checks.json")); const c=r.checks.find(c=>c.id==="browser-signin"); if(c?.status!=="proven") throw Error("browser-signin lacks passing live evidence"); console.log(`ACCEPTANCE: browser-signin = ${c.status}; ${c.matched} covering tests`);'
+          # Bootstrap the first genuine evidence in CI; then commit its artifact, not an invented status.
+          # Once that envelope is tracked, BOTH unit CI and fresh live CI must reproduce the committed verdict.
+          if git ls-files --error-unmatch ops/e2e/evidence/browser-signin.json >/dev/null 2>&1; then
+            cp .reports/live-trust-checks.json apps/web/src/generated/trust-checks.json
+            git diff --exit-code -- apps/web/src/generated/trust-checks.json
+            echo "ASSERT OK: fresh live trust report equals committed report"
+          else
+            echo "FIRST LIVE PROOF: commit the genuine CI artifact and regenerate before declaring S1 Done"
+          fi
+      - name: "S1 raw browser and trust acceptance artifacts (green or red)"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-signin-proof
+          path: |
+            platform/.reports/browser.json
+            platform/.reports/browser-job.log
+            platform/.reports/browser-evidence.json
+            platform/.reports/live-trust-checks.json
+            platform/.reports/live-trust-report.log
+            platform/.reports/browser-output
       - name: "Readiness tells the truth when the database goes away (and recovers)"
         run: |
           set -eu

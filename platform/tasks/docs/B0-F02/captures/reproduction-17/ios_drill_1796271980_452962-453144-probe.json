@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "phase": "probe_uncommitted_before_commit",
+  "startedAt": "2026-12-03T04:26:23.268Z",
+  "completedAt": "2026-12-03T04:26:23.288Z",
+  "scratchDatabase": "ios_drill_1796271980_452962",
+  "tenantId": "00000000-0000-4000-8000-00000000d11a",
+  "manifestHeadSeq": 231,
+  "restoredHeadSeq": 231,
+  "expectationArgumentSeq": 231,
+  "expectedNextSeq": 232,
+  "probeInsert": {
+    "returnedSeq": 232,
+    "id": "254",
+    "tenantId": "00000000-0000-4000-8000-00000000d11a",
+    "actorId": "0137b4d6-f66e-46be-a675-6f19b24335b8"
+  },
+  "originalVisibleLatest": {
+    "seq": "99",
+    "tenant": "00000000-0000-4000-8000-00000000d11a"
+  },
+  "probeConnectionBeforeCommit": {
+    "database": "ios_drill_1796271980_452962",
+    "role": "ios_app",
+    "session_user": "ios_app",
+    "pid": 453159,
+    "tenant_setting": "00000000-0000-4000-8000-00000000d11a",
+    "actor_setting": null,
+    "account_setting": "0137b4d6-f66e-46be-a675-6f19b24335b8",
+    "tenant_function": "00000000-0000-4000-8000-00000000d11a",
+    "account_function": "0137b4d6-f66e-46be-a675-6f19b24335b8",
+    "snapshot": "2463111:2463111:",
+    "xid": "2463111",
+    "role_superuser": false,
+    "role_bypassrls": false
+  },
+  "observerConnection": {
+    "database": "ios_drill_1796271980_452962",
+    "role": "postgres",
+    "session_user": "postgres",
+    "pid": 453160,
+    "tenant_setting": null,
+    "actor_setting": null,
+    "account_setting": null,
+    "tenant_function": null,
+    "account_function": null,
+    "snapshot": "2463111:2463111:",
+    "xid": null,
+    "role_superuser": true,
+    "role_bypassrls": true
+  },
+  "actorVisibleBeforeCommit": {
+    "includesOwnUncommittedProbeIfRlsPermits": true,
+    "perTenant": {
+      "00000000-0000-4000-8000-00000000d11a": {
+        "count": 232,
+        "maxSeq": 232
+      },
+      "00000000-0000-4000-8000-00000000d11b": {
+        "count": 0,
+        "maxSeq": null
+      }
+    }
+  },
+  "authoritativeCommittedPreProbe": {
+    "excludesUncommittedProbe": true,
+    "directTable": "public.audit_event",
+    "privilegedObserverConfirmed": true,
+    "perTenant": {
+      "00000000-0000-4000-8000-00000000d11a": {
+        "count": 231,
+        "maxSeq": 231
+      },
+      "00000000-0000-4000-8000-00000000d11b": {
+        "count": 22,
+        "maxSeq": 22
+      }
+    }
+  },
+  "sequenceCatalog": {
+    "auditEventSeqOwner": null,
+    "auditEventIdOwner": "public.audit_event_id_seq",
+    "auditEventOwnedObjects": [
+      {
+        "schema": "public",
+        "name": "audit_event_id_seq",
+        "oid": "4145462",
+        "lastValue": "254",
+        "ownedTable": "audit_event",
+        "ownedColumn": "id"
+      }
+    ],
+    "allDatabaseSequenceObjects": [
+      {
+        "schema": "public",
+        "name": "audit_event_id_seq",
+        "oid": "4145462",
+        "lastValue": "254",
+        "ownedTable": "audit_event",
+        "ownedColumn": "id"
+      }
+    ]
+  },
+  "selectedSyntheticAccount": {
+    "kind": "staff",
+    "roles": [
+      "group_admin"
+    ]
+  },
+  "clusterSessionsAtCapture": [
+    {
+      "pid": 453159,
+      "database": "ios_drill_1796271980_452962",
+      "role": "ios_app",
+      "state": "idle in transaction",
+      "xact_start": "2026-12-03 04:26:23.254612+00",
+      "backend_start": "2026-12-03 04:26:23.233332+00",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead"
+    },
+    {
+      "pid": 453160,
+      "database": "ios_drill_1796271980_452962",
+      "role": "postgres",
+      "state": "active",
+      "xact_start": "2026-12-03 04:26:23.285353+00",
+      "backend_start": "2026-12-03 04:26:23.243233+00",
+      "wait_event_type": null,
+      "wait_event": null
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "run": 47037176400,
+  "source": "c963c1d2ffe36c0e17ddcf5ddd5d7e95feb1db11",
+  "conclusion": "failure",
+  "jobs": {
+    "test": "failure",
+    "compose-e2e": "success"
+  },
+  "losslessVerified": true,
+  "archiveSha256": "c5db623daddfbb761b09391ad879e9a6456edea6a38f67e3741886453d4b6f5a",
+  "files": [
+    {
+      "path": "acceptance-excerpt.log",
+      "bytes": 24039,
+      "sha256": "2676c3451f81134c0a577823220e583bc08c66b2583609c03f929155885ba407"
+    },
+    {
+      "path": "artifacts/browser-signin-proof/browser-evidence.json",
+      "bytes": 333672,
+      "sha256": "535968cc075a845b9268bd57c5f5aa7f71e6340b8c285c9a59951169efa91afe"
+    },
+    {
+      "path": "artifacts/browser-signin-proof/browser-job.log",
+      "bytes": 3048,
+      "sha256": "fda4dc419ef6901c8b828a3dc58e43365104c6543ac25ef4dffa1b36b38d40f3"
+    },
+    {
+      "path": "artifacts/browser-signin-proof/browser.json",
+      "bytes": 330330,
+      "sha256": "f2d86a87403484e4ded393985f9f14987502e51bd3967f3d5d6c818c7a892567"
+    },
+    {
+      "path": "artifacts/browser-signin-proof/live-trust-checks.json",
+      "bytes": 23734,
+      "sha256": "1e7f3c54ab0656a99209d8bedf90b47f4593862ec4ae29f7e456cfceeaf0199d"
+    },
+    {
+      "path": "artifacts/browser-signin-proof/live-trust-report.log",
+      "bytes": 975,
+      "sha256": "0db57912bd3339154d645002085d00aff82752d3ffc637a2d3595f8adb24dd69"
+    },
+    {
+      "path": "artifacts/compose-logs/compose.log",
+      "bytes": 28189,
+      "sha256": "2bde05c02c5ff53e4dd64efb0dd14849b8be1eafd6a66e62f993748e49cbf2d7"
+    },
+    {
+      "path": "artifacts/unit-test-reports/root.json",
+      "bytes": 100183,
+      "sha256": "458cbbb32ade56a476b7a085dcdec4b8ddbc4d99085744b072a24ec4ecf2a5c4"
+    },
+    {
+      "path": "artifacts/unit-test-reports/web.json",
+      "bytes": 26210,
+      "sha256": "e67b181258c1767f4074fae882a45cd92b009438efdc2bc5dc32c6ecfc946d55"
+    },
+    {
+      "path": "diagnostic-probe-capture.json",
+      "bytes": 9832,
+      "sha256": "ae8e1188b8ffbd05c271ee7c684ef072bf8f24f3efb884575ac83f8a2c4b4ecc"
+    },
+    {
+      "path": "id.txt",
+      "bytes": 12,
+      "sha256": "e92656a7e88d80da799a2da6d64bd72f5cd65e7a9c0548dc6e3cb399469bfefb"
+    },
+    {
+      "path": "job.log",
+      "bytes": 436698,
+      "sha256": "d9ae56d295a0a34be6a37458ec2f966dc497db91a8bddaf4d2a9756f787c2992"
+    },
+    {
+      "path": "jobs.json",
+      "bytes": 11570,
+      "sha256": "524daf20d049729c3f350d94d372ec9b179f3b65232a0c1c034fa1c1f27a50fe"
+    },
+    {
+      "path": "log-error.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "result.json",
+      "bytes": 248,
+      "sha256": "03aa3ebb6d2e1e39cc1efdc2950d048d338317ddded913836c5611855d5ad978"
+    },
+    {
+      "path": "watch.log",
+      "bytes": 25015,
+      "sha256": "80943b298f2b676b216cf75caa7f3d33968b8cc4bdc7a59a9d6cde61f68f9ca3"
+    }
+  ]
+}

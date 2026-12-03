@@ -1,0 +1,12 @@
+FILE: /home/runner/work/institutional-os-research-and-blueprint/institutional-os-research-and-blueprint/platform/db/test/restore-drill.test.ts
+TEST: restore drill a restore from a dump older than the anchor fails the anchor check until the rollback is acknowledged
+STATUS: failed
+  check failed: audit_probe_failed:probe seq 99, expected 232: the chain did not continue (db ios_drill_1796247540_15079, role ios_app, context , tenant 00000000-0000-4000-8000-00000000d11a, the visible row's tenant 00000000-0000-4000-8000-00000000d11a: 0 rows, max seq 0; note the diagnostic runs after commit, so its GUC context is empty)
+DRILL CHECK FAILED [audit_probe_failed:probe seq 99, expected 232: the chain did not continue (db ios_drill_1796247540_15079, role ios_app, context , tenant 00000000-0000-4000-8000-00000000d11a, the visible row's tenant 00000000-0000-4000-8000-00000000d11a: 0 rows, max seq 0; note the diagnostic runs after commit, so its GUC context is empty)]: 1 check(s) failed; details in /tmp/ios-drill-test-VRdW8b/anchor-after.json
+: expected 3 to be +0 // Object.is equality
+    at /home/runner/work/institutional-os-research-and-blueprint/institutional-os-research-and-blueprint/platform/db/test/restore-drill.test.ts:333:42
+    at step (/home/runner/work/institutional-os-research-and-blueprint/institutional-os-research-and-blueprint/platform/db/test/restore-drill.test.ts:189:23)
+    at Object.<anonymous> (/home/runner/work/institutional-os-research-and-blueprint/institutional-os-research-and-blueprint/platform/db/test/restore-drill.test.ts:130:20)
+    at asyncGeneratorStep (/home/runner/work/institutional-os-research-and-blueprint/institutional-os-research-and-blueprint/platform/db/test/restore-drill.test.ts:23:28)
+    at _next (/home/runner/work/institutional-os-research-and-blueprint/institutional-os-research-and-blueprint/platform/db/test/restore-drill.test.ts:38:17)
+    at processTicksAndRejections (node:internal/process/task_queues:103:5)

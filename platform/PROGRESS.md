@@ -1,13 +1,13 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-01T16:48:10Z
-Updated by: step S0
+Last updated: 2026-12-03T05:28:00Z
+Updated by: P0 in progress under newly authorized continuous P0–P13 master build
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last update: 11384e8dff3163d2a3a54588f223e10f1ee25ff2 (verified main bootstrap; this subsequent S0 ledger-only closure is explicitly recorded below, not unexplained implementation drift)
+HEAD at last verified CI: 8a22a5467d0e143d1f5baec298605e4cfdaf0216 (run47040839525 SUCCESS, both jobs SUCCESS; preceding genuine re-stampdf42e39/run47040641810 also SUCCESS. Ten serial unchanged-code full suites now proven; final documentation-head and integration/main verification pending)
 
 ## Programme contract
 
-The owner's latest instruction is to execute **S0 only**, following the one-step charter in `15-THE-PROMPT.md`, lines 49–501. The uploaded `12-VERIFIED-STATUS-AND-PLAN.md` is the findings reference; `pasted_content_11.txt` is an earlier parallel-lane execution prompt, not permission to run multiple steps in this S0 session. The one-step charter controls execution and Git branch naming. The exact `ios-step` workflow and reference documents are packaged in the user-delivered skill.
+Latest owner authority is `tasks/plans/24-MASTER-BUILD-PROMPT.md`, with `25-TECHNICAL-ARCHITECTURE-GUIDE.md`; plan18 supplies deeper schema context. Execute P0–P13 continuously in order, prove each phase gate, merge only when every job is green, then proceed without another owner-approval stop. This explicitly supersedes authorization23's diagnosis-only/no-fix/merge hold and old no-B1 boundary. Preserve all past verdicts. P0 is IN PROGRESS on step/P0-restore-probe, which was created from main and fast-forward-imported prerequisite00c6720 without rewriting history. No phase completion or main integration is claimed on this feature branch. Never rerun red CI for luck, edit immutable trust/checks.json/applied migrations, weaken tests or hand-edit generated evidence. B0-F01 remains parked unless separately needed; its established CI-root workaround is retained.
 
 This file is the authoritative programme ledger. The previous ledger at `tasks/PROGRESS.md` and the historical CHANGELOG entries are retained unchanged as history; their old next-task instructions do not override this charter. The accepted baseline above subsumes all prior main commits through f856996; no earlier phase is being re-audited.
 
@@ -15,7 +15,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 | Gate | Status | Evidence | Blocking |
 |---|---|---|---|
-| 0 Trust Spine | Partial | Accepted baseline f856996; baseline CI 46085211473; `pnpm test` in S0: root 270 passed / 26 files, web 77 passed / 12 files | S1 real browser auth; S2 drill isolation/plausibility; S3 supply chain/version consolidation; S4 documentation counts; S5 exit declaration |
+| 0 Trust Spine | Partial | P0 numeric correction/regression, genuine re-stamp and ten serial unchanged-code283/78 full suites proven; CI47040641810/47040839525 both jobs green | Final documentation-head CI and integration/main verification pending. Wider S2 plausibility, S3–S5 and operational hardening remain unproven, not silently certified; master P0–P13 controls progression. |
 | 1 Replace the register | Not started | Owner's charter baseline and S13–S17 catalogue | Gate 0 and the S6–S12 prerequisites; first domain step must be S13 |
 | 2 Win the office | Not started | Owner's S6–S12 catalogue; synthetic anchor mechanism is not operational closure | Gate 0; owner authorization before S6 |
 | 3 Win the money | Not started | Owner's S18–S22 catalogue | Gate 2 and S16 |
@@ -24,15 +24,28 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-S0 — Environment probe and programme bootstrap (owner decision required: yes; Done, awaiting owner authorization to change Next step to S1).
+P0 — finish final documentation-head CI and green-only integration/main verification; then begin P1 without another approval stop. Directive: `tasks/directives/P0-restore-probe.md`; new audit `tasks/audits/P0-RESTORE-CLOSURE-2026-12-03.md` pastes ALL10counted results. At8a22a54 each run passes root283/web78/0failed/0skipped, trust12/0/3/browserproven11, exits0/0/0,323non-doc hashes plus harness unchanged. Genuine re-stamp and harness-head CI both jobs green. First harness preflight failed before tests and was preserved/corrected before run1, not counted. No migration. Specific S2 no-op/plausibility control and wider production hardening stay unproven; new invalid readiness-duration observationP0-F03 is parked for P12, not concealed.
 
-Do not execute S1 in this run. S0 is closed. Ask the owner to authorize changing this field to S1 — Real browser authentication; do not change it or execute S1 without that instruction.
+Genuine P0 source CI47039584685 now supplies passing root283/web78 reports and Chromium7/7 at corrected digestd064044c…; unit job correctly rejected old cached browser digest at equality. Exact CI envelope copied byte-for-byte and trust regenerated only via existing generator at recorded CI root;12/0/3, browser proven11matches, replay identical. Post-import full local root283/web78,typecheck0/lint0 passed; new-head CI/ten-run/integration gates remain open. Skills scan128/20APPLY/108NOTAPPLICABLE and conflicts are in tasks/docs/P0/SKILL-SCAN-2026-12-03.md. This is an in-progress branch record, not a completed phase on main.
+
+Later05:25Z receipt: new-head CI and ten-run gates above are now proven, superseding only that pending status. Raw lossless archive `tasks/docs/P0/P0-ten-run-and-green-CI.tar.gz` includes both green CI runs, every numbered report/log/exit, post-import verification and failed preflight. Historical source/diagnosis failures remain failures. Integration/main gates still open; the branch is not yet a completed phase on main.
+
+The following paragraphs and prior step rows preserve earlier authorization23/re-stamp history; their old stop/hold wording does not override master24. Immutable previous diagnosis audit is `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`.
+
+Diagnostic sourcec963c1d is pushed. Genuine CI47037176400: test failure(root282pass/1fail, web78pass), compose-e2e success(Chromium7/7,bothcontrols,live trust12/0/3,equalitypassed). CI additionally reproduces the same pre-COMMIT triple/INSERT232/read99 in scratchios_f02_restored_10981. Immutable selectors do not cover the supplemental new regression; trust green is not full-suite green. No cached output import/re-stamp or fix claimed. This ledger is a declared docs-only evidence follow-up; its own CI is recorded separately in PR4/final handoff. Main66c8f8d/merge hold unchanged.
+
+The owner authorized the genuine two-run re-stamp cycle on 2026-12-03 local time. Run #1 `46970913224` failed the unit trust-diff gate with stale committed-envelope evidence; the separate compose-e2e job reached its fresh artifact and passed. Run #2 `46972810296` passed both jobs and both equality gates. There was exactly one PR run for its SHA, no push run and no cancelled duplicate; cancellation was therefore not exercised. The corrected disposable trigger experiment is proven by run `46974374755`: zero runs before PR, one successful PR run afterward on the same SHA; PR #5 closed unmerged and branch deleted. Final documentation evidence is `tasks/audits/B0-RESTAMP-MORNING-REPORT-2026-12-03.md`, with raw records under `tasks/docs/B0-restamp/`. Do not merge until the owner explicitly lifts the hold, and do not start B1. Parked generator portability is `tasks/follow-ups/B0-F01-trust-report-portability.md`; do not implement it within this cycle.
+
+Later documentation run `46976217252` failed `test` and `compose-e2e` equality gates: the uploaded root report has the unchanged acknowledged-rollback test failing with audit probe seq 99/expected 232 at `db/test/restore-drill.test.ts:333:42`. Initial suite 281/78 passed; the workflow's existing trust-report execution produced 280 passed / 1 failed. Browser digest is unchanged, all 7 live proofs pass, and live trust is honestly 10 proven / 2 failing / 3 unverified. No manual rerun, generated-output replacement or S2 repair occurred. B0-F02 is `tasks/follow-ups/B0-F02-restore-audit-probe.md`; this is not the old timing failure and its cause is UNKNOWN. The following incident-record commit's CI is recorded separately in PR #4, never inferred from the watcher exit code.
 
 ## Step log
 
 | Step | Title | Status | Commit | Acceptance command | Evidence |
 |---|---|---|---|---|---|
 | S0 | Environment probe and programme bootstrap | Done | `11384e8dff3163d2a3a54588f223e10f1ee25ff2` (PR #1 main commit; source branch `dc2c12a`) | `test -s PROGRESS.md` plus the eight bootstrap assertions pasted in the S0 PR; `pnpm typecheck && pnpm lint && pnpm test`; `pnpm trust:report` and generated-report diff | Pre-change ledger assertion exit 1; baseline root 270 / web 77 passed; probes below; acceptance 8/8; typecheck/lint/test exit 0; trust/diff exit 0; PR #1 merged; main CI 46694773355 success (test + compose-e2e) |
+| S1 | Real browser authentication (T-1.5) | Partial | `b4229f8` live-proof implementation; `8730004` workflow re-stamp source; `5c4b182` genuine output import | `pnpm exec playwright test` in compose CI; seven assertions and both controls; unchanged selectors; full suite and committed-report equality | Run 46972810296: test success, compose-e2e success, root 281 / web 78, Chromium 7/7, browser-signin proven 11 matches, both equality gates green. Proven on the branch, not placed on main; PR #4 merge held. Earlier failed runs remain below. |
+| B0 re-stamp | S1b workflow, genuine evidence refresh and main reconciliation | Partial | `8730004a510937d5e5c4fc7d439d7838fe0c2e7b`; `5c4b1822e8177d664d7aceadbb76eb93beed1032` | Exact two-workflow delta; genuine CI artifact assessment; byte-identical regeneration; both jobs green; corrected branch-trigger proof; merge/main CI only after owner lifts hold | Run #1 46970913224: stale digest rejected in unit diff, fresh compose proof passed. Run #2 46972810296 fully green, one PR run and no cancelled duplicate. Immutable manifest hash unchanged; generator replay uses unchanged CI-root inputs. Main reconciliation held; no S2–S5 closure or B1 claimed. |
+| P0 | Correct restored numeric ordering and prove unchanged-code stability | Partial: acceptance proven, integration pending | correction26f35b8; genuine importdf42e39; streak8a22a54 | Real restored regression; full suites10serial; genuine browser/trust12/0/3; all-green CI then main | Root283/web78 each run1–10, zero failed/skipped,323non-doc hashes unchanged; CI47040641810/47040839525 both jobs green; final docs/main gate pending. No wider production verdict. |
 
 ## S0 plan (declared file scope)
 
@@ -151,3 +164,68 @@ main CI 46694773355: completed / success
 The commit containing this closure is a declared S0 ledger/CHANGELOG-only follow-up on `step/S0-ledger-closure`; its hash is obtained with `git log -1 --format=%H -- PROGRESS.md` after merge. The header records the last verified main snapshot, not the impossible self-referential hash of this file's own commit. This explicit follow-up is part of S0 history, not an unrecorded feature change.
 
 No next step is authorized by this closure. The Next step field remains S0 pending the owner's explicit S1 instruction. Gate 0 remains Partial.
+
+## S1 authorization and blocked baseline — 2026-12-01
+
+The S0 closure above describes the completed S0 run, not the subsequently authorized S1 run. S0 closure PR #2 merged to `66c8f8d1b81e16aa3f34c164daa0781f6fb4283c`; main CI https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46697160494 passed. S1's first commit `b123562a546df0186e7270d5900ddd96324e9c6a` changed exactly one Next step line, as instructed, and was pushed in PR https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/3.
+
+The untouched local baseline passed 270 root tests / 26 files and 77 web tests / 12 files. The local clean-tree gate passed all eight steps, including full suite and identical trust generation. But the authorization push run https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46698959792 failed: during `pnpm trust:report`, `db/test/restore-drill.test.ts > restore drill happy path: dump, restore into an empty database, every check holds` was recorded as failed. The generated-report diff therefore failed rather than hiding the failure. The same push's compose-e2e passed. The independently triggered PR run https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46698983628 passed both jobs; it was not a manual rerun and does not erase the failed push run.
+
+```text
+VERIFY OK: 8 steps, b123562
+push CI 46698959792: completed / failure
+PR CI 46698983628: completed / success
+"proven": 10,
+"failing": 2,
+"unverified": 3
+db/test/restore-drill.test.ts > restore drill happy path: dump, restore into an empty database, every check holds [failed]
+```
+
+The two failing trust checks are restore-drill and authz-state-integrity, both covered by that same failed test. The full push CI log does not expose the underlying exception from the JSON-only trust test rerun; its exact cause is UNKNOWN. This is not a new diagnosis of F-A4-3. No test was rerun, skipped, weakened or repaired. No trust selector or generated report was changed to hide the failure.
+
+**Stop condition:** charter Phase 2 and Section 10 require stopping on an already-red test baseline. S1 implementation, Playwright dependency, seven browser assertions and browser-signin live-proof wiring are therefore not started. Docker remains unavailable; no local browser verification is claimed. The current browser-signin proven status still rests on the existing mocked/unit evidence and is not S1 acceptance.
+
+**Owner decision:** instruct how to handle the failed existing restore-drill baseline before resuming S1. Do not silently reorder into S2 or treat the companion green run as a flake closure.
+
+This is a declared PROGRESS/CHANGELOG-only blocked-state follow-up within S1, on the same authorization PR. Its own hash is obtained with `git log -1 --format=%H -- PROGRESS.md`; the header records verified main, not a self-referential hash. PR #3 remains unmerged pending the owner decision.
+
+## S1 resumed by the latest owner instruction
+
+The owner reauthorized executing S1 after receiving the blocked report. Renewed authorization commit `b443bb1` changes exactly one Next step line and was pushed before S1 implementation. Earlier Blocked entries above are historical, not a refusal to follow the latest instruction. The renewed local baseline passed 270 root / 77 web tests; authorization push CI 46701770453 passed, while companion PR CI 46701782925 failed the existing restore-drill timing assertion `dumpMs > 0` with `dumpMs = 0`. No drill test or implementation was changed; no flake closure is claimed.
+
+S1 continues from the pushed authorization on `step/S1-real-browser-auth`; the new S1 PR will include that transition and supersede the pending documentation PR #3. No red PR is merged into main. This declared history explains branch commits after the last verified main snapshot; it is not unexplained drift.
+
+### S1 plan and declared scope
+
+1. Files: platform package/lock; strict ESLint coverage; Playwright config/spec; auth context/guard test; browser-evidence and trust-report scripts/tests; generated report; PROGRESS/CHANGELOG; existing platform-ci workflow. Genuine browser evidence JSON is added only after downloading CI's artifact.
+2. Migration: none; RLS, schema, applied migrations and trust/checks.json untouched.
+3. Test first: authenticated expiry-event red proof and mocked-only browser trust red proof; supplemental raw-report/code-freshness/counting negative tests.
+4. Smallest product fix: subscribe to the real OIDC accessTokenExpired event and remove that listener on unmount.
+5. Real browser: seven individually reported Chromium assertions against compose SPA/Keycloak/API, no mocked responses and no retries; fault-injected localStorage token must be rejected; genuine signed token must expire and receive API 401, then the suspended tab must reauthenticate.
+6. Trust wiring: all existing selectors still required; live raw Playwright evidence, CI source ancestry and SHA-256 runtime/test/CI fingerprint also required. Mocked-only = unverified. No hard-coded proven status or synthetic fixture is committed as live evidence.
+7. Acceptance: compose-e2e Playwright green, full raw job log, CI URL, browser-signin proven from live artifact, selectors byte-identical.
+8. Full verification: typecheck/lint/test and identical trust regeneration, then clean-tree pnpm verify; bootstrap report stays unverified until the first real CI artifact is imported and regenerated.
+9. Git: source branch step/S1-real-browser-auth; PR/green CI before merge; use merge commit to preserve the attested source commit ancestry.
+10. Ledger/stop: record implementation/CI on main only after proven; retain Next step S1 pending explicit S2 authorization and stop.
+
+**Current state:** S1 Partial, awaiting real CI browser proof. No browser was installed or launched locally in this run. Static test inventory and typecheck are not browser verification. Earlier failure history remains disclosed. The commit containing this implementation is a declared S1 follow-up; use `git log -1 --format=%H -- PROGRESS.md` to identify its SHA without self-referential metadata.
+
+S1 pre-push local verification: `pnpm typecheck && pnpm lint && pnpm test` exit 0; root 280 / web 78 passed. `pnpm trust:report` exit 0, both raw reporters success, 11 proven / 0 failing / 4 unverified. browser-signin is unverified because no genuine CI browser artifact has been imported yet. The first CI commit retains this honest state.
+
+### S1 first real CI attempt — red evidence retained
+
+Implementation source `9067469a4cca38234ef25aae4901e00eddf738af` passed local `pnpm verify` (8 steps, root 280 / web 78). Pushed PR #4: https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/4. Push CI 46707008003 and PR CI 46707023356 both failed. Chromium genuinely passed assertions 1–6, including storage contamination rejection; assertion 7 waited only exp+1.5s while existing IdentityService allows 30s clock tolerance (API returned 200), and the synthetic master-admin token had expired before cleanup (401 instead of 204). These are S1 fixture defects, not a product-policy change. The narrow follow-up waits past the existing 30s tolerance and obtains fresh synthetic cleanup credentials. Both failed browser logs are preserved; no retry or local browser is used.
+
+The PR unit job independently failed the unchanged restore-drill happy-path `dumpMs > 0` assertion at db/test/restore-drill.test.ts:216:32. S1 does not repair it. S1 CI evidence collection now emits raw root/web reports during the first unit execution and runs web even when root fails, retaining both exit statuses and a failing job if either fails. This prevents a missing artifact from obscuring otherwise independent live browser proof; it is not a rerun or a weakened baseline gate. S1 remains Partial until genuine acceptance AND green required CI.
+
+S1 pre-second-push wiring proof: live-output metadata stabilization regression failed first (missing seed) then passed all 14 trust-report tests. The live output is seeded from the genuine committed report before regenerating: unchanged verdicts/evidence retain valid git metadata, changed or failing results still diff. This fixes a CI-output path issue without changing selectors or weakening metadata validation. The fixture correction commit 22c1bf7 passed all eight local gate steps.
+
+## S1 genuine browser proof imported — required CI still blocked
+
+CI https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46709644708 (PR) and https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/runs/46709630540 (push): compose-e2e success in both, Chromium 7 passed (2.1m), storage contamination rejected, genuine expired signed token received API 401, real Keycloak reauthentication form displayed. CI trust: `proven browser-signin 4 mocked selectors and 7 live Chromium proofs passed` (11 matches). No retries/skips/flaky outcomes.
+
+The exact PR artifact browser-evidence.json is copied losslessly to ops/e2e/evidence/browser-signin.json; its runId=46709644708, sourceCommit=b4229f8dea832e3de5a931e1def68f5af036e353, current SHA-256 fingerprint and complete raw report were validated. Local pnpm trust:report passed with both raw reporters success (root 281 / web 78), 12 proven / 0 failing / 3 unverified; browser-signin now proven.
+
+Both workflows nevertheless failed the required unit trust-diff gate: raw root report records the unchanged restore-drill happy-path timing assertion at db/test/restore-drill.test.ts:216:32, expected dumpMs > 0 but received 0. CI live totals are honestly 10 proven / 2 failing / 3 unverified (restore-drill and authz-state-integrity share the failed test), unlike the passing local reports. No failing result is replaced by local output, no baseline retry or S2 repair. S1 is Blocked at programme closure, not Done, and PR #4 remains unmerged unless its latest required CI becomes green.
+
+The imported artifact/generated report plus this ledger/CHANGELOG are a declared S1 evidence-only follow-up, excluded from the code fingerprint to avoid a circular self-hash. The follow-up SHA is obtained with git log -1 --format=%H -- PROGRESS.md. Latest owner request to parallelize was fulfilled by separate read-only scope and evidence-index agents while parent handled CI; no extra backend step was authorized or implemented. Gate 0 remains Partial; no S2 started.

@@ -12,7 +12,8 @@
     "test": "pnpm test:db && pnpm test:web",
     "test:db": "vitest run",
     "test:web": "pnpm --filter @ios/web test",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && pnpm typecheck:e2e",
+    "typecheck:e2e": "tsc --noEmit --strict --skipLibCheck --target ES2022 --module NodeNext --moduleResolution NodeNext --esModuleInterop playwright.config.ts ops/e2e/browser-signin.spec.ts",
     "lint": "pnpm lint:node && pnpm --filter @ios/web lint",
     "build": "pnpm --filter @ios/web build",
     "dev:web": "pnpm --filter @ios/web dev",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65.1",
     "@swc/core": "^1.10.1",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.11.10",
