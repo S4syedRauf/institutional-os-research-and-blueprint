@@ -1,9 +1,9 @@
 # PROGRESS — institution-os
 
-Last updated: 2026-12-03T04:58:50Z
+Last updated: 2026-12-03T05:28:00Z
 Updated by: P0 in progress under newly authorized continuous P0–P13 master build
 Baseline commit at programme start: f85699622041095afb98a566ec6f04075fa5b1b3
-HEAD at last verified CI: 26f35b85aecd6f166cda9ed5d71f7e35cb5904e4 (run47039584685: test FAILURE only at trust equality with browser digest stale, full root283/web78 pass; compose SUCCESS7/7/live12/0/3. Genuine artifact now regenerated/imported, next-head verification pending)
+HEAD at last verified CI: 8a22a5467d0e143d1f5baec298605e4cfdaf0216 (run47040839525 SUCCESS, both jobs SUCCESS; preceding genuine re-stampdf42e39/run47040641810 also SUCCESS. Ten serial unchanged-code full suites now proven; final documentation-head and integration/main verification pending)
 
 ## Programme contract
 
@@ -15,7 +15,7 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 | Gate | Status | Evidence | Blocking |
 |---|---|---|---|
-| 0 Trust Spine | Partial | Diagnosis proven, historical red regression and CI preserved; new P0 numeric-column correction under verification, no gate completion yet | P0 regression/full-suite green, ten unchanged-code runs, genuine re-stamp and final both-jobs-green integration/main CI pending. Wider historical S2 plausibility/S3–S5 claims not silently certified; master P0–P13 order now controls progression. |
+| 0 Trust Spine | Partial | P0 numeric correction/regression, genuine re-stamp and ten serial unchanged-code283/78 full suites proven; CI47040641810/47040839525 both jobs green | Final documentation-head CI and integration/main verification pending. Wider S2 plausibility, S3–S5 and operational hardening remain unproven, not silently certified; master P0–P13 controls progression. |
 | 1 Replace the register | Not started | Owner's charter baseline and S13–S17 catalogue | Gate 0 and the S6–S12 prerequisites; first domain step must be S13 |
 | 2 Win the office | Not started | Owner's S6–S12 catalogue; synthetic anchor mechanism is not operational closure | Gate 0; owner authorization before S6 |
 | 3 Win the money | Not started | Owner's S18–S22 catalogue | Gate 2 and S16 |
@@ -24,9 +24,11 @@ This file is the authoritative programme ledger. The previous ledger at `tasks/P
 
 ## Next step
 
-P0 — complete ten serial unchanged-code full-suite greens, genuine CI browser re-stamp and green-only integration. Directive: `tasks/directives/P0-restore-probe.md`. Fresh pre-change baseline root282pass/1fail of283, web78pass; only named restored-ordering regression fails. Independently reviewed one-line numeric ORDER BY correction now passes real regression1/1, full root283/web78, typecheck0/lint0 (four existing web warnings). No migration. This first green is not the ten-run gate. After P0 merges and main CI is green, begin P1 request spine under master24 without asking again. Specific S2 no-op/plausibility control remains absent, not falsely claimed intact; wider production hardening stays unproven.
+P0 — finish final documentation-head CI and green-only integration/main verification; then begin P1 without another approval stop. Directive: `tasks/directives/P0-restore-probe.md`; new audit `tasks/audits/P0-RESTORE-CLOSURE-2026-12-03.md` pastes ALL10counted results. At8a22a54 each run passes root283/web78/0failed/0skipped, trust12/0/3/browserproven11, exits0/0/0,323non-doc hashes plus harness unchanged. Genuine re-stamp and harness-head CI both jobs green. First harness preflight failed before tests and was preserved/corrected before run1, not counted. No migration. Specific S2 no-op/plausibility control and wider production hardening stay unproven; new invalid readiness-duration observationP0-F03 is parked for P12, not concealed.
 
 Genuine P0 source CI47039584685 now supplies passing root283/web78 reports and Chromium7/7 at corrected digestd064044c…; unit job correctly rejected old cached browser digest at equality. Exact CI envelope copied byte-for-byte and trust regenerated only via existing generator at recorded CI root;12/0/3, browser proven11matches, replay identical. Post-import full local root283/web78,typecheck0/lint0 passed; new-head CI/ten-run/integration gates remain open. Skills scan128/20APPLY/108NOTAPPLICABLE and conflicts are in tasks/docs/P0/SKILL-SCAN-2026-12-03.md. This is an in-progress branch record, not a completed phase on main.
+
+Later05:25Z receipt: new-head CI and ten-run gates above are now proven, superseding only that pending status. Raw lossless archive `tasks/docs/P0/P0-ten-run-and-green-CI.tar.gz` includes both green CI runs, every numbered report/log/exit, post-import verification and failed preflight. Historical source/diagnosis failures remain failures. Integration/main gates still open; the branch is not yet a completed phase on main.
 
 The following paragraphs and prior step rows preserve earlier authorization23/re-stamp history; their old stop/hold wording does not override master24. Immutable previous diagnosis audit is `tasks/audits/B0-F02-DIAGNOSIS-REPORT-2026-12-03.md`.
 
@@ -43,6 +45,7 @@ Later documentation run `46976217252` failed `test` and `compose-e2e` equality g
 | S0 | Environment probe and programme bootstrap | Done | `11384e8dff3163d2a3a54588f223e10f1ee25ff2` (PR #1 main commit; source branch `dc2c12a`) | `test -s PROGRESS.md` plus the eight bootstrap assertions pasted in the S0 PR; `pnpm typecheck && pnpm lint && pnpm test`; `pnpm trust:report` and generated-report diff | Pre-change ledger assertion exit 1; baseline root 270 / web 77 passed; probes below; acceptance 8/8; typecheck/lint/test exit 0; trust/diff exit 0; PR #1 merged; main CI 46694773355 success (test + compose-e2e) |
 | S1 | Real browser authentication (T-1.5) | Partial | `b4229f8` live-proof implementation; `8730004` workflow re-stamp source; `5c4b182` genuine output import | `pnpm exec playwright test` in compose CI; seven assertions and both controls; unchanged selectors; full suite and committed-report equality | Run 46972810296: test success, compose-e2e success, root 281 / web 78, Chromium 7/7, browser-signin proven 11 matches, both equality gates green. Proven on the branch, not placed on main; PR #4 merge held. Earlier failed runs remain below. |
 | B0 re-stamp | S1b workflow, genuine evidence refresh and main reconciliation | Partial | `8730004a510937d5e5c4fc7d439d7838fe0c2e7b`; `5c4b1822e8177d664d7aceadbb76eb93beed1032` | Exact two-workflow delta; genuine CI artifact assessment; byte-identical regeneration; both jobs green; corrected branch-trigger proof; merge/main CI only after owner lifts hold | Run #1 46970913224: stale digest rejected in unit diff, fresh compose proof passed. Run #2 46972810296 fully green, one PR run and no cancelled duplicate. Immutable manifest hash unchanged; generator replay uses unchanged CI-root inputs. Main reconciliation held; no S2–S5 closure or B1 claimed. |
+| P0 | Correct restored numeric ordering and prove unchanged-code stability | Partial: acceptance proven, integration pending | correction26f35b8; genuine importdf42e39; streak8a22a54 | Real restored regression; full suites10serial; genuine browser/trust12/0/3; all-green CI then main | Root283/web78 each run1–10, zero failed/skipped,323non-doc hashes unchanged; CI47040641810/47040839525 both jobs green; final docs/main gate pending. No wider production verdict. |
 
 ## S0 plan (declared file scope)
 

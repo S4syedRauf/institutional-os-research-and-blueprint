@@ -7,7 +7,7 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 ## Resume here (always kept current)
 
-**Current work:** P0 IN PROGRESS under continuous master24 and architecture guide25. The latest authorization supersedes the old no-fix/ask/merge hold: prove P0, integrate only on all-green CI, then continue P1–P13 without another approval stop. After fresh targeted-red baseline and independent review, original ORDER BY now qualifies numeric `audit_event.seq` while retaining text projection, app-role path and every assertion. First fixed regression/full root283/web78/typecheck/lint all pass; ten-run/re-stamp/integration gate pending. The historical diagnosis report and all red CI remain unchanged, not rewritten as past success. No production or phase-completion claim.
+**Current work:** P0 acceptance PROVEN, integration IN PROGRESS under continuous master24/guide25. Numeric ORDER BY correction preserves text projection/app-role/RLS/assertions. All10serial full-suite runs pass283/78 with zero failures/skips and323non-doc hashes unchanged; genuine re-stampdf42e39/CI47040641810 and harness-head8a22a54/CI47040839525 both jobs green. Final documentation-head CI and green-only integration/main CI remain pending; then continue P1–P13 without another approval stop. Historical diagnosis/red CI unchanged. No production or completed-on-main claim yet.
 
 | Item | State |
 |---|---|
@@ -15,7 +15,7 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine**, status **Partial**. Current governing plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`; older hardening briefs remain history, not executable next-step authority. |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
-| Next task | Complete P0 directive `tasks/directives/P0-restore-probe.md`: real regression green, ten consecutive unchanged-code full suites, genuine browser/trust re-stamp, green-only integration/main verification; then P1 without another approval stop. Specific S2 no-op/plausibility control absent, wider S2–S5/production hardening not silently certified. Next migration0014; P0 creates none. |
+| Next task | P0 final docs-head CI, green-only integration and main verification; then P1 without another approval stop. Audit `tasks/audits/P0-RESTORE-CLOSURE-2026-12-03.md` pastes all ten greens and genuine CI. Specific S2 no-op/plausibility absent; B0-F01/P0-F03 timing remain parked, wider production hardening not certified. Next migration0014; P0 creates none. |
 | Parked follow-up | `tasks/follow-ups/B0-F01-trust-report-portability.md` — genuine CI artifacts depend on the checkout's absolute root; reproduced using an unchanged generator at the recorded CI root. Fix only in a separately authorized follow-up with its own negative test and re-stamp. |
 | Then | Follow new master P1–P13 gates continuously; plan18 supplies deeper schema detail. Substantial missing backend and frontend remain unbuilt until their own vertical/e2e gates. Fictional hosted demo stays separate; no real data until a proven P13 verdict. |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
@@ -40,6 +40,14 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## P0 — 2026-12-03 — Ten-suite acceptance proven; integration next
+
+At8a22a54, every numbered run1–10 passed root283/29files and web78/12files,0failed/0skipped; root/web/external-trust exits0/0/0,trust12/0/3,browserproven11. All323tracked non-doc file hashes and harness SHA remained unchanged. Complete raw results are pasted in new P0 audit; lossless archive/extracted-byte-compare under tasks/docs/P0. No local browser/Docker claim. Actual CI47040641810(df42e39) and47040839525(8a22a54) both SUCCESS/test SUCCESS/compose SUCCESS, Chromium7/7/equality/build/audit green. Independent read-only review has no blocking code finding; its earlier pending-gates snapshot is preserved, not rewritten. Final docs-head CI and integration/main are still pending, so this is not phase completion on main.
+
+New observationP0-F03 preserves invalid readiness elapsed-432ms from47040641810 (causeUNKNOWN, not credible latency); later47040839525 records positive137ms and no restart. Park instrumentation proof for P12 rather than change a fingerprinted workflow in this one-line repair. Specific S2 plausibility/no-op control and wider operational hardening remain uncertified. DecisionsD33–D40, no owner input needed for authorized integration/continuation.
+
+**Skills:**20APPLY skills govern evidence-first verification, review, documentation and green-only Git integration; complete128individual dispositions are in tasks/docs/P0/SKILL-SCAN-2026-12-03.md. The108NOTAPPLICABLE skills retain phase-specific reasons and are re-evaluated before later triggers; owner-specific continuous execution resolves generic approval menus.
 
 ## P0 — 2026-12-03 — Acceptance-harness preflight correction
 
