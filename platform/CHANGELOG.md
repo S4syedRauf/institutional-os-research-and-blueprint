@@ -7,15 +7,15 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 
 ## Resume here (always kept current)
 
-**Current work:** P0 acceptance PROVEN, integration IN PROGRESS under continuous master24/guide25. Numeric ORDER BY correction preserves text projection/app-role/RLS/assertions. All10serial full-suite runs pass283/78 with zero failures/skips and323non-doc hashes unchanged; genuine re-stampdf42e39/CI47040641810 and harness-head8a22a54/CI47040839525 both jobs green. Final documentation-head CI and green-only integration/main CI remain pending; then continue P1–P13 without another approval stop. Historical diagnosis/red CI unchanged. No production or completed-on-main claim yet.
+**Current work:** P0 timing repair and genuine output42daf98 have NEW ten consecutive full-suite greens (each298root/78web/zero failed or skipped,326non-doc hashes+harness unchanged) and actual CI47047664562/bothjobsSUCCESS. Numeric/main timing red history remains preserved. Final timing documentation-head CI, exact-head green-only PR7 merge and actual main push CI remain required; current mainf926 still has failed CI47043501543. P0 OPEN; P1 NOT STARTED; no production claim or real data.
 
 | Item | State |
 |---|---|
-| Programme ledger (authoritative) | `PROGRESS.md` — continuous master24, technical guide25; P0 correction/ten-run/re-stamp gate in progress on step/P0-restore-probe. Main66c8f8d until all-green integration. PR4 prerequisite history imported without rewriting; PR3 untouched. No phase Done on an unmerged branch. |
+| Programme ledger (authoritative) | `PROGRESS.md` — continuous master24/guide25; current mainf926 push CI is red. New timing branch from that main. GitHub automatically marked PR3/PR4 merged through PR6 shared history; heads/original PR4 body unchanged, no manual merge/close/edit on either. No P0 Done claim. |
 | Handoff | `HANDOFF.md` — continuation prompt, access, built-vs-documented map, next tasks (27 Nov 2026) |
 | Current gate | **Gate 0 — Trust Spine**, status **Partial**. Current governing plan is `tasks/plans/18-BACKEND-PRODUCTION-BUILD.md`; older hardening briefs remain history, not executable next-step authority. |
 | Done | T1 workspace scaffold · T2 tenancy schema + RLS · T3 audit ledger · UI1 web shell on Spike Admin · **T4 API skeleton** (`apps/api`: health, OIDC bearer guard, `GET /v1/me`, all data through `withTenant()`) · **T5 grants, relationships and person access over HTTP** (`0.4.0-authz-http`: red-team suite, migration 0005) · **UI2 web HTTP adapter** (live/demo chosen by `VITE_API_URL`; audit and account reads; CORS) · **Hardening P0 (0.6.0): T-0.1 account_update lockdown (migration 0007), T-0.2 generated trust checklist + doc corrections, T-0.3 API/db lint in CI** · **Hardening P1 (0.8.0): T-1.5 authz-state integrity** (migration 0010 row-change triggers on the six scoped tables, reconciler, manifest v2 with per-tenant state digest + schema fingerprint, offline rollback key, drill and anchor workflow both reconcile, HARD GATE 3) · **Hardening P1 (0.7.0): T-1.0 trust report committed + CI-diffed; T-1.1 browser sign-in (OIDC code + PKCE, in-memory token, route guard, ADR-0010/0011); T-1.2 deployment (Dockerfile, compose, /health/ready, `compose-e2e` green: real Keycloak sign-in, DB-down 503, edited-history 503, teardown); T-1.3 restore drill (storage-agnostic script + checker, 4 tests incl. two failing proofs, weekly workflow, trust check now proven)** |
-| Next task | P0 final docs-head CI, green-only integration and main verification; then P1 without another approval stop. Audit `tasks/audits/P0-RESTORE-CLOSURE-2026-12-03.md` pastes all ten greens and genuine CI. Specific S2 no-op/plausibility absent; B0-F01/P0-F03 timing remain parked, wider production hardening not certified. Next migration0014; P0 creates none. |
+| Next task | `tasks/directives/P0-restore-timing.md`: final documentation-head CI, exact-head green-only PR7 merge and actual main CI after timing repair/NEW ten unchanged full suites/CI47047664562 passed; then P1 without approval pause. Audit pastes all10actual results. Specific S2 no-op/plausibility absent; B0-F01/P0-F03 remain parked (fresh readiness-125ms invalid latency). Next migration0014; P0 creates none. |
 | Parked follow-up | `tasks/follow-ups/B0-F01-trust-report-portability.md` — genuine CI artifacts depend on the checkout's absolute root; reproduced using an unchanged generator at the recorded CI root. Fix only in a separately authorized follow-up with its own negative test and re-stamp. |
 | Then | Follow new master P1–P13 gates continuously; plan18 supplies deeper schema detail. Substantial missing backend and frontend remain unbuilt until their own vertical/e2e gates. Fictional hosted demo stays separate; no real data until a proven P13 verdict. |
 | Docs still to write (not blocking) | `spec/SPEC-design-system.md`, `docs/decisions/0009-frontend-spike-admin.md`, `apps/web/README.md`. The authoritative UI record today is `apps/web/SPIKE-PROVENANCE.md` |
@@ -40,6 +40,26 @@ cd platform && pnpm install && pnpm test
 ```
 
 ---
+
+## P0 — 2026-12-03 — NEW timing ten-suite acceptance and green CI proven
+
+At42daf980bac1e47136efaa88e1016b64b098c649, all10serial full-suite pairs passed root298/web78/failed0/skipped0, exitsroot/web/trust0/0/0,trust12/0/3/browserproven11. All326tracked non-doc inventory/hashes and harness SHA unchanged; audit pastes every RESULT line and raw reports/logs/captures are archived losslessly. Actual CI47047664562 SUCCESS/test144051360250 SUCCESS/compose144051361129 SUCCESS; both equality gates, Chromium7/7/bothcontrols, build/audit, DB-down/recovery/edited-history passed. Fresh invalid readiness-125ms remains parkedP0-F03/causeUNKNOWN/notcrediblelatency; untouched workflow not repaired by restore helper. Final documentation-head CI and integration/main remain pending; P0OPEN/P1NOTSTARTED. Owner input:none for authorized continuous gates.
+
+**Skills:** Reloaded20APPLY skills govern test-first proof, genuine CI, evidence preservation and green-only Git integration. All108NOTAPPLICABLE skills retain individual reasons in the complete timing scan and are reclassified before new triggers.
+
+## P0 — 2026-12-03 — Genuine timing-source evidence refresh; gates pending
+
+Sourcee91aa1b/PR7 CI47046487235: test job FAILS equality with exact `browser evidence code digest is stale`, after genuine root298/web78 all passing; compose SUCCESS, real Chromium7/7/both controls/live12/0/3/equality/readiness/recovery/edited-history green. No manual rerun. Copy only same-run passing browser envelope byte-identically at new digestbaf85981f2e0dd8ead8c98b1ef1d858fbc2afe570e6ef6da92fe6789b2a6fd2f and regenerate trust through unchanged generator at recorded CI root/e91 (metadatae91/date05:57:59Z,12/0/3,replay byte-identical). Preserve genuine raw source CI/replays/archiveSHAc942b631…; previous26f replay worktree moved intact, not discarded. Protected input/source/tests/workflows remain unchanged. Post-import full verification and next-head CI are separately checked; NEW ten-suite gate/green main still required. P1 NOT STARTED, no production claim.
+
+**Skills:**20APPLY skills govern genuine evidence, generator-only outputs and verified Git updates. All108NOTAPPLICABLE skills retain their individual reasons in the timing scan; no local browser result is invented.
+
+## P0 — 2026-12-03 — Main verification failure; separate timing continuation
+
+PR6 final-head3d260 CI47042851289 passed both jobs and mergedf926 at05:33:50Z. Main push CI47043501543 then FAILED on existing restore-drill.test.ts:225 restoreMs0 during its trust-report rerun: root282pass/1fail, web78pass, actual Chromium7/7; honest live10/2/3 causes both equality gates to fail. No rerun or failed-output import. GitHub automatically marked PR3/PR4 merged through shared history, with heads/original PR4 body byte-identical. Full raw merge/main evidence is losslessly preserved in new archive/audit; prior numeric audit is unchanged.
+
+New directive first, fresh unchanged full baseline283/78, real backwards date +%s%3N shim completes dump/restore/integrity but produces zero timings (genuine red). Initial new anchor fixture omitted privateKeyPem; preserved as fixture error and corrected before implementation, not claimed as timing proof. Shared Node22/TS monotonic helper retains BigInt endpoints/fractional ms; shell helper failures explicitly refuse; checker rejects legacy --started-ms, uses --started-ns and final total AFTER anchor. Date.now probe identity and UTC timestamps remain unchanged. No dependency, migration, workflow or UI change. New verification/review/re-stamp/ten-run/main gates remain open. D41–D43 record choices/undo; owner input needed:none for this authorized repair.
+
+**Skills:**20 individually marked APPLY skills were reloaded to govern evidence-first debugging, tests, checked measurements and safe integration. The108 NOT APPLICABLE skills retain individual reasons in tasks/docs/P0/P0-TIMING-SKILL-SCAN-2026-12-03.md and are reconsidered before new triggers.
 
 ## P0 — 2026-12-03 — Ten-suite acceptance proven; integration next
 
