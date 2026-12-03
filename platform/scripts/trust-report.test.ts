@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { buildReport, metaMatchesGit, collectTests, evaluate, stabilise, type Manifest, type TestRecord } from './trust-report.js';
-import { BROWSER_PROOFS, BROWSER_SPEC } from './browser-evidence.js';
 
 const t = (file: string, fullName: string, status = 'passed'): TestRecord => ({ file, fullName, status });
 const manifest: Manifest = {
@@ -14,29 +13,44 @@ const manifest: Manifest = {
 };
 
 describe('trust checklist generator', () => {
-  it('live CI seeds its output from the committed report before regenerating and comparing', () => {
+  it('browser-signin runs on every PR independently of unit reports and fails closed', () => {
     const workflow = readFileSync(resolve(import.meta.dirname, '../../.github/workflows/platform-ci.yml'), 'utf8');
-    const step = workflow.split('- name: "Trust report consumes the real browser run; browser-signin must be proven"')[1]!.split('- name:')[0]!;
-    const seed = step.indexOf('cp apps/web/src/generated/trust-checks.json .reports/live-trust-checks.json');
-    const generate = step.indexOf('pnpm exec tsx scripts/trust-report.ts');
-    const compare = step.indexOf('git diff --exit-code -- apps/web/src/generated/trust-checks.json');
-    expect(seed, 'seed genuine previous metadata, never invent or strip it').toBeGreaterThanOrEqual(0);
-    expect(generate).toBeGreaterThan(seed);
-    expect(compare).toBeGreaterThan(generate);
+    const browser = workflow.split('  compose-e2e:')[1]!;
+    expect(browser).toContain('name: browser-signin');
+    expect(workflow).toContain('pull_request:');
+    expect(workflow).not.toMatch(/^\s*paths(?:-ignore)?:/m);
+    expect(browser).not.toMatch(/^\s*(needs|continue-on-error):/m);
+    expect(browser).toContain('set -euo pipefail');
+    expect(browser).toContain('pnpm exec playwright test | tee .reports/browser-job.log');
+    expect(browser).toContain('scripts/browser-signin-check.ts .reports/browser.json');
+    expect(browser).toContain('NEGATIVE CONTROL: localStorage token contamination was rejected');
+    expect(browser).toContain('NEGATIVE CONTROL: genuine expired signed token -> API 401');
   });
 
-  it('mocked browser selectors alone are unverified without live Playwright evidence', () => {
+  it('browser sign-in is absent from the unit manifest and report, never promoted by mocked selectors', () => {
     const real = JSON.parse(readFileSync(resolve(import.meta.dirname, '../trust/checks.json'), 'utf8')) as Manifest;
-    const browser = real.checks.find((c) => c.id === 'browser-signin');
-    expect(browser).toBeDefined();
-    const mocked = browser!.covers.map((s) => t(s.file, s.title ?? 'mocked browser assertion'));
-    expect(buildReport(real, mocked, null).checks.find((c) => c.id === 'browser-signin')).toMatchObject({ status: 'unverified' });
+    expect(real.checks).toHaveLength(14);
+    expect(real.checks.some((c) => c.id === 'browser-signin')).toBe(false);
+    const mocked = [t('apps/web/src/auth/auth.e2e.test.tsx', 'unauthenticated → IdP redirect → token → guarded page renders')];
+    expect(buildReport(real, mocked, null).checks.some((c) => c.id === 'browser-signin')).toBe(false);
   });
 
-  it('counts live browser matches and failures instead of hiding them behind mocked counts', () => {
-    const m: Manifest = { checks: [{ id: 'browser-signin', title: 'Browser', proof: 'p', covers: [{ file: 'x.test.ts' }] }] };
-    const live = { status: 'failing' as const, reason: 'one live proof failed', evidence: BROWSER_PROOFS.map((title, index) => `${BROWSER_SPEC} > ${title} [${index === 0 ? 'failed' : 'passed'}] [live chromium]`) };
-    expect(evaluate(m, [t('x.test.ts', 'mocked unit proof')], live)[0]).toMatchObject({ status: 'failing', matched: 8, failed: 1 });
+  it('CI uploads generated reports without committed-result seeds, equality, stamps or cross-job waits', () => {
+    const workflow = readFileSync(resolve(import.meta.dirname, '../../.github/workflows/platform-ci.yml'), 'utf8');
+    const ignore = readFileSync(resolve(import.meta.dirname, '../.gitignore'), 'utf8');
+    expect(ignore).toContain('apps/web/src/generated/trust-checks.json');
+    expect(ignore).toContain('ops/e2e/evidence/');
+    expect(workflow).toContain('run: pnpm trust:render');
+    expect(workflow).toContain('name: browser-signin-proof');
+    expect(workflow).toContain('name: trust-checks');
+    expect(workflow).not.toContain('run: pnpm trust:report');
+    expect(workflow).not.toContain('scripts/browser-evidence.ts');
+    expect(workflow).not.toContain('live-trust-checks.json');
+    expect(workflow).not.toContain('git diff --exit-code');
+    expect(workflow).not.toContain('gh api');
+    const generator = readFileSync(resolve(import.meta.dirname, 'trust-report.ts'), 'utf8');
+    expect(generator).not.toContain('ops/e2e/evidence/browser-signin.json');
+    expect(generator).not.toContain('--browser=');
   });
 
   it('a check with no covering test is "unverified", never proven', () => {

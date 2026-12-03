@@ -147,29 +147,6 @@
       ]
     },
     {
-      "id": "browser-signin",
-      "title": "Browser sign-in (OIDC code + PKCE)",
-      "proof": "Unauthenticated user is redirected to the IdP, returns with a token and reaches a guarded page; no token in browser storage (IdP mocked in unit CI; live Keycloak in the T-1.2 compose job)",
-      "covers": [
-        {
-          "file": "apps/web/src/auth/auth.e2e.test.tsx",
-          "title": "unauthenticated \u2192 IdP redirect \u2192 token \u2192 guarded page renders"
-        },
-        {
-          "file": "apps/web/src/auth/guard.test.tsx",
-          "title": "redirects an unauthenticated visitor to the IdP"
-        },
-        {
-          "file": "apps/web/src/auth/guard.test.tsx",
-          "title": "auth and data-access code never touch localStorage"
-        },
-        {
-          "file": "apps/web/src/auth/guard.test.tsx",
-          "title": "the sign-in page has no pseudo sign-in"
-        }
-      ]
-    },
-    {
       "id": "config-versioning",
       "title": "Effective-dated configuration",
       "proof": "Settings resolve \"as of\" any date (T-2.3)",

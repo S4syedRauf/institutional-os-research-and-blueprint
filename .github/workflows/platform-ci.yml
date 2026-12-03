@@ -3,9 +3,7 @@ name: platform-ci
 on:
   push:
     branches: [main]
-    paths: ['platform/**', '.github/workflows/platform-ci.yml']
   pull_request:
-    paths: ['platform/**', '.github/workflows/platform-ci.yml']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
@@ -13,7 +11,6 @@ concurrency:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   test:
@@ -72,9 +69,9 @@ jobs:
           web_status=$?
           echo "UNIT EXIT STATUS: root=$root_status web=$web_status"
           test "$root_status" = 0 && test "$web_status" = 0
-      - name: "Trust checklist (generated from the test reports; a check without a covering test is 'unverified')"
-        run: pnpm trust:report
-      - name: "Unit reports for the real-browser trust evidence (same CI run only)"
+      - name: "Unit trust checklist from this run's reports (no suite rerun or committed result)"
+        run: pnpm trust:render
+      - name: "Raw unit reports (green or red)"
         uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -82,11 +79,8 @@ jobs:
           path: |
             platform/.reports/root.json
             platform/.reports/web.json
-      - name: "Trust report must equal the committed file (never stale, never hand-edited)"
-        run: |
-          git add -N apps/web/src/generated/trust-checks.json
-          git diff --exit-code -- apps/web/src/generated/trust-checks.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: trust-checks
           path: platform/apps/web/src/generated/trust-checks.json
@@ -96,6 +90,8 @@ jobs:
 
   # T-1.2 acceptance: the real images, the real compose file, a real IdP. Docker exists only here (decision D5).
   compose-e2e:
+    # The repository owner must require this exact check name on main.
+    name: browser-signin
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -193,45 +189,13 @@ jobs:
           set -euo pipefail
           mkdir -p .reports
           pnpm exec playwright test | tee .reports/browser-job.log
-      - name: "Stamp genuine Playwright evidence with CI source and code digest"
-        env:
-          IOS_SOURCE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: pnpm exec tsx scripts/browser-evidence.ts .reports/browser.json --out=.reports/browser-evidence.json
-      - name: "Wait for this run's unit reports (jobs stay independent; browser still runs if unit CI fails)"
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: "Browser sign-in acceptance from this job's fresh raw report"
         run: |
           set -euo pipefail
-          artifact_id=""
-          for attempt in $(seq 1 60); do
-            artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "unit-test-reports" and .expired == false) | .id' | head -1)
-            [ -n "$artifact_id" ] && break
-            if [ $((attempt % 5)) = 0 ]; then echo "Waiting for this CI run's unit-test-reports ($attempt/60)"; fi
-            sleep 3
-          done
-          test -n "$artifact_id"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > /tmp/unit-reports.zip
-          unzip -o /tmp/unit-reports.zip -d .reports
-          test -s .reports/root.json
-          test -s .reports/web.json
-      - name: "Trust report consumes the real browser run; browser-signin must be proven"
-        run: |
-          set -euo pipefail
-          # Let stabilise retain genuine committed metadata only if all verdicts
-          # and evidence are identical; failures still change the report and diff.
-          cp apps/web/src/generated/trust-checks.json .reports/live-trust-checks.json
-          pnpm exec tsx scripts/trust-report.ts .reports/root.json .reports/web.json --browser=.reports/browser-evidence.json --out=.reports/live-trust-checks.json | tee .reports/live-trust-report.log
-          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(".reports/live-trust-checks.json")); const c=r.checks.find(c=>c.id==="browser-signin"); if(c?.status!=="proven") throw Error("browser-signin lacks passing live evidence"); console.log(`ACCEPTANCE: browser-signin = ${c.status}; ${c.matched} covering tests`);'
-          # Bootstrap the first genuine evidence in CI; then commit its artifact, not an invented status.
-          # Once that envelope is tracked, BOTH unit CI and fresh live CI must reproduce the committed verdict.
-          if git ls-files --error-unmatch ops/e2e/evidence/browser-signin.json >/dev/null 2>&1; then
-            cp .reports/live-trust-checks.json apps/web/src/generated/trust-checks.json
-            git diff --exit-code -- apps/web/src/generated/trust-checks.json
-            echo "ASSERT OK: fresh live trust report equals committed report"
-          else
-            echo "FIRST LIVE PROOF: commit the genuine CI artifact and regenerate before declaring S1 Done"
-          fi
-      - name: "S1 raw browser and trust acceptance artifacts (green or red)"
+          pnpm exec tsx scripts/browser-signin-check.ts .reports/browser.json | tee .reports/browser-acceptance.log
+          grep -F 'NEGATIVE CONTROL: localStorage token contamination was rejected' .reports/browser-job.log
+          grep -F 'NEGATIVE CONTROL: genuine expired signed token -> API 401' .reports/browser-job.log
+      - name: "Raw browser acceptance artifacts (green or red; never committed)"
         uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -239,9 +203,7 @@ jobs:
           path: |
             platform/.reports/browser.json
             platform/.reports/browser-job.log
-            platform/.reports/browser-evidence.json
-            platform/.reports/live-trust-checks.json
-            platform/.reports/live-trust-report.log
+            platform/.reports/browser-acceptance.log
             platform/.reports/browser-output
       - name: "Readiness tells the truth when the database goes away (and recovers)"
         run: |

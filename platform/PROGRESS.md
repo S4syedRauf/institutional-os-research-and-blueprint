@@ -252,3 +252,11 @@ Partial P1 was preserved separately, not merged: branch step/P1-request-spine, p
 Next step: P1. Complete docs-only handoff exact-head green CI, green-only merge and actual merge-main CI plus HTTP200 reading-link proof before any next feature. Its future merge SHA/main CI belong in an append-only PR receipt, not a fabricated self-hash.
 
 Skills: Applied in-repo trust-first rules and parent documentation/Git/verification/review/testing guidance. Full128recon table is preserved verbatim with parent scope corrections; unrelated skills remain explicitly dispositioned.
+
+## R0 owner override — 2026-12-03
+
+The latest owner stops P1 as a bundled phase and forbids features on PR #9. Work only as five ordered separate PRs: (1) required browser CI without committed results; (2) transaction COMMIT-tag/rollback-discard fix only; (3) failing F1–F7 access tests then DB/API refusals; (4) DB statement and idle-transaction timeouts; (5) one-page STATUS.md. No new evidence archives in Git; failing-test-first is required only for access, money, consent and sync. Prior P1/re-stamp/status paragraphs remain history, not current instructions.
+
+R0.1 branch is based on verified main `2b4d4d9`; PR #9 remains draft at `c6d45a1`. All seven real Chromium assertions and both negative controls remain unchanged. Generated unit reports and browser results become CI artifacts; unit trust has no browser verdict. Main currently has no branch protection/rulesets and the active GitHub account has Write but not Admin: owner must require exact checks `test` and `browser-signin` before this slice is accepted/merged. Exact-head green CI and actual main proof remain acceptance gates, recorded on the separate PR. Next permitted slice is transaction-only after R0.1 acceptance. No school workflow is added by CI separation; no real data is authorized.
+
+Skills: Applied automation-and-scheduling, github-integration, ios-step and workflow-composer for CI routing, scoped live Git operations, preserved work and serialized slices. Other 44 installed entries have individual reasons in the external fresh scan; latest owner scope supersedes the older whole-phase ceremony.

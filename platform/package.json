@@ -17,7 +17,8 @@
     "lint": "pnpm lint:node && pnpm --filter @ios/web lint",
     "build": "pnpm --filter @ios/web build",
     "dev:web": "pnpm --filter @ios/web dev",
-    "trust:report": "rm -rf .reports && vitest run --reporter=json --outputFile=.reports/root.json; pnpm --filter @ios/web exec vitest run --reporter=json --outputFile=../../.reports/web.json; tsx scripts/trust-report.ts .reports/root.json .reports/web.json",
+    "trust:report": "rm -rf .reports && pnpm test:db --reporter=default --reporter=json --outputFile=.reports/root.json && pnpm test:web --reporter=default --reporter=json --outputFile=../../.reports/web.json && pnpm trust:render",
+    "trust:render": "tsx scripts/trust-report.ts .reports/root.json .reports/web.json",
     "lint:node": "eslint --max-warnings 0 .",
     "verify": "bash scripts/verify-all.sh"
   },

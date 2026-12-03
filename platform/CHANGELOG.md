@@ -6,6 +6,14 @@ Format: newest entry first. Each entry says what was built, how (technical appro
 ---
 
 
+## [Unreleased — R0.1 browser CI separation] - 2026-12-03
+
+Owner-approved R0 supersedes the whole-P1 work below; PR #9 stays draft and untouched. Real Chromium sign-in keeps all seven assertions and both negative controls in the independent `browser-signin` CI check on every PR. Unit trust reports and raw browser results are ignored build outputs/CI artifacts, not committed inputs; no evidence re-stamp or report-equality loop remains. Other unit trust selectors and access rules are unchanged. Local no-report web builds remain valid and show unverified, not invented passing checks.
+
+School-user outcome: no new school workflow yet. This slice removes the CI loop that delayed subsequent fixes. Repository owner/Admin must require `test` and `browser-signin` on main before merge; workflow code alone does not enforce branch protection. Exact-head CI and merge acceptance are recorded on this slice's separate PR. No real student data.
+
+Skills: Applied automation-and-scheduling, github-integration, ios-step and workflow-composer for native CI, scoped repository work and ordered R0 gates; other installed skills have individual non-applicability reasons in the external current scan. Latest owner risk/slice rules override older P1 ceremony.
+
 ## [Unreleased — P0 repository handoff] - 2026-12-03
 
 ### Added

@@ -1,9 +1,8 @@
-/** Generates the Gate 0 trust checklist from Vitest output plus live browser evidence. */
+/** Generates the unit trust checklist from Vitest output; browser sign-in is a separate CI check. */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assessBrowserEvidence, type BrowserEvidenceAssessment } from './browser-evidence.js';
 
 export type TrustStatus = 'proven' | 'failing' | 'unverified';
 export interface Selector { file: string; title?: string }
@@ -27,19 +26,7 @@ export const collectTests = (report: unknown, root: string): TestRecord[] => {
   return out;
 };
 
-const browserResult = (base: TrustCheckResult, live: BrowserEvidenceAssessment | null): TrustCheckResult => {
-  if (!live) return base.status === 'proven' ? { ...base, status: 'unverified', reason: 'mocked selectors passed; live Playwright evidence is missing' } : base;
-  const combined = {
-    ...base,
-    matched: base.matched + live.evidence.length,
-    failed: base.failed + live.evidence.filter((line) => !line.includes('[passed]')).length,
-    evidence: [...base.evidence, ...live.evidence].sort(),
-  };
-  if (base.status !== 'proven') return combined;
-  return { ...combined, status: live.status, reason: live.status === 'proven' ? `${base.matched} mocked selectors and ${live.reason}` : live.reason };
-};
-
-export const evaluate = (manifest: Manifest, tests: TestRecord[], liveBrowser: BrowserEvidenceAssessment | null = null): TrustCheckResult[] =>
+export const evaluate = (manifest: Manifest, tests: TestRecord[]): TrustCheckResult[] =>
   manifest.checks.map((c) => {
     const base = { id: c.id, title: c.title, proof: c.proof };
     let result: TrustCheckResult;
@@ -62,11 +49,11 @@ export const evaluate = (manifest: Manifest, tests: TestRecord[], liveBrowser: B
           ? { ...base, status: 'failing' as const, matched, failed, reason: `${failed} of ${matched} covering tests failed`, evidence: evidence.sort() }
           : { ...base, status: 'proven' as const, matched, failed, reason: `${matched} covering tests passed`, evidence: evidence.sort() };
     }
-    return c.id === 'browser-signin' ? browserResult(result, liveBrowser) : result;
+    return result;
   });
 
-export const buildReport = (manifest: Manifest, tests: TestRecord[], commit: string | null, now = new Date(), liveBrowser: BrowserEvidenceAssessment | null = null): TrustReport => {
-  const checks = evaluate(manifest, tests, liveBrowser);
+export const buildReport = (manifest: Manifest, tests: TestRecord[], commit: string | null, now = new Date()): TrustReport => {
+  const checks = evaluate(manifest, tests);
   const totals: Record<TrustStatus, number> = { proven: 0, failing: 0, unverified: 0 };
   for (const c of checks) totals[c.status]++;
   return { generatedAt: now.toISOString(), commit, totals, checks };
@@ -86,27 +73,19 @@ export const metaMatchesGit = (root: string) => (r: TrustReport): boolean => {
 const main = (): void => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const args = process.argv.slice(2);
+  if (args.some((a) => a.startsWith('--') && !a.startsWith('--out='))) throw new Error('usage: trust-report.ts <vitest-report.json>... [--out=file]');
   const reports = args.filter((a) => !a.startsWith('--'));
   const out = args.find((a) => a.startsWith('--out='))?.slice('--out='.length) ?? resolve(root, 'apps/web/src/generated/trust-checks.json');
-  const browserArg = args.find((a) => a.startsWith('--browser='))?.slice('--browser='.length);
-  const browserDefault = resolve(root, 'ops/e2e/evidence/browser-signin.json');
-  const browserPath = browserArg ? resolve(browserArg) : existsSync(browserDefault) ? browserDefault : null;
-  if (reports.length === 0) throw new Error('usage: trust-report.ts <vitest-report.json>... [--browser=file] [--out=file]');
+  if (reports.length === 0) throw new Error('usage: trust-report.ts <vitest-report.json>... [--out=file]');
   const manifest = JSON.parse(readFileSync(resolve(root, 'trust/checks.json'), 'utf8')) as Manifest;
   const tests = reports.flatMap((r) => collectTests(JSON.parse(readFileSync(resolve(r), 'utf8')) as unknown, root));
   const commit = git(root, ['rev-parse', 'HEAD']);
   const commitDate = new Date(git(root, ['show', '-s', '--format=%cI', 'HEAD']));
-  let liveBrowser: BrowserEvidenceAssessment | null = null;
-  if (browserPath) {
-    try { liveBrowser = assessBrowserEvidence(JSON.parse(readFileSync(browserPath, 'utf8')) as unknown, root, commit); }
-    catch { liveBrowser = { status: 'unverified', reason: 'browser evidence could not be read', evidence: [] }; }
-  }
-  let prev: TrustReport | null = null;
-  try { prev = JSON.parse(readFileSync(out, 'utf8')) as TrustReport; } catch { /* first run */ }
-  const report = stabilise(prev, buildReport(manifest, tests, commit, commitDate, liveBrowser), metaMatchesGit(root));
+  const report = buildReport(manifest, tests, commit, commitDate);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   for (const c of report.checks) console.log(`${c.status.padEnd(10)} ${c.id.padEnd(22)} ${c.reason}`);
   console.log(`\nproven ${report.totals.proven} / failing ${report.totals.failing} / unverified ${report.totals.unverified}  -> ${out}`);
+  if (report.totals.failing > 0) process.exitCode = 1;
 };
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file://').href) main();

@@ -5,13 +5,12 @@
 #   1. pnpm install --frozen-lockfile   (only when pnpm-lock.yaml differs from HEAD)
 #   2. typecheck                        (db, api, web; TS strict)
 #   3. lint                             (eslint --max-warnings 0, then the web lint)
-#   4. tests                            (root Vitest: db + api + scripts, then web)
-#   5. trust report + git diff --exit-code on the generated report
-#   6. web build
-#   7. pnpm audit --prod --audit-level high
-#   8. git status --porcelain must be empty
+#   4. tests + trust report             (root and web once; generated output ignored)
+#   5. web build
+#   6. pnpm audit --prod --audit-level high
+#   7. git status --porcelain must be empty
 #
-# Step 8 is the one that catches the quiet failures: a build that rewrites dist/, a script that
+# Step 7 is the one that catches the quiet failures: a build that rewrites dist/, a script that
 # rewrites package.json, a test that leaves a file behind. If a step generates a tracked file, that
 # file belongs in the commit — the gate says so instead of letting it drift.
 #
@@ -58,13 +57,11 @@ fi
 
 run "typecheck" pnpm typecheck
 run "lint (--max-warnings 0)" pnpm lint
-run "tests (root: db + api + scripts, then web)" pnpm test
-run "trust report" pnpm trust:report
-run "trust report is committed (no diff)" git diff --exit-code -- apps/web/src/generated/trust-checks.json
+run "tests and generated unit trust report (no committed evidence)" pnpm trust:report
 run "web build" pnpm build
 run "pnpm audit --prod --audit-level high" pnpm audit --prod --audit-level high
 
-# 8. nothing may be left behind, tracked or untracked.
+# 7. nothing may be left behind, tracked or untracked.
 STEP=$((STEP + 1))
 say "[$STEP] git status --porcelain is empty"
 DIRTY="$(git status --porcelain)"
