@@ -1,20 +1,64 @@
-# Institutional OS: School, College and University Management Platforms Research, Rankings and Blueprints (v1, v2, v3)
+# Institutional OS
 
-## Platform build status
+**An open-source operating system for schools, colleges and universities — India-first, offline-first, and built in public.**
 
-Institution OS is an open-source school, college and university management platform being built from the research below.
+[![Licence: AGPL-3.0](https://img.shields.io/badge/Licence-AGPL--3.0-blue.svg)](LICENSE)
+[![Platform CI](https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/workflows/platform-ci.yml/badge.svg)](https://github.com/S4syedRauf/institutional-os-research-and-blueprint/actions/workflows/platform-ci.yml)
 
-**COMPLETED:** 1 of 14 formal master phases (P0), not 7.14% of features or production readiness; ledger https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/PROGRESS.md and changelog https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/platform/CHANGELOG.md .
+Institutional OS is being built from evidence, not guesswork. This repository
+contains a structured study of **40 education platforms** (top 20 worldwide,
+top 10 India, 10 more evaluated), a backend teardown of the largest
+systems of record, compliance and technology research for India and global
+standards, three generations of product blueprint, and the platform code
+now being built from that research under [`platform/`](platform/README.md).
 
-**IN PROGRESS:** partial P1 transaction work is pushed separately as **DRAFT / NOT MERGEABLE**, PR9 https://github.com/S4syedRauf/institutional-os-research-and-blueprint/pull/9 ; P1 is not accepted or merged.
+The goal: one AGPL-licensed platform an institution can self-host for free —
+student records, attendance, fees, gradebook, communication and reporting —
+designed for real conditions: low bandwidth, many languages, strict data
+protection, and audit-grade trust in every record.
 
-**NEXT:** P1 request spine — https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/HANDOFF.md#6-to-do-next--start-at-p1 .
+## Maintainer
 
-**Resume entry point:** https://github.com/S4syedRauf/institutional-os-research-and-blueprint/blob/main/HANDOFF.md . Read it first, then platform/PROGRESS.md; confirm live main/CI before work.
+- **Primary maintainer:** Syed Rauf ([@S4syedRauf](https://github.com/S4syedRauf))
+- Maintenance work includes reviewing pull requests, triaging issues,
+  keeping CI and restore drills green, managing releases, and keeping the
+  research, blueprints and platform ledger consistent.
 
-**Not production ready; holds no real student data. No real student data may be loaded.**
+## Project status — honest, in public
 
-<!-- Original research index begins below, unchanged. -->
+- **Research and blueprint:** complete in this repository (v3 is current).
+- **Platform code:** early build. Phase P0 is complete; P1 is in progress.
+  See [`platform/PROGRESS.md`](platform/PROGRESS.md) and
+  [`platform/CHANGELOG.md`](platform/CHANGELOG.md) for the verified ledger.
+- **Not production ready.** This repository holds no real student data,
+  and no real student data may be loaded into it yet.
+
+## Start here
+
+| You are... | Start with |
+|---|---|
+| Evaluating the idea | [`11-blueprint-v3/00-EXECUTIVE-BRIEF.md`](11-blueprint-v3/00-EXECUTIVE-BRIEF.md) |
+| Building or reviewing code | [`HANDOFF.md`](HANDOFF.md), then [`platform/README.md`](platform/README.md) |
+| Comparing platforms | The research index below |
+| Contributing | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
+
+## Contributing
+
+Issues, corrections to dossiers, documentation fixes, tests and code are
+welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) first. Security reports:
+see [`SECURITY.md`](SECURITY.md) — never post real student data in an issue.
+
+## Licence
+
+Institutional OS is licensed under the
+**GNU Affero General Public License v3.0** — see [`LICENSE`](LICENSE).
+Anyone may use, modify and self-host it, including commercially; anyone
+offering a modified version as a network service must publish their changes.
+
+---
+
+## Research index
 
 Research by Manus AI, November 2026 (evidence checked 24–27 November 2026). The repository contains:
 
